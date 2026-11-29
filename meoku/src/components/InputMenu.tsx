@@ -38,7 +38,7 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
   let titleIndex = 0;
   const titleArr =
     item.menuDetailsList && item.menuDetailsList.length > 5
-      ? ['한식', '일식', 'PLUS', '샐러드팩', '석식', 'PLUS']
+      ? ['한식', '일품', 'PLUS', '샐러드팩', '석식', 'PLUS']
       : ['특식', 'PLUS', '샐러드팩', '석식', 'PLUS'];
 
   useEffect(() => {

@@ -116,8 +116,6 @@ const Admin = () => {
     <div
       css={css`
         height: 1200px;
-        width: 160%;
-        overflow-x: auto;
       `}
     >
       {isLoading && <Loading />}
@@ -136,129 +134,140 @@ const Admin = () => {
         <LunchTime />
         <LunchBtn />
       </div>
+      {/* 화면이 5일치보다 좁으면 가로 스크롤, 넓으면 가운데 정렬 */}
       <div
         css={css`
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          margin: 20px 0px;
-          padding-left: 750px;
+          overflow-x: auto;
         `}
       >
-        <input type="file" accept="*.pdf image/*" onChange={handleFileChange} />
-        <button
+        <div
           css={css`
-            background-color: orange;
-            margin-right: 10px;
+            width: max-content;
+            margin: 0 auto;
           `}
-          onClick={() => {
-            if (confirm('사진을 전송 하시겠습니까?')) {
-              postMenuFile();
-            } else {
-              return;
-            }
-          }}
         >
-          사진 전송
-        </button>
-        <button
-          css={css`
-            background-color: orange;
-          `}
-          onClick={() => {
-            for (let i = 0; i < menuData.length; i++) {
-              if (menuData[i]) {
-                menuData[i].menuDate = dayArr[i][2];
-              }
-            }
-            if (confirm('등록 하시겠습니까?')) {
-              postMenuData(menuData);
-            }
-          }}
-        >
-          등록하기
-        </button>
-      </div>
-      <div
-        css={css`
-          display: flex;
-          justify-content: center;
-          align-items: flex-start;
-          width: 90%;
-          height: 70vh;
-          margin: 0 auto;
-        `}
-      >
-        {(menuData?.[0] || DefaultAllAdminDataDaily(dayArr[0][2])) && (
-          <InputMenus
-            menuData={menuData[0] ?? DefaultAllAdminDataDaily(dayArr[0][2])}
-            dayWeek={dayArr[0][0]}
-            day={dayArr[0][1]}
-            onChange={(updatedMenu) => {
-              setMenuData((prev) => {
-                const newMenus = [...prev];
-                newMenus[0] = updatedMenu;
-                return newMenus;
-              });
-            }}
-          />
-        )}
-        {(menuData?.[1] || DefaultAllAdminDataDaily(dayArr[1][2])) && (
-          <InputMenus
-            menuData={menuData[1] ?? DefaultAllAdminDataDaily(dayArr[1][2])}
-            dayWeek={dayArr[1][0]}
-            day={dayArr[1][1]}
-            onChange={(updatedMenu) => {
-              setMenuData((prev) => {
-                const newMenus = [...prev];
-                newMenus[1] = updatedMenu;
-                return newMenus;
-              });
-            }}
-          />
-        )}
-        {(menuData?.[2] || DefaultAllAdminDataDaily(dayArr[2][2])) && (
-          <InputMenus
-            menuData={menuData[2] ?? DefaultAllAdminDataDaily(dayArr[2][2])}
-            dayWeek={dayArr[2][0]}
-            day={dayArr[2][1]}
-            onChange={(updatedMenu) => {
-              setMenuData((prev) => {
-                const newMenus = [...prev];
-                newMenus[2] = updatedMenu;
-                return newMenus;
-              });
-            }}
-          />
-        )}
-        {(menuData?.[3] || DefaultAllAdminDataDaily(dayArr[3][2])) && (
-          <InputMenus
-            menuData={menuData[3] ?? DefaultAllAdminDataDaily(dayArr[3][2])}
-            dayWeek={dayArr[3][0]}
-            day={dayArr[3][1]}
-            onChange={(updatedMenu) => {
-              setMenuData((prev) => {
-                const newMenus = [...prev];
-                newMenus[3] = updatedMenu;
-                return newMenus;
-              });
-            }}
-          />
-        )}
-        {(menuData?.[4] || DefaultAllAdminDataDaily(dayArr[4][2])) && (
-          <InputMenus
-            menuData={menuData[4] ?? DefaultAllAdminDataDaily(dayArr[4][2])}
-            dayWeek={dayArr[4][0]}
-            day={dayArr[4][1]}
-            onChange={(updatedMenu) => {
-              setMenuData((prev) => {
-                const newMenus = [...prev];
-                newMenus[4] = updatedMenu;
-                return newMenus;
-              });
-            }}
-          />
-        )}
+          <div
+            css={css`
+              display: flex;
+              justify-content: flex-end;
+              align-items: center;
+              margin: 20px 10px;
+            `}
+          >
+            <input type="file" accept="*.pdf image/*" onChange={handleFileChange} />
+            <button
+              css={css`
+                background-color: orange;
+                margin-right: 10px;
+              `}
+              onClick={() => {
+                if (confirm('사진을 전송 하시겠습니까?')) {
+                  postMenuFile();
+                } else {
+                  return;
+                }
+              }}
+            >
+              사진 전송
+            </button>
+            <button
+              css={css`
+                background-color: orange;
+              `}
+              onClick={() => {
+                for (let i = 0; i < menuData.length; i++) {
+                  if (menuData[i]) {
+                    menuData[i].menuDate = dayArr[i][2];
+                  }
+                }
+                if (confirm('등록 하시겠습니까?')) {
+                  postMenuData(menuData);
+                }
+              }}
+            >
+              등록하기
+            </button>
+          </div>
+          <div
+            css={css`
+              display: flex;
+              justify-content: center;
+              align-items: flex-start;
+              padding-bottom: 20px;
+            `}
+          >
+            {(menuData?.[0] || DefaultAllAdminDataDaily(dayArr[0][2])) && (
+              <InputMenus
+                menuData={menuData[0] ?? DefaultAllAdminDataDaily(dayArr[0][2])}
+                dayWeek={dayArr[0][0]}
+                day={dayArr[0][1]}
+                onChange={(updatedMenu) => {
+                  setMenuData((prev) => {
+                    const newMenus = [...prev];
+                    newMenus[0] = updatedMenu;
+                    return newMenus;
+                  });
+                }}
+              />
+            )}
+            {(menuData?.[1] || DefaultAllAdminDataDaily(dayArr[1][2])) && (
+              <InputMenus
+                menuData={menuData[1] ?? DefaultAllAdminDataDaily(dayArr[1][2])}
+                dayWeek={dayArr[1][0]}
+                day={dayArr[1][1]}
+                onChange={(updatedMenu) => {
+                  setMenuData((prev) => {
+                    const newMenus = [...prev];
+                    newMenus[1] = updatedMenu;
+                    return newMenus;
+                  });
+                }}
+              />
+            )}
+            {(menuData?.[2] || DefaultAllAdminDataDaily(dayArr[2][2])) && (
+              <InputMenus
+                menuData={menuData[2] ?? DefaultAllAdminDataDaily(dayArr[2][2])}
+                dayWeek={dayArr[2][0]}
+                day={dayArr[2][1]}
+                onChange={(updatedMenu) => {
+                  setMenuData((prev) => {
+                    const newMenus = [...prev];
+                    newMenus[2] = updatedMenu;
+                    return newMenus;
+                  });
+                }}
+              />
+            )}
+            {(menuData?.[3] || DefaultAllAdminDataDaily(dayArr[3][2])) && (
+              <InputMenus
+                menuData={menuData[3] ?? DefaultAllAdminDataDaily(dayArr[3][2])}
+                dayWeek={dayArr[3][0]}
+                day={dayArr[3][1]}
+                onChange={(updatedMenu) => {
+                  setMenuData((prev) => {
+                    const newMenus = [...prev];
+                    newMenus[3] = updatedMenu;
+                    return newMenus;
+                  });
+                }}
+              />
+            )}
+            {(menuData?.[4] || DefaultAllAdminDataDaily(dayArr[4][2])) && (
+              <InputMenus
+                menuData={menuData[4] ?? DefaultAllAdminDataDaily(dayArr[4][2])}
+                dayWeek={dayArr[4][0]}
+                day={dayArr[4][1]}
+                onChange={(updatedMenu) => {
+                  setMenuData((prev) => {
+                    const newMenus = [...prev];
+                    newMenus[4] = updatedMenu;
+                    return newMenus;
+                  });
+                }}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
