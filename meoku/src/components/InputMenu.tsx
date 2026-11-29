@@ -4,7 +4,7 @@ import styled from '@emotion/styled';
 import { ChangeEvent, useEffect, useState } from 'react';
 import plusIco from '/icPlus.svg';
 import { adminMenu } from '../type/type';
-import { TextB16, TextB20 } from './common/Text';
+import { TextB14, TextB16, TextB20 } from './common/Text';
 import ToggleSwitch from './common/ToggleSwitch';
 import { deleteMenuData } from '../api/menuApi';
 import { useMutation } from '@tanstack/react-query';
@@ -35,7 +35,6 @@ const InputMenuContainer = styled.div`
 
 const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
   const [item, setItem] = useState<adminMenu>(menuData);
-  let titleIndex = 0;
   const titleArr =
     item.menuDetailsList && item.menuDetailsList.length > 5
       ? ['한식', '일품', 'PLUS', '샐러드팩', '석식', 'PLUS']
@@ -67,6 +66,35 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
     if (onChange) {
       onChange(newItem);
     }
+  };
+
+  // 특식 날 = 점심 메인이 1개라 메뉴 칸이 5개(특식, Plus, 샐러드팩, 석식, Plus)
+  const isSpecial = item.menuDetailsList?.length === 5;
+
+  const updateItem = (updated: adminMenu) => {
+    setItem(updated);
+    if (onChange) {
+      onChange(updated);
+    }
+  };
+
+  const handleSpecialToggle = (isOn: boolean) => {
+    const list = item.menuDetailsList;
+    if (!list || isOn === isSpecial) return;
+    const newList = isOn
+      ? // 한식 칸에 입력해 둔 메뉴는 특식 칸으로 그대로 옮긴다
+        [{ ...list[0], menuDetailsName: '12월 특식' }, ...list.slice(2)]
+      : [...DefaultAdminDataDaily(item.menuDate).slice(0, 2), ...list.slice(1)];
+    updateItem({ ...item, menuDetailsList: newList });
+  };
+
+  const handleSpecialName = (e: ChangeEvent<HTMLInputElement>) => {
+    const list = item.menuDetailsList;
+    if (!list) return;
+    updateItem({
+      ...item,
+      menuDetailsList: [{ ...list[0], menuDetailsName: e.target.value }, ...list.slice(1)],
+    });
   };
 
   const handleToggleChange = (isOn: boolean) => {
@@ -173,6 +201,21 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
           `}
         />
       </div>
+      {item.holidayFg !== 'Y' && item.menuDetailsList && (
+        <div
+          css={css`
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            padding: 0 16px 8px;
+            color: var(--color_05);
+          `}
+        >
+          <TextB14>특식</TextB14>
+          <ToggleSwitch checked={isSpecial} onToggle={handleSpecialToggle} />
+        </div>
+      )}
       <div
         css={css`
           display: flex;
@@ -192,15 +235,31 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
                     justify-content: center;
                   `}
                 >
-                  <TextB20
-                    css={css`
-                      color: var(--color_05);
-                      margin-top: 16px;
-                      margin-bottom: 9px;
-                    `}
-                  >
-                    {titleArr[titleIndex++]}
-                  </TextB20>
+                  {isSpecial && index1 === 0 ? (
+                    <InputTextMenu
+                      aria-label="특식 스티커 문구"
+                      placeholder="스티커 문구 (예: 12월 특식)"
+                      maxLength={20}
+                      value={bridgeItem.menuDetailsName ?? ''}
+                      onChange={handleSpecialName}
+                      css={css`
+                        margin-top: 16px;
+                        margin-bottom: 9px;
+                        text-align: center;
+                        font-weight: bold;
+                      `}
+                    />
+                  ) : (
+                    <TextB20
+                      css={css`
+                        color: var(--color_05);
+                        margin-top: 16px;
+                        margin-bottom: 9px;
+                      `}
+                    >
+                      {titleArr[index1]}
+                    </TextB20>
+                  )}
                 </div>
                 {bridgeItem.subBridgeList.map((data, index2) => {
                   return (

@@ -62,7 +62,20 @@ const Admin = () => {
       }
       if (data[i].holidayFg === 'N') {
         const detailsList = data[i].menuDetailsList || [];
-        for (const detail of detailsList) {
+        // 특식 날(칸 5개): 특식 칸은 빈 줄을 빼고 보내므로 1줄 이상만 확인한다
+        const isSpecial = detailsList.length === 5;
+        if (isSpecial) {
+          const special = detailsList[0];
+          if (!special.menuDetailsName?.trim()) {
+            alert(`${i + 1}번째 특식 스티커 문구가 없습니다.`);
+            return;
+          }
+          if (!special.subBridgeList.some((bridge) => bridge.menuItemName?.trim())) {
+            alert(`${i + 1}번째 특식 메뉴가 없습니다.`);
+            return;
+          }
+        }
+        for (const detail of isSpecial ? detailsList.slice(1) : detailsList) {
           for (const bridge of detail.subBridgeList) {
             if (bridge.menuItemName === ' ' || !bridge.menuItemName) {
               alert(`${i + 1}번째 메뉴 값이 없습니다.`);
@@ -74,8 +87,19 @@ const Admin = () => {
     }
     try {
       setIsLoading(true);
-      console.log('Sending data:', data);
-      await uploadMenuData(data);
+      // 화면 상태는 그대로 두고 보낼 데이터에서만 특식 칸의 빈 줄을 뺀다
+      const payload = data.map((day) => {
+        const list = day.menuDetailsList;
+        if (day.holidayFg !== 'N' || list?.length !== 5) return day;
+        const special = {
+          ...list[0],
+          menuDetailsName: list[0].menuDetailsName?.trim() ?? '',
+          subBridgeList: list[0].subBridgeList.filter((bridge) => bridge.menuItemName?.trim()),
+        };
+        return { ...day, menuDetailsList: [special, ...list.slice(1)] };
+      });
+      console.log('Sending data:', payload);
+      await uploadMenuData(payload);
       alert('저장성공');
     } catch (error) {
       console.error('Failed to post data:', error);
