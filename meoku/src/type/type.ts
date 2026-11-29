@@ -54,7 +54,8 @@ export type firstMenu = {
 export interface menuDTO {
   createdBy: null;
   createdDate: null;
-  dailyMenuCategory: null;
+  dailyMenuCategory: string | null; // 스티커 문구
+  mainMealYn?: string | null; // 메인 Y / 사이드 N, 화면 구역 판정에 쓴다
   dailyMenuDate: null;
   dailyMenuId: number;
   detailedMenuId: number;

@@ -17,7 +17,7 @@ import MobileDailyMenu from './MobileDailyMenu';
 import MobileDailyDinnerMenu from './MobileTodayDailyDinnerMenu';
 import { firstMenu } from '../../type/type';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMenuData } from '../../api/menuApi';
+import { fetchMenuData, padSingleMenuDay } from '../../api/menuApi';
 import { defaultMenuData } from '../../utils/defaultMenuData';
 import { fetchWeatherData } from '../../api/weatherApi';
 import { getWeatherImg } from '../../utils/weatherUtils';
@@ -173,6 +173,7 @@ const MobileApp = () => {
   } = useQuery({
     queryKey: ['menuData', formattedDate],
     queryFn: () => fetchMenuData({ date: formattedDate }),
+    select: padSingleMenuDay,
     placeholderData: defaultMenuData,
     staleTime: 5 * 60 * 1000,
   });
