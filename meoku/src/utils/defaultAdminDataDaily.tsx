@@ -163,7 +163,7 @@ export const DefaultAdminDataDaily = (day: string): adminMenuDetails[] => {
         dailyMenuDate: null,
         dailyMenuCategory: null,
         mainMealYn: 'N',
-        menuDetailsName: '',
+        menuDetailsName: '샐러드팩',
         menuDetailsImgUrl: null,
         subBridgeList: [
           {
@@ -431,7 +431,7 @@ export const DefaultAllAdminDataDaily = (day: string): adminMenu => {
         dailyMenuDate: null,
         dailyMenuCategory: null,
         mainMealYn: 'N',
-        menuDetailsName: '',
+        menuDetailsName: '샐러드팩',
         menuDetailsImgUrl: null,
         subBridgeList: [
           {

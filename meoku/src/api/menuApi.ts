@@ -1,16 +1,15 @@
-import axiosInstance from "./axiosConfig";
-import { adminMenu, firstMenu } from "../type/type";
-import { DefaultAdminData } from "../utils/defaultAdminData";
-import { defaultMenuData } from "../utils/defaultMenuData";
+import axiosInstance from './axiosConfig';
+import { adminMenu, firstMenu } from '../type/type';
+import { DefaultAdminData } from '../utils/defaultAdminData';
+import { defaultMenuData } from '../utils/defaultMenuData';
+import { DefaultAllAdminDataDaily } from '../utils/defaultAdminDataDaily';
 
 interface RequestData {
   date: string;
 }
 
-export const fetchMenuData = async ({
-  date,
-}: RequestData): Promise<firstMenu[]> => {
-  const response = await axiosInstance.post("/meokumenu/weekdaysmenu", {
+export const fetchMenuData = async ({ date }: RequestData): Promise<firstMenu[]> => {
+  const response = await axiosInstance.post('/meokumenu/weekdaysmenu', {
     date,
   });
   const weekMenu = Array.isArray(response.data) ? response.data : [];
@@ -22,23 +21,22 @@ export const fetchMenuData = async ({
     return defaultMenuData.map((day) => ({ ...day, menuDetailsList: [] }));
   }
 
-  // 메뉴가 5개면 2번째 자리에 빈 칸을 끼워 "단일메뉴" 자리를 비운다.
-  // 응답 길이를 믿지 말 것 — 예전엔 5로 고정해 돌다가 빈 주차에서 터졌다.
-  for (let i = 0; i < weekMenu.length; i++) {
-    if (weekMenu[i]?.menuDetailsList?.length === 5) {
-      weekMenu[i].menuDetailsList.splice(1, 0, []);
-    }
-  }
   return weekMenu;
+};
+
+// 메뉴 항목 id 목록 중 NEW 태그가 붙은 것 조회
+export const fetchMenuTags = async (menuIdList: number[]) => {
+  const response = await axiosInstance.post('/meokumenu/searchMenuTag', { menuIdList });
+  return response.data;
 };
 
 export const fetchTagData = async (
   menu1?: number,
   menu2?: number,
   menu3?: number,
-  menu4?: number
+  menu4?: number,
 ) => {
-  const response = await axiosInstance.post("/meokumenu/searchMenuTag", {
+  const response = await axiosInstance.post('/meokumenu/searchMenuTag', {
     menuIdList: [menu1, menu2, menu3, menu4],
   });
   return response.data;
@@ -49,33 +47,39 @@ export const fetchAdminMenuData = async (
   { date }: RequestData,
   sendFileState: boolean,
   dayArr: [string | undefined, number, string][],
-  fileData?: File
-) => {
-  const response = await axiosInstance.post("/meokumenu/weekdaysmenu", {
+  fileData?: File,
+): Promise<adminMenu[]> => {
+  const response = await axiosInstance.post('/meokumenu/weekdaysmenu', {
     date,
   });
   if (sendFileState === true) {
-    return fileData;
+    // fileData 에는 사진 전송 결과(주간 식단 데이터)가 들어 있다
+    return fileData as unknown as adminMenu[];
   }
-  if (response.data.length === 0) {
-    return DefaultAdminData(dayArr);
+  const saved: adminMenu[] = Array.isArray(response.data) ? response.data : [];
+  if (saved.length === 0) {
+    return DefaultAdminData(dayArr) as adminMenu[];
   }
-  return response.data;
+  // 서버는 식단이 있는 날만 준다. 순서대로 두면 요일이 밀려 다른 날짜로 저장되므로 날짜로 맞추고 빈 날은 기본 틀로 채운다.
+  return dayArr.map(
+    ([, , menuDate]) =>
+      saved.find((menu) => menu.menuDate === menuDate) ?? DefaultAllAdminDataDaily(menuDate),
+  );
 };
 
 //uploadMenuFile(only admin)
 export const uploadMenuFile = async (selectedFile: File) => {
   const formData = new FormData();
-  formData.append("menuFile", selectedFile);
+  formData.append('menuFile', selectedFile);
 
   const response = await axiosInstance.post(
-    "/meokumenu/MenuImageUploadAndReturnMenuData",
+    '/meokumenu/MenuImageUploadAndReturnMenuData',
     formData,
     {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
-    }
+    },
   );
 
   return response.data;
@@ -83,13 +87,13 @@ export const uploadMenuFile = async (selectedFile: File) => {
 
 // 메뉴 데이터를 서버에 저장하는 API 호출 함수(only admin)
 export const uploadMenuData = async (data: adminMenu[]) => {
-  const response = await axiosInstance.post("/meokumenu/WeekMenuUpload", data);
+  const response = await axiosInstance.post('/meokumenu/WeekMenuUpload', data);
 
   return response.data;
 };
 
 export const deleteMenuData = async (date: string) => {
-  const response = await axiosInstance.post("/meokumenu/deleteMenuData", {
+  const response = await axiosInstance.post('/meokumenu/deleteMenuData', {
     date,
   });
 
