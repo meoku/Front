@@ -164,7 +164,7 @@ export const DefaultAdminData = (dayArr: dayArrtype[]) => {
           dailyMenuDate: null,
           dailyMenuCategory: null,
           mainMealYn: 'N',
-          menuDetailsName: '',
+          menuDetailsName: '샐러드팩',
           menuDetailsImgUrl: null,
           subBridgeList: [
             {
@@ -427,7 +427,7 @@ export const DefaultAdminData = (dayArr: dayArrtype[]) => {
           dailyMenuDate: null,
           dailyMenuCategory: null,
           mainMealYn: 'N',
-          menuDetailsName: '',
+          menuDetailsName: '샐러드팩',
           menuDetailsImgUrl: null,
           subBridgeList: [
             {

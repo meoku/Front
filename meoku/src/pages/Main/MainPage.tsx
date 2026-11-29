@@ -8,11 +8,12 @@ import { useRecoilState } from 'recoil';
 import timeState from '../../store/atoms/time';
 import { useQuery } from '@tanstack/react-query';
 import { calculateDayArr, formatDate } from '../../utils/dateUtils';
-import { fetchMenuData } from '../../api/menuApi';
+import { fetchMenuData, fetchMenuTags } from '../../api/menuApi';
 import { defaultMenuData } from '../../utils/defaultMenuData';
-import { firstMenu } from '../../type/type';
-import DailyMenu from '../../components/DailyMenu';
-import DailyDinnerMenu from '../../components/DailyDinnerMenu';
+import { firstMenu, tagData } from '../../type/type';
+import { toBoardDays } from '../../components/menu/WeekMenuBoard';
+import WeekMenu from '../../components/menu/WeekMenu';
+import { SECTION, toSections } from '../../utils/menuSections';
 import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
@@ -33,6 +34,30 @@ const MainPage = () => {
   });
 
   const dayArr: [string | undefined, number][] = calculateDayArr(date);
+  const boardDays = toBoardDays(
+    dayArr,
+    menuData as firstMenu[] | undefined,
+    (day) => day == new Date().getDate() && date.getMonth() == new Date().getMonth(),
+  );
+
+  // NEW 태그: 메인 구역 메뉴마다 앞 2줄만 확인한다 (기존 화면과 같은 범위)
+  const tagTargetIds = boardDays.flatMap((day) => {
+    const sections = toSections(day.menuDetailsList ?? []);
+    return [...sections[SECTION.LUNCH_MAIN], ...sections[SECTION.DINNER_MAIN]].flatMap((detail) =>
+      (detail.subBridgeList ?? [])
+        .slice(0, 2)
+        .flatMap((item) => (item.menuItemId != null ? [Number(item.menuItemId)] : [])),
+    );
+  });
+  const { data: tagData } = useQuery({
+    queryKey: ['menuTags', tagTargetIds],
+    queryFn: () => fetchMenuTags(tagTargetIds),
+    enabled: tagTargetIds.length > 0,
+    staleTime: 5 * 60 * 1000,
+  });
+  const newTagIds: number[] = (tagData ?? []).flatMap((tag: tagData) =>
+    tag.menuItemId != null ? [tag.menuItemId] : [],
+  );
   return (
     <div
       css={css`
@@ -82,93 +107,21 @@ const MainPage = () => {
           <LunchBtn />
         </div>
       </div>
-      <SectionLabel>점심</SectionLabel>
-      <div
-        css={css`
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          margin-top: 10px;
-          /* margin-left: 20px; */
-          background-color: var(--background_color_01);
-        `}
-      >
-        {isError ? (
-          <ErrorNotice onRetry={() => refetch()} />
-        ) : (
-          menuData?.map((menu: firstMenu, index: number) => {
-            return (
-              <DailyMenu
-                key={index}
-                dayWeek={dayArr[index][0]}
-                day={dayArr[index][1]}
-                menuData={menu}
-                isToday={
-                  dayArr[index][1] == new Date().getDate() &&
-                  date.getMonth() == new Date().getMonth()
-                }
-              />
-            );
-          })
-        )}
-      </div>
-
-      {!isError && (
-        <div
-          css={css`
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            margin-top: 10px;
-            background-color: var(--background_color_01);
-            position: relative;
-            width: 100%;
-          `}
-        >
-          {/* <img
-          src={bottomarrow}
-          css={css`
-            width: 74px;
-            height: 74px;
-            margin-top: 20px;
-            animation: ${moveUpDown} 1s ease-in-out infinite;
-            cursor: pointer;
-          `}
-          onClick={() => {
-            window.scrollTo({
-              top: document.body.scrollHeight,
-              behavior: 'smooth',
-            });
-          }}
-        /> */}
-          <SectionLabel>저녁</SectionLabel>
+      {isError ? (
+        <>
+          <SectionLabel>점심</SectionLabel>
           <div
             css={css`
               display: flex;
               justify-content: center;
-              align-items: center;
               margin-top: 10px;
-              /* margin-left: 20px; */
             `}
           >
-            {Array.isArray(menuData) &&
-              menuData.map((menu: firstMenu, index: number) => {
-                return (
-                  <DailyDinnerMenu
-                    key={index}
-                    dayWeek={dayArr[index][0]}
-                    day={dayArr[index][1]}
-                    menuData={menu}
-                    isToday={
-                      dayArr[index][1] == new Date().getDate() &&
-                      date.getMonth() == new Date().getMonth()
-                    }
-                  />
-                );
-              })}
+            <ErrorNotice onRetry={() => refetch()} />
           </div>
-        </div>
+        </>
+      ) : (
+        <WeekMenu days={boardDays} newTagIds={newTagIds} />
       )}
       <FloatingButton />
     </div>
