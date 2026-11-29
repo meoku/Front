@@ -24,23 +24,6 @@ export const fetchMenuData = async ({ date }: RequestData): Promise<firstMenu[]>
   return weekMenu;
 };
 
-// 모바일 전용: 모바일 화면은 아직 칸 위치([0]~[5])로 그리므로, 메뉴 5개(특식 날)면
-// 2번째 자리에 빈 칸을 끼워 "단일메뉴" 자리를 비운다. 캐시를 건드리지 않게 복사해서 만든다.
-// shortcut: 모바일을 WeekMenuBoard 처럼 구역 기반으로 바꾸면 지운다.
-export const padSingleMenuDay = (weekMenu: firstMenu[]): firstMenu[] =>
-  weekMenu.map((day) =>
-    day?.menuDetailsList?.length === 5
-      ? {
-          ...day,
-          menuDetailsList: [
-            day.menuDetailsList[0],
-            [] as unknown as firstMenu['menuDetailsList'][number],
-            ...day.menuDetailsList.slice(1),
-          ],
-        }
-      : day,
-  );
-
 // 메뉴 항목 id 목록 중 NEW 태그가 붙은 것 조회
 export const fetchMenuTags = async (menuIdList: number[]) => {
   const response = await axiosInstance.post('/meokumenu/searchMenuTag', { menuIdList });

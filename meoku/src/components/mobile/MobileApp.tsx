@@ -13,11 +13,11 @@ import { TextB20, TextR16 } from '../common/Text';
 import rightarrow from '/rightarrow.svg';
 import MobileModal from './MobileModal';
 import MobileTimeBanner from './MobileTimeBanner';
-import MobileDailyMenu from './MobileDailyMenu';
-import MobileDailyDinnerMenu from './MobileTodayDailyDinnerMenu';
 import { firstMenu } from '../../type/type';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMenuData, padSingleMenuDay } from '../../api/menuApi';
+import { fetchMenuData } from '../../api/menuApi';
+import { toBoardDays } from '../menu/WeekMenuBoard';
+import MobileMealMenu from './MobileMealMenu';
 import { defaultMenuData } from '../../utils/defaultMenuData';
 import { fetchWeatherData } from '../../api/weatherApi';
 import { getWeatherImg } from '../../utils/weatherUtils';
@@ -173,10 +173,15 @@ const MobileApp = () => {
   } = useQuery({
     queryKey: ['menuData', formattedDate],
     queryFn: () => fetchMenuData({ date: formattedDate }),
-    select: padSingleMenuDay,
     placeholderData: defaultMenuData,
     staleTime: 5 * 60 * 1000,
   });
+  // PC 와 같은 함수로 요일 칸에 날짜를 맞춘다 (서버는 식단 있는 날만 준다)
+  const boardDays = toBoardDays(
+    dayArr,
+    menuData as firstMenu[] | undefined,
+    (day) => day == new Date().getDate() && date.getMonth() == new Date().getMonth(),
+  );
 
   const { data: weatherData } = useQuery({
     queryKey: ['data'],
@@ -564,34 +569,14 @@ const MobileApp = () => {
           ) : (
             <SliderContainer>
               <Slider {...settings} ref={sliderRef}>
-                {menuData?.map((menu: firstMenu, index: number) => {
-                  return (
-                    <div key={`menu-slide-${index}`}>
-                      <SliderContent>
-                        <MobileDailyMenu
-                          key={index + 'mobile'}
-                          dayWeek={dayArr[index][0]}
-                          day={dayArr[index][1]}
-                          menuData={menu}
-                          isToday={
-                            dayArr[index][1] == new Date().getDate() &&
-                            date.getMonth() == new Date().getMonth()
-                          }
-                        />
-                        <MobileDailyDinnerMenu
-                          key={index + 'mobileDinner'}
-                          dayWeek={dayArr[index][0]}
-                          day={dayArr[index][1]}
-                          menuData={menu}
-                          isToday={
-                            dayArr[index][1] == new Date().getDate() &&
-                            date.getMonth() == new Date().getMonth()
-                          }
-                        />
-                      </SliderContent>
-                    </div>
-                  );
-                })}
+                {boardDays.map((day, index) => (
+                  <div key={`menu-slide-${index}`}>
+                    <SliderContent>
+                      <MobileMealMenu day={day} meal="lunch" />
+                      <MobileMealMenu day={day} meal="dinner" />
+                    </SliderContent>
+                  </div>
+                ))}
               </Slider>
             </SliderContainer>
           )}

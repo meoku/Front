@@ -49,7 +49,7 @@ const mainHeights = (count: number, main: (typeof LAYOUT)['lunch']['main']) => {
   return Array(count).fill(each);
 };
 
-const showName = (value?: string | null) => (value === 'N/A' ? '' : (value ?? ''));
+export const showName = (value?: string | null) => (value === 'N/A' ? '' : (value ?? ''));
 
 interface DayMenu {
   menuDate?: string;
@@ -79,7 +79,7 @@ export const toBoardDays = (
 };
 
 // 메뉴 줄이 하나도 안 적힌 날은 준비중 (관리자 화면의 빈 기본 틀도 메인과 똑같이 준비중으로 보인다)
-const isReady = (day: BoardDay) =>
+export const isReady = (day: BoardDay) =>
   day.holidayFg === 'N' &&
   (day.menuDetailsList ?? []).some((detail) =>
     (detail.subBridgeList ?? []).some((item) => showName(item.menuItemName).trim()),
@@ -88,14 +88,23 @@ const isReady = (day: BoardDay) =>
 // 디자인 5-1: 특식 메인 요리 글자 크기 (7자 이하 28 / 8~9자 24 / 10자 이상 18)
 const bigFontSize = (name: string) => (name.length <= 7 ? 28 : name.length <= 9 ? 24 : 18);
 
-const Sticker = ({ text }: { text: string }) => (
+// top/right: PC 는 카드 밖으로 걸치게(-20/-16), 모바일은 카드 안쪽에 둔다
+export const Sticker = ({
+  text,
+  top = -20,
+  right = -16,
+}: {
+  text: string;
+  top?: number;
+  right?: number;
+}) => (
   <div
     role="img"
     aria-label={text}
     css={css`
       position: absolute;
-      top: -20px;
-      right: -16px;
+      top: ${top}px;
+      right: ${right}px;
       z-index: 1;
       display: flex;
       justify-content: center;
