@@ -10,6 +10,15 @@
       ]
     },
     {
+      "source": "/workbox-(.*)\\.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/(.*\\.(?:svg|png|jpg|jpeg|webp|ico|gif|woff2?))",
       "headers": [
         {
