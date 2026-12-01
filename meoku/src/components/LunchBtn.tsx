@@ -1,6 +1,6 @@
 import { css } from '@emotion/react';
 import { useRef, useState } from 'react';
-import shareBtn from '/shareBtn.svg';
+import shareBtn from '../assets/shareBtn.svg';
 import icClose from '/icClose.svg';
 import Modal from './modal/Modal';
 import { TextB20, TextR14 } from './common/Text';

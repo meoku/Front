@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled from '@emotion/styled';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
+import meokuFloatingButton from '../../assets/meoku_floating_button.png';
 
 const FloatingButtonContainer = styled.button`
   position: fixed;
@@ -19,7 +20,7 @@ const FloatingButtonContainer = styled.button`
   justify-content: center;
   transition: transform 0.2s ease;
   padding: 0;
-  background-image: url('/meoku_floating_button.png');
+  background-image: url(${meokuFloatingButton});
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
