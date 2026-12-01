@@ -18,6 +18,12 @@ const Weather = () => {
     queryKey: ['data'],
     queryFn: () => fetchWeatherData(),
   });
+  const perceivedTemperature = weatherData?.data?.responseBody?.percivedTemperature;
+  const hasPerceivedTemperature =
+    perceivedTemperature !== null &&
+    perceivedTemperature !== undefined &&
+    String(perceivedTemperature).trim() !== '' &&
+    String(perceivedTemperature).toLowerCase() !== 'null';
   const getUvIndex = () => {
     const value = weatherData?.data?.responseBody?.uvIndex;
     if (value < 3) {
@@ -130,8 +136,8 @@ const Weather = () => {
         css={css`
           display: flex;
           flex-direction: column;
+          justify-content: center;
           width: 100%;
-          margin-top: 19px;
           margin-right: 32px;
         `}
       >
@@ -144,17 +150,19 @@ const Weather = () => {
         >
           위치: 서울시 도곡동
         </p>
-        <p
-          css={css`
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 4px;
-            height: 14px;
-            font-size: 12px;
-          `}
-        >
-          {`체감온도 ${weatherData?.data?.responseBody?.percivedTemperature}˚`}
-        </p>
+        {hasPerceivedTemperature && (
+          <p
+            css={css`
+              display: flex;
+              justify-content: flex-end;
+              margin-top: 4px;
+              height: 14px;
+              font-size: 12px;
+            `}
+          >
+            {`체감온도 ${perceivedTemperature}˚`}
+          </p>
+        )}
         <p
           css={css`
             display: flex;
@@ -180,23 +188,6 @@ const Weather = () => {
             }
             `}
           </span>
-        </p>
-        <p
-          css={css`
-            display: flex;
-            justify-content: flex-end;
-            width: 100%;
-            margin-top: 20px;
-            font-size: 12px;
-            color: #585858;
-          `}
-        >
-          <ul>
-            <li>
-              {/* <TextR14>{`• 자외선 ${getUvIndex()}`}</TextR14>
-              <TextR14>{`• 체감온도 ${weatherData?.data?.responseBody?.percivedTemperature}`}</TextR14> */}
-            </li>
-          </ul>
         </p>
       </div>
     </div>
