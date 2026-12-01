@@ -2,7 +2,7 @@ import { css } from '@emotion/react';
 import { TextB16, TextB20, TextR16 } from './common/Text';
 import { mainDailyMenuTime, tagData } from '../type/type';
 import { useQuery } from '@tanstack/react-query';
-import icNewTag from '/icNewTag.svg';
+import icNewTag from '../assets/icNewTag.svg';
 import { fetchTagData } from '../api/menuApi';
 
 const DailyDinnerMenu = ({ dayWeek, day, menuData, isToday }: mainDailyMenuTime) => {
