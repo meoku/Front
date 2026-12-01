@@ -167,7 +167,7 @@ const MenuItems = ({
             key={`${item.menuItemId ?? 'item'}-${index}`}
             css={css`
               margin-top: ${isFirst ? firstItemGap : 6}px;
-              max-width: 196px;
+              max-width: ${isNew ? 168 : 196}px;
               text-align: center;
               word-break: keep-all;
               overflow-wrap: anywhere;
@@ -178,20 +178,26 @@ const MenuItems = ({
               color: ${isToday && isFirst && !side ? 'var(--color_01)' : 'inherit'};
             `}
           >
-            <>
+            <span
+              css={css`
+                position: relative;
+              `}
+            >
               {isNew && (
                 <img
                   css={css`
-                    display: inline-block;
-                    vertical-align: -3px;
-                    margin-right: 4px;
+                    position: absolute;
+                    top: ${merged && isFirst
+                      ? Math.round((bigFontSize(showName(item.menuItemName)) - 18) / 2) + 3
+                      : 1}px;
+                    left: -20px;
                   `}
                   src={icNewTag}
                   alt="New Tag"
                 />
               )}
               {showName(item.menuItemName)}
-            </>
+            </span>
           </TextR16>
         );
       })}
