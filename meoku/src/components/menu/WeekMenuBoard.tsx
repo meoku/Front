@@ -166,12 +166,14 @@ const MenuItems = ({
           <TextR16
             key={`${item.menuItemId ?? 'item'}-${index}`}
             css={css`
-              position: relative;
               margin-top: ${isFirst ? firstItemGap : 6}px;
+              max-width: 196px;
               text-align: center;
+              word-break: keep-all;
+              overflow-wrap: anywhere;
               ${side && isLastBlock && isLast ? 'margin-bottom: 30px;' : ''}
               ${merged && isFirst
-                ? `font-size: ${bigFontSize(showName(item.menuItemName))}px; font-weight: bold; max-width: 196px; overflow-wrap: anywhere;`
+                ? `font-size: ${bigFontSize(showName(item.menuItemName))}px; font-weight: bold; line-height: 1.35;`
                 : ''}
               color: ${isToday && isFirst && !side ? 'var(--color_01)' : 'inherit'};
             `}
@@ -180,9 +182,9 @@ const MenuItems = ({
               {isNew && (
                 <img
                   css={css`
-                    position: absolute;
-                    top: -1px;
-                    left: -20px;
+                    display: inline-block;
+                    vertical-align: -3px;
+                    margin-right: 4px;
                   `}
                   src={icNewTag}
                   alt="New Tag"
@@ -217,7 +219,7 @@ const MainBlock = ({
       justify-content: center;
       align-items: center;
       align-self: center;
-      width: 242px;
+      width: 100%;
       min-height: ${height}px;
       flex: ${merged ? 1 : '0 0 auto'};
     `}
@@ -238,7 +240,7 @@ const MainBlock = ({
         <hr
           css={css`
             margin: ${hrGap}px 0 13px;
-            width: 80%;
+            width: 88%;
           `}
         />
       </>
@@ -248,7 +250,7 @@ const MainBlock = ({
         <hr
           css={css`
             margin-top: ${hrGap}px;
-            width: 80%;
+            width: 88%;
           `}
         />
       </>
