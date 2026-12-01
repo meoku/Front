@@ -6,7 +6,7 @@ import meokuFloatingButton from '../assets/meoku_floating_button.png';
 const FloatingButtonContainer = styled.button`
   position: fixed;
   bottom: 50px;
-  left: calc(50% + 600px + 10px);
+  left: min(calc(50% + 600px + 10px), calc(100vw - 76px));
   width: 56px;
   height: 56px;
   border-radius: 50%;

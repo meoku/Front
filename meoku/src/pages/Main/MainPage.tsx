@@ -61,7 +61,8 @@ const MainPage = () => {
   return (
     <div
       css={css`
-        width: 100vw;
+        width: 100%;
+        min-width: 1240px;
       `}
     >
       <Navbar />
