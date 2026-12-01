@@ -247,6 +247,8 @@ const MainBlock = ({
           css={css`
             margin: ${hrGap}px 0 13px;
             width: 88%;
+            border: none;
+            border-top: var(--border_default);
           `}
         />
       </>
@@ -257,6 +259,8 @@ const MainBlock = ({
           css={css`
             margin-top: ${hrGap}px;
             width: 88%;
+            border: none;
+            border-top: var(--border_default);
           `}
         />
       </>
