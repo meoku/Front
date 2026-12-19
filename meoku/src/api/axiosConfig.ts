@@ -1,9 +1,7 @@
 import axios from "axios";
 
 const axiosInstance = axios.create({
-  baseURL:
-    "https://port-0-meokuserver-1cupyg2klv9emciy.sel5.cloudtype.app/api/v1",
-    // "http://localhost:8080/api/v1",
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10000,
 });
 
