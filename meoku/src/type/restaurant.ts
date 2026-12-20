@@ -1,0 +1,33 @@
+export interface MyAccount {
+  id: string;
+  roles: string[];
+  restaurant: { restaurantId: number; restaurantName: string } | null;
+  passwordChangeYn: 'Y' | 'N';
+  templateSaved: boolean;
+}
+
+export interface TemplateCorner {
+  mealName: string;
+  cornerName: string;
+  /** Y 메인, N 사이드 */
+  mainMealYn: 'Y' | 'N';
+}
+
+export interface TemplateDay {
+  /** 1(월) ~ 7(일) */
+  dayOfWeek: number;
+  corners: TemplateCorner[];
+}
+
+export interface TemplateContent {
+  /** 식사 이름. 배열 순서가 화면 순서 */
+  meals: string[];
+  days: TemplateDay[];
+}
+
+export interface RestaurantTemplate {
+  templateId: number;
+  templateName: string;
+  defaultYn: 'Y' | 'N';
+  content: TemplateContent;
+}

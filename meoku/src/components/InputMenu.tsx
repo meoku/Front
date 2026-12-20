@@ -1,11 +1,19 @@
 // InputMenus.tsx
-import { css, keyframes } from '@emotion/react';
+import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { adminMenu, adminMenuDetails } from '../type/type';
 import { toSectionIndexes } from '../utils/menuSections';
 import { TextB16 } from './common/Text';
 import ToggleSwitch from './common/ToggleSwitch';
+import {
+  AddBelowIcon,
+  BarButton,
+  ConfirmBubble,
+  DANGER,
+  MainSideToggle,
+  TrashIcon,
+} from './admin/CornerControls';
 import { deleteMenuData } from '../api/menuApi';
 import { useMutation } from '@tanstack/react-query';
 import { AxiosResponse } from 'axios';
@@ -19,51 +27,8 @@ interface InputMenusProps {
   onChange?: (updatedMenu: adminMenu) => void;
 }
 
-const DANGER = '#c62a00';
 const STICKER_PRESETS = ['12월 특식', 'NEW', '인기'];
 const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
-
-const bubbleIn = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-`;
-
-// 확인 말풍선 (요일 삭제·칸 삭제 공용): 아래 내용을 밀지 않고 덮어 띄우며, 꼬리가 누른 버튼을 가리킨다
-const bubbleCss = ({ top, side }: { top: number; side: 'left' | 'right' }) => css`
-  position: absolute;
-  top: ${top}px;
-  left: 8px;
-  right: 8px;
-  z-index: 5;
-  padding: 10px 12px 12px;
-  border: 1px solid #f0c9bd;
-  border-radius: 12px;
-  background: var(--background_color_02);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-  transform-origin: ${side === 'left' ? '14px 0' : 'calc(100% - 14px) 0'};
-  animation: ${bubbleIn} 140ms ease-out;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-  &::before {
-    content: '';
-    position: absolute;
-    top: -7px;
-    ${side === 'left' ? 'left: 14px;' : 'right: 14px;'}
-    width: 12px;
-    height: 12px;
-    border-top: 1px solid #f0c9bd;
-    border-left: 1px solid #f0c9bd;
-    background: var(--background_color_02);
-    transform: rotate(45deg);
-  }
-`;
 
 const InputTextMenu = styled.input`
   box-sizing: border-box;
@@ -106,45 +71,6 @@ const RowIconButton = styled.button`
   background: none;
   cursor: pointer;
 `;
-const BarButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--color_03);
-  border-radius: 8px;
-  background: var(--background_color_02);
-  cursor: pointer;
-  &:disabled {
-    background: transparent;
-    border-color: #e2e2e2;
-    cursor: not-allowed;
-  }
-`;
-const ConfirmNo = styled.button`
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--color_03);
-  border-radius: 7px;
-  background: var(--background_color_02);
-  color: var(--color_06);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-`;
-const ConfirmYes = styled.button`
-  height: 26px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 7px;
-  background: ${DANGER};
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-`;
 const Pill = styled.button<{ selected?: boolean }>`
   height: 28px;
   padding: 0 10px;
@@ -157,29 +83,6 @@ const Pill = styled.button<{ selected?: boolean }>`
   cursor: pointer;
 `;
 
-const TrashIcon = ({ color }: { color: string }) => (
-  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-    <path
-      d="M4 6 H16 M8 6 V4.5 H12 V6 M6 6 L6.8 16 H13.2 L14 6 M8.6 9 V13.5 M11.4 9 V13.5"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-const AddBelowIcon = () => (
-  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-    <path
-      d="M10 3.5 V11 M6.25 7.25 H13.75 M4 15.5 H16"
-      fill="none"
-      stroke="#666666"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
 const RowIcon = ({ add }: { add?: boolean }) => (
   <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
     <circle
@@ -700,50 +603,15 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
         />
       </div>
       {dayConfirm && (
-        <div
-          role="alertdialog"
-          aria-label={`${dateLabel} 식단 삭제 확인`}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setDayConfirm(false);
-          }}
-          // 아래 칸을 밀지 않고 머리띠 아래에 말풍선으로 덮어 띄운다
-          css={bubbleCss({ top: 44, side: 'left' })}
-        >
-          <p
-            css={css`
-              margin: 0;
-              font-size: 13px;
-              font-weight: 700;
-              color: var(--color_06);
-            `}
-          >
-            {dateLabel} 식단을 삭제할까요?
-          </p>
-          <p
-            css={css`
-              margin: 3px 0 0;
-              font-size: 12px;
-              color: var(--color_05);
-            `}
-          >
-            저장된 메뉴가 지워집니다.
-          </p>
-          <div
-            css={css`
-              display: flex;
-              justify-content: flex-end;
-              gap: 6px;
-              margin-top: 10px;
-            `}
-          >
-            <ConfirmNo type="button" autoFocus onClick={() => setDayConfirm(false)}>
-              취소
-            </ConfirmNo>
-            <ConfirmYes type="button" onClick={handleDelete}>
-              삭제
-            </ConfirmYes>
-          </div>
-        </div>
+        <ConfirmBubble
+          label={`${dateLabel} 식단 삭제 확인`}
+          title={`${dateLabel} 식단을 삭제할까요?`}
+          description="저장된 메뉴가 지워집니다."
+          top={44}
+          side="left"
+          onCancel={() => setDayConfirm(false)}
+          onConfirm={handleDelete}
+        />
       )}
       <div
         css={css`
@@ -792,45 +660,11 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
                       margin-left: 8px;
                     `}
                   >
-                    <div
-                      role="group"
-                      aria-label={`${name} 칸 구분`}
-                      css={css`
-                        display: inline-flex;
-                        padding: 2px;
-                        border-radius: 8px;
-                        background: var(--color_02);
-                      `}
-                    >
-                      {[
-                        ['Y', '메인'],
-                        ['N', '사이드'],
-                      ].map(([yn, label]) => {
-                        const selected = (yn === 'Y') === isMain;
-                        return (
-                          <button
-                            key={yn}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => updateDetail(index1, { mainMealYn: yn })}
-                            css={css`
-                              height: 24px;
-                              padding: 0 10px;
-                              border: none;
-                              border-radius: 6px;
-                              background: ${selected ? 'var(--background_color_02)' : 'none'};
-                              box-shadow: ${selected ? '0 1px 2px rgba(0, 0, 0, 0.2)' : 'none'};
-                              font-size: 12px;
-                              font-weight: 700;
-                              color: ${selected ? 'var(--color_06)' : 'var(--color_05)'};
-                              cursor: pointer;
-                            `}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <MainSideToggle
+                      label={`${name} 칸 구분`}
+                      isMain={isMain}
+                      onChange={(mainMealYn) => updateDetail(index1, { mainMealYn })}
+                    />
                     <span
                       css={css`
                         display: flex;
@@ -862,40 +696,14 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
                     </span>
                   </div>
                   {armed && (
-                    <div
-                      role="alertdialog"
-                      aria-label={`${name} 칸 삭제 확인`}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') setArmedDetail(null);
-                      }}
-                      css={bubbleCss({ top: (index1 === 0 ? 10 : 18) + 32, side: 'right' })}
-                    >
-                      <p
-                        css={css`
-                          margin: 0;
-                          font-size: 13px;
-                          font-weight: 700;
-                          color: var(--color_06);
-                        `}
-                      >
-                        {name || '이'} 칸을 삭제할까요?
-                      </p>
-                      <div
-                        css={css`
-                          display: flex;
-                          justify-content: flex-end;
-                          gap: 6px;
-                          margin-top: 10px;
-                        `}
-                      >
-                        <ConfirmNo type="button" autoFocus onClick={() => setArmedDetail(null)}>
-                          취소
-                        </ConfirmNo>
-                        <ConfirmYes type="button" onClick={() => removeDetail(index1)}>
-                          삭제
-                        </ConfirmYes>
-                      </div>
-                    </div>
+                    <ConfirmBubble
+                      label={`${name} 칸 삭제 확인`}
+                      title={`${name || '이'} 칸을 삭제할까요?`}
+                      top={(index1 === 0 ? 10 : 18) + 32}
+                      side="right"
+                      onCancel={() => setArmedDetail(null)}
+                      onConfirm={() => removeDetail(index1)}
+                    />
                   )}
                   {/* 칸 이름 + 스티커 칩 */}
                   <Row

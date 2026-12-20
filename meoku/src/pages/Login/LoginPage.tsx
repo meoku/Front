@@ -2,8 +2,9 @@ import styled from '@emotion/styled';
 import icLogoText from '/icLogoText.svg';
 import { css } from '@emotion/react';
 import { TextB20 } from '../../components/common/Text';
-import { useMutation } from '@tanstack/react-query';
-import { isAdminCheckApi, loginCheckApi } from '../../api/userApi';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { loginCheckApi } from '../../api/userApi';
+import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import icClose from '/icClose.svg';
@@ -186,6 +187,7 @@ const LoginPage = () => {
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isChecked, setIsChecked] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -202,24 +204,19 @@ const LoginPage = () => {
       return loginCheckApi(id, password);
     },
     onSuccess: async (data) => {
-      console.log('로그인 성공:', data);
       if (data) {
         sessionStorage.setItem('access_token', data.access_token);
         sessionStorage.setItem('refresh_token', data.refresh_token);
       }
-      alert('로그인에 성공했습니다.');
+      // 같은 탭에서 다른 계정으로 로그인해도 앞 계정의 조회 결과를 쓰지 않는다
+      queryClient.clear();
       try {
-        // 관리자 확인
-        const response = await isAdminCheckApi();
-        if (response == 200) {
-          navigate('/admin', { replace: true });
-        } else {
-          navigate('/', { replace: true });
-        }
+        const me = await queryClient.fetchQuery(myAccountQuery);
+        alert('로그인에 성공했습니다.');
+        navigate(homePathOf(me), { replace: true });
       } catch (err) {
-        //console.error("관리자 여부 확인 실패:", err);
-        //alert("사용자 권한 확인에 실패했습니다. 다시 시도해 주세요.");
-        navigate('/', { replace: true });
+        console.error('계정 정보 확인 실패:', err);
+        alert('계정 정보를 확인하지 못했어요. 다시 시도해 주세요.');
       }
     },
     onError: (err) => {
