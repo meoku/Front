@@ -1,12 +1,20 @@
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { clearTokens } from '../../api/axiosConfig';
 import { isAdmin, useMyAccount } from '../../hooks/useMyAccount';
 import AdminButton from './AdminButton';
+import AdminDialog from './AdminDialog';
+
+interface AdminHeaderProps {
+  /** 저장 안 한 내용이 있으면 로그아웃할 때 확인을 받는다 */
+  unsaved?: boolean;
+}
 
 /** 관리자 화면 공통 머리: 식당 이름 · 아이디 · 로그아웃 */
-const AdminHeader = () => {
+const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
+  const [confirming, setConfirming] = useState(false);
   const { data: me } = useMyAccount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -62,9 +70,18 @@ const AdminHeader = () => {
         `}
       >
         {[me?.restaurant?.restaurantName, me?.id].filter(Boolean).join(' · ')}
-        <AdminButton type="button" small onClick={logout}>
+        <AdminButton type="button" small onClick={() => (unsaved ? setConfirming(true) : logout())}>
           로그아웃
         </AdminButton>
+        {confirming && (
+          <AdminDialog
+            title="저장하지 않은 내용이 있어요"
+            description="로그아웃하면 고친 내용이 사라져요."
+            confirmText="저장 안 하고 로그아웃"
+            onCancel={() => setConfirming(false)}
+            onConfirm={logout}
+          />
+        )}
       </span>
     </header>
   );

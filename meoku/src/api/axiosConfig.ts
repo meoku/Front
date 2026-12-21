@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { isAxiosError } from 'axios';
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -41,7 +41,10 @@ const refreshAccessToken = async (refreshToken: string): Promise<string> => {
     sessionStorage.setItem('refresh_token', response.data.refresh_token);
     return response.data.access_token;
   } catch (error) {
-    if (isSameSession()) {
+    // 시간 초과·네트워크 오류·5xx 는 다시 시도하면 될 수 있으므로 로그인을 유지해 입력 내용을 지킨다
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const rejected = status !== undefined && status >= 400 && status < 500;
+    if (rejected && isSameSession()) {
       clearTokens();
       window.location.href = '/login';
     }

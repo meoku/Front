@@ -1,7 +1,14 @@
 import { css } from '@emotion/react';
 import { useId, useState } from 'react';
-import { TemplateCorner, TemplateDay } from '../../type/restaurant';
-import { DAY_NAMES, dayName, TemplateError } from '../../utils/template';
+import {
+  blankMainCorner,
+  DAY_NAMES,
+  dayName,
+  DraftCorner,
+  DraftDay,
+  DraftMeal,
+  TemplateError,
+} from '../../utils/template';
 import {
   AddBelowIcon,
   BarButton,
@@ -12,14 +19,16 @@ import {
 } from './CornerControls';
 
 interface TemplateDayCardProps {
-  day: TemplateDay;
-  meals: string[];
+  day: DraftDay;
+  /** 왼쪽 요일. 뺀 식사를 다시 넣을 때 코너를 복사해 온다 */
+  previousDay?: DraftDay;
+  meals: DraftMeal[];
   /** 템플릿에 있는 모든 요일. 이미 있는 요일로는 바꿀 수 없다 */
   usedDays: number[];
   errors: TemplateError[];
   /** 방금 추가했거나 요일을 바꾼 카드면 요일 선택에 포커스를 둔다 */
   focusOnMount: boolean;
-  onCornersChange: (corners: TemplateCorner[]) => void;
+  onCornersChange: (corners: DraftCorner[]) => void;
   onDayOfWeekChange: (dayOfWeek: number) => void;
   onRemove: () => void;
 }
@@ -108,6 +117,7 @@ const CornerNameInput = ({ value, invalid, describedBy, onChange }: CornerNameIn
 
 const TemplateDayCard = ({
   day,
+  previousDay,
   meals,
   usedDays,
   errors,
@@ -119,10 +129,13 @@ const TemplateDayCard = ({
   const { dayOfWeek, corners } = day;
   const errorId = useId();
   const [armedCorner, setArmedCorner] = useState<number | null>(null);
+  const [armedMeal, setArmedMeal] = useState<number | null>(null);
   const [dayConfirm, setDayConfirm] = useState(false);
   const canRemoveDay = usedDays.length > 1;
+  const canRemoveMeal = new Set(corners.map(({ mealId }) => mealId)).size > 1;
+  const dayError = errors.find(({ mealId }) => mealId === undefined);
 
-  const updateCorner = (index: number, patch: Partial<TemplateCorner>) =>
+  const updateCorner = (index: number, patch: Partial<DraftCorner>) =>
     onCornersChange(corners.map((corner, i) => (i === index ? { ...corner, ...patch } : corner)));
 
   // 누른 코너 바로 아래에 같은 식사·같은 구분의 빈 코너를 넣는다 (메뉴 등록 화면과 같은 규칙)
@@ -140,9 +153,21 @@ const TemplateDayCard = ({
     onCornersChange(corners.filter((_, i) => i !== index));
   };
 
+  const removeMeal = (mealId: number) => {
+    setArmedMeal(null);
+    setArmedCorner(null);
+    onCornersChange(corners.filter((corner) => corner.mealId !== mealId));
+  };
+
+  const restoreMeal = (mealId: number) => {
+    const copied = previousDay?.corners.filter((corner) => corner.mealId === mealId) ?? [];
+    onCornersChange([...corners, ...(copied.length > 0 ? copied : [blankMainCorner(mealId)])]);
+  };
+
   return (
     <section
       aria-label={dayName(dayOfWeek)}
+      data-guide="2"
       css={css`
         position: relative;
         flex: none;
@@ -231,18 +256,23 @@ const TemplateDayCard = ({
           padding-bottom: var(--space_3);
         `}
       >
-        {meals.map((mealName, mealIndex) => {
+        {dayError && <ErrorText id={`${errorId}-day`}>{dayError.message}</ErrorText>}
+        {meals.map(({ id: mealId, name }) => {
+          const mealName = name.trim() || '새 식사';
           // corners 안의 번호를 그대로 들고 다녀야 수정·삭제할 코너를 찾는다
-          const indexes = corners.flatMap((corner, i) => (corner.mealName === mealName ? [i] : []));
+          const indexes = corners.flatMap((corner, i) => (corner.mealId === mealId ? [i] : []));
           const mealError = errors.find(
-            (error) => error.mealName === mealName && error.cornerIndex === undefined,
+            (error) => error.mealId === mealId && error.cornerIndex === undefined,
           );
           return (
             <div
-              key={mealName}
+              key={mealId}
               role="group"
               aria-label={mealName}
-              aria-describedby={mealError && `${errorId}-meal-${mealIndex}`}
+              aria-describedby={mealError && `${errorId}-meal-${mealId}`}
+              css={css`
+                position: relative;
+              `}
             >
               <div
                 css={css`
@@ -262,18 +292,73 @@ const TemplateDayCard = ({
                   }
                 `}
               >
-                {mealName}
+                <span
+                  css={css`
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                    text-align: center;
+                  `}
+                >
+                  {mealName}
+                </span>
+                {indexes.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={!canRemoveMeal}
+                    aria-label={`${dayName(dayOfWeek)} ${mealName} 빼기`}
+                    title={
+                      canRemoveMeal
+                        ? '이 요일에서만 식사 빼기'
+                        : '요일마다 식사가 1개 이상 있어야 해요'
+                    }
+                    onClick={() => setArmedMeal(mealId)}
+                    css={css`
+                      flex: none;
+                      height: 24px;
+                      padding: 0 var(--space_2);
+                      border: var(--border_default);
+                      border-radius: var(--radius_mobile_sm);
+                      background: var(--background_color_02);
+                      font-family: inherit;
+                      font-size: var(--font_size_12);
+                      color: var(--color_05);
+                      cursor: pointer;
+                      &:disabled {
+                        color: var(--color_03);
+                        cursor: not-allowed;
+                      }
+                    `}
+                  >
+                    빼기
+                  </button>
+                )}
               </div>
+              {armedMeal === mealId && (
+                <ConfirmBubble
+                  label={`${dayName(dayOfWeek)} ${mealName} 빼기 확인`}
+                  title={`${dayName(dayOfWeek)} '${mealName}' 식사를 뺄까요?`}
+                  description="이 요일에서만 빠져요."
+                  confirmText="빼기"
+                  top={32}
+                  side="right"
+                  onCancel={() => setArmedMeal(null)}
+                  onConfirm={() => removeMeal(mealId)}
+                />
+              )}
               {mealError && (
-                <ErrorText id={`${errorId}-meal-${mealIndex}`}>{mealError.message}</ErrorText>
+                <ErrorText id={`${errorId}-meal-${mealId}`}>{mealError.message}</ErrorText>
               )}
               {indexes.length === 0 && (
-                <p
+                <div
                   css={css`
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
                     box-sizing: border-box;
                     width: 214px;
-                    margin: 8px 0 0;
-                    padding: 9px 12px;
+                    height: 40px;
+                    margin-top: var(--space_2);
+                    padding: 0 6px 0 12px;
                     border: 1px dashed var(--color_03);
                     border-radius: var(--radius_mobile_sm);
                     font-size: var(--font_size_14);
@@ -281,7 +366,26 @@ const TemplateDayCard = ({
                   `}
                 >
                   이 요일엔 없음
-                </p>
+                  <button
+                    type="button"
+                    aria-label={`${dayName(dayOfWeek)} ${mealName} 넣기`}
+                    onClick={() => restoreMeal(mealId)}
+                    css={css`
+                      height: 28px;
+                      padding: 0 10px;
+                      border: 0;
+                      border-radius: var(--radius_mobile_sm);
+                      background: var(--color_06);
+                      color: var(--background_color_02);
+                      font-family: inherit;
+                      font-size: var(--font_size_12);
+                      font-weight: var(--font_weight_bold);
+                      cursor: pointer;
+                    `}
+                  >
+                    넣기
+                  </button>
+                </div>
               )}
               {indexes.map((index, order) => {
                 const { cornerName, mainMealYn } = corners[index];

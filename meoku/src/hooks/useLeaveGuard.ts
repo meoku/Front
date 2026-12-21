@@ -1,0 +1,25 @@
+import { useEffect } from 'react';
+import { useBlocker } from 'react-router-dom';
+
+/**
+ * 저장 안 한 내용이 있을 때 화면을 떠나지 않게 막는다.
+ * 새로고침·창 닫기는 브라우저 기본 경고가 뜨고, 앱 안의 이동(뒤로 가기 포함)은
+ * 돌려준 blocker 가 'blocked' 일 때 화면이 확인 창을 띄운다.
+ */
+export const useLeaveGuard = (unsaved: boolean) => {
+  // 로그인이 풀려 나가는 이동은 막아도 저장할 수 없으므로 그대로 보낸다
+  const shouldBlock = () => unsaved && sessionStorage.getItem('access_token') !== null;
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (sessionStorage.getItem('access_token') === null) return;
+      e.preventDefault();
+      e.returnValue = true; // 옛 브라우저는 이 값이 있어야 경고를 띄운다
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [unsaved]);
+
+  return useBlocker(shouldBlock);
+};
