@@ -1,4 +1,4 @@
-// `/`, `/r/{주소 코드}`: 어느 식당의 식단표를 보여줄지 정한다 (SCR-MENU-0005, BR-RESTAURANT-0003)
+// `/`, `/restaurants/{주소 코드}`: 어느 식당의 식단표를 보여줄지 정한다 (SCR-MENU-0005, BR-RESTAURANT-0003)
 // 주소의 코드 → 기기에 기억한 코드 → 공개 식당이 1곳이면 그 식당 → 없으면 식당 검색
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';

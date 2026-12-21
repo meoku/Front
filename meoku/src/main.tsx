@@ -43,7 +43,7 @@ const router = createBrowserRouter([
     errorElement: <NotFoundPage />,
   },
   {
-    path: '/r/:addressCode',
+    path: '/restaurants/:addressCode',
     element: <RestaurantGate />,
   },
   {

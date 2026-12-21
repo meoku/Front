@@ -576,7 +576,7 @@ const RestaurantManagePage = () => {
                       <td>
                         <b>{restaurant.restaurantName}</b>
                       </td>
-                      <td css={codeCss}>/r/{restaurant.addressCode}</td>
+                      <td css={codeCss}>/restaurants/{restaurant.addressCode}</td>
                       <td>
                         <span css={tagCss(isPublic)}>{isPublic ? '공개' : '비공개'}</span>
                       </td>

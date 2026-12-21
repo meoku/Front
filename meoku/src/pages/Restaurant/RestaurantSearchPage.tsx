@@ -221,7 +221,7 @@ const RestaurantSearchPage = () => {
               {data.map(({ restaurantName, addressCode }) => (
                 <li key={addressCode}>
                   <Link
-                    to={`/r/${addressCode}`}
+                    to={`/restaurants/${addressCode}`}
                     css={css`
                       display: flex;
                       align-items: center;

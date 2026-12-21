@@ -55,5 +55,6 @@ export const codeCss = css`
   color: var(--color_06);
 `;
 
-/** 이용자 주소: 이 사이트 주소 + /r/{주소 코드} */
-export const userAddress = (addressCode: string) => `${window.location.origin}/r/${addressCode}`;
+/** 이용자 주소: 이 사이트 주소 + /restaurants/{주소 코드} */
+export const userAddress = (addressCode: string) =>
+  `${window.location.origin}/restaurants/${addressCode}`;
