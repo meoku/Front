@@ -1,27 +1,22 @@
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { fetchTemplates } from '../../api/restaurantApi';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
+import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import TemplateEditor from '../../components/admin/TemplateEditor';
-import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
-import { useMyAccount } from '../../hooks/useMyAccount';
-import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { useAdminRestaurant } from '../../hooks/useMyAccount';
 
 interface TemplateContentAreaProps {
   onUnsavedChange: (unsaved: boolean) => void;
 }
 
 const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
-  const { data: me } = useMyAccount();
-  const [searchParams] = useSearchParams();
-  const ownId = me?.restaurant?.restaurantId;
-  const restaurantId = Number(searchParams.get('restaurantId')) || ownId;
+  const { ownId, restaurantId } = useAdminRestaurant();
 
   const { data, error, refetch } = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
@@ -46,37 +41,13 @@ const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
     );
   }
   if (!error) return <Loading />;
-
-  const status = getErrorStatus(error);
-  if (status === 401) {
-    return (
-      <AdminNotice
-        message={getErrorMessage(error, '')}
-        action={{ label: '로그인하기', to: '/login' }}
-      />
-    );
-  }
-  if (status === 403 || status === 404) {
-    return (
-      <AdminNotice
-        message={getErrorMessage(error, '볼 수 있는 권한이 없어요.')}
-        action={
-          ownId && ownId !== restaurantId
-            ? { label: '내 식당으로 가기', to: '/admin/template' }
-            : undefined
-        }
-      />
-    );
-  }
   return (
-    <div
-      css={css`
-        display: flex;
-        justify-content: center;
-      `}
-    >
-      <ErrorNotice onRetry={() => refetch()} />
-    </div>
+    <RestaurantQueryError
+      error={error}
+      ownId={ownId}
+      restaurantId={restaurantId}
+      onRetry={refetch}
+    />
   );
 };
 

@@ -7,6 +7,7 @@ interface AdminDialogProps {
   title: string;
   description?: string;
   confirmText: string;
+  cancelText?: string;
   /** 넘기면 이름 입력칸이 생기고 onConfirm 이 적은 이름을 받는다 */
   initialName?: string;
   error?: string | null;
@@ -20,6 +21,7 @@ const AdminDialog = ({
   title,
   description,
   confirmText,
+  cancelText = '취소',
   initialName,
   error,
   pending = false,
@@ -129,7 +131,7 @@ const AdminDialog = ({
           `}
         >
           <AdminButton type="button" aria-disabled={pending} onClick={() => !pending && onCancel()}>
-            취소
+            {cancelText}
           </AdminButton>
           <AdminButton type="submit" primary aria-disabled={pending}>
             {confirmText}

@@ -1,16 +1,26 @@
 import { css } from '@emotion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const HIDDEN_KEY = 'templateGuideHidden';
 const WIDTH = 340;
 const GAP = 16;
 
-const STEPS = [
-  { title: '식사를 정해요', text: '점심, 저녁처럼 하루에 나오는 식사예요.' },
-  { title: '요일 하나를 먼저 만들어요', text: '코너 이름과 메인·사이드를 정해요.' },
-  { title: '[+]로 요일을 추가해요', text: '앞 요일이 복사돼요.' },
-  { title: '[템플릿 저장]을 눌러요', text: '' },
-];
+export interface GuideStep {
+  title: string;
+  text: string;
+  /** 가리킬 요소의 data-guide 값 */
+  target: string;
+  /** 가리킬 요소가 없을 때 대신 가리킬 data-guide 값 */
+  fallback?: string;
+  /** 세로로 긴 요소면 옆에, 아니면 아래에 띄운다 */
+  beside?: boolean;
+}
+
+interface AdminGuideProps {
+  /** [다시 보지 않기]를 기억할 localStorage 키 */
+  storageKey: string;
+  label: string;
+  steps: GuideStep[];
+}
 
 interface Place {
   top: number;
@@ -21,19 +31,20 @@ interface Place {
 }
 
 /**
- * 템플릿 화면 안내 4단계. data-guide="1"~"4" 가 붙은 요소 옆에 뜬다.
+ * 관리 화면 안내(BR-UX-0001). 단계마다 data-guide 가 붙은 요소 옆에 뜬다.
  * 가장 가까운 position: relative 부모를 기준으로 놓이므로 그 안에 둔다.
  */
-const TemplateGuide = () => {
+const AdminGuide = ({ storageKey, label, steps }: AdminGuideProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(1);
-  const [open, setOpen] = useState(() => localStorage.getItem(HIDDEN_KEY) !== 'Y');
+  const [open, setOpen] = useState(() => localStorage.getItem(storageKey) !== 'Y');
   const [neverAgain, setNeverAgain] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
 
-  // 요일 7개가 다 있으면 [+]가 없으므로 요일 카드를 가리킨다
+  const current = steps[step - 1];
   const findTarget = () =>
-    document.querySelector(`[data-guide="${step}"]`) ?? document.querySelector('[data-guide="2"]');
+    document.querySelector(`[data-guide="${current.target}"]`) ??
+    document.querySelector(`[data-guide="${current.fallback}"]`);
 
   const update = () => {
     const base = ref.current?.offsetParent?.getBoundingClientRect();
@@ -46,7 +57,7 @@ const TemplateGuide = () => {
       height: rect.height,
     };
     let next: Place;
-    if (step === 2 || step === 3) {
+    if (current.beside) {
       // 세로로 긴 요일 칸은 옆에, 오른쪽에 자리가 없으면 왼쪽에 둔다
       const fitsRight = rect.right + GAP + WIDTH <= document.documentElement.clientWidth;
       const top = target.top + 48;
@@ -84,11 +95,11 @@ const TemplateGuide = () => {
   if (!open) return null;
 
   const close = () => {
-    if (neverAgain) localStorage.setItem(HIDDEN_KEY, 'Y');
+    if (neverAgain) localStorage.setItem(storageKey, 'Y');
     setOpen(false);
   };
-  const { title, text } = STEPS[step - 1];
-  const isLast = step === STEPS.length;
+  const { title, text } = current;
+  const isLast = step === steps.length;
 
   return (
     <>
@@ -108,7 +119,7 @@ const TemplateGuide = () => {
       <div
         ref={ref}
         role="dialog"
-        aria-label="템플릿 안내"
+        aria-label={label}
         onKeyDown={(e) => {
           if (e.key === 'Escape') close();
         }}
@@ -157,7 +168,7 @@ const TemplateGuide = () => {
               color: var(--color_03);
             `}
           >
-            {step} / {STEPS.length}
+            {step} / {steps.length}
           </p>
           <p
             css={css`
@@ -242,4 +253,4 @@ const TemplateGuide = () => {
   );
 };
 
-export default TemplateGuide;
+export default AdminGuide;

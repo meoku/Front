@@ -1,9 +1,10 @@
 import { css } from '@emotion/react';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createTemplate,
   deleteTemplate,
+  fetchTemplates,
   saveTemplate,
   setDefaultTemplate,
 } from '../../api/restaurantApi';
@@ -27,7 +28,7 @@ import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
 import { DANGER } from './CornerControls';
 import TemplateDayCard from './TemplateDayCard';
-import TemplateGuide from './TemplateGuide';
+import AdminGuide from './TemplateGuide';
 import TemplateMealBar from './TemplateMealBar';
 import TemplateTabs from './TemplateTabs';
 
@@ -79,6 +80,9 @@ const TemplateEditor = ({
       prev.map((other) => (other.templateId === saved.templateId ? saved : other)),
     );
 
+  // 같은 순간 여러 번 눌러도 요청은 한 번만 보낸다(상태 갱신 전에 들어온 클릭까지 막는다)
+  const inFlight = useRef(false);
+
   const save = useMutation({
     // 오프라인이면 기다리지 않고 바로 실패를 알린다
     networkMode: 'always',
@@ -88,6 +92,9 @@ const TemplateEditor = ({
       setDraft(toDraft(saved.content));
       setShowErrors(false);
     },
+    onSettled: () => {
+      inFlight.current = false;
+    },
   });
 
   // 저장 말고 템플릿을 바꾸는 나머지 일(만들기·이름·기본·삭제)과 확인 창의 실행
@@ -95,8 +102,16 @@ const TemplateEditor = ({
     networkMode: 'always',
     mutationFn: async (run: () => Promise<void> | void) => run(),
     onSuccess: () => setDialog(null),
+    onSettled: () => {
+      inFlight.current = false;
+    },
   });
   const busy = save.isPending || action.isPending;
+  const runAction = (run: () => Promise<void> | void) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    action.mutate(run);
+  };
 
   const changeDraft = (next: TemplateDraft) => {
     setDraft(next);
@@ -153,7 +168,9 @@ const TemplateEditor = ({
     if (busy) return;
     action.reset();
     setShowErrors(true);
-    if (validateTemplate(draft).length === 0) save.mutate();
+    if (validateTemplate(draft).length > 0 || inFlight.current) return;
+    inFlight.current = true;
+    save.mutate();
   };
 
   const actionError = action.isError ? getErrorMessage(action.error, SAVE_FAILED) : null;
@@ -224,7 +241,28 @@ const TemplateEditor = ({
           </AdminButton>
         </div>
       </div>
-      <TemplateGuide />
+      <AdminGuide
+        storageKey="templateGuideHidden"
+        label="템플릿 안내"
+        steps={[
+          { title: '식사를 정해요', text: '점심, 저녁처럼 하루에 나오는 식사예요.', target: '1' },
+          {
+            title: '요일 하나를 먼저 만들어요',
+            text: '코너 이름과 메인·사이드를 정해요.',
+            target: '2',
+            beside: true,
+          },
+          {
+            title: '[+]로 요일을 추가해요',
+            text: '앞 요일이 복사돼요.',
+            // 요일 7개가 다 있으면 [+]가 없으므로 요일 카드를 가리킨다
+            target: '3',
+            fallback: '2',
+            beside: true,
+          },
+          { title: '[템플릿 저장]을 눌러요', text: '', target: '4' },
+        ]}
+      />
       <TemplateTabs
         templates={templates}
         selected={template}
@@ -239,7 +277,7 @@ const TemplateEditor = ({
         onCopy={() => openCopyDialog('템플릿 복제', template, `${template.templateName} 복사본`)}
         onSetDefault={() => {
           if (busy) return;
-          action.mutate(async () => {
+          runAction(async () => {
             await setDefaultTemplate(restaurantId, template.templateId);
             setTemplates((prev) =>
               sortTemplates(
@@ -257,8 +295,14 @@ const TemplateEditor = ({
             confirmText: '이름 저장',
             initialName: template.templateName,
             // 이름만 바꾼다. 편집 중인 내용은 [템플릿 저장]을 눌러야 저장된다
-            run: async (templateName) =>
-              replaceTemplate(await saveTemplate(restaurantId, { ...template, templateName })),
+            // 그사이 다른 탭·관리자가 저장한 내용을 되돌리지 않게 서버의 최신 내용에 이름만 바꿔 보낸다
+            run: async (templateName) => {
+              const latest = (await fetchTemplates(restaurantId)).find(
+                ({ templateId }) => templateId === template.templateId,
+              );
+              if (!latest) throw new Error('템플릿을 찾지 못했어요.');
+              replaceTemplate(await saveTemplate(restaurantId, { ...latest, templateName }));
+            },
           })
         }
         onDelete={() =>
@@ -409,7 +453,7 @@ const TemplateEditor = ({
             setDialog(null);
             action.reset();
           }}
-          onConfirm={(name) => action.mutate(() => dialog.run(name.trim()))}
+          onConfirm={(name) => runAction(() => dialog.run(name.trim()))}
         />
       )}
     </div>

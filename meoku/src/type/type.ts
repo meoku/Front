@@ -56,6 +56,8 @@ export interface menuDTO {
   createdDate: null;
   dailyMenuCategory: string | null; // 스티커 문구
   mainMealYn?: string | null; // 메인 Y / 사이드 N, 화면 구역 판정에 쓴다
+  mealName?: string | null; // 식사 이름(점심·저녁 등)
+  mealOrder?: number | null; // 식사 순서, 1부터
   dailyMenuDate: null;
   dailyMenuId: number;
   detailedMenuId: number;
@@ -109,6 +111,8 @@ export interface adminMenuDetails {
   dailyMenuDate: string | null;
   dailyMenuId: null;
   mainMealYn: string | null;
+  mealName?: string | null;
+  mealOrder?: number | null;
   menuDetailsId: number | null;
   menuDetailsImgUrl: string | null;
   menuDetailsName: string | null;
@@ -123,6 +127,8 @@ export interface bridgeData {
   menuItemName: string | undefined;
   submenuDetails: string | null;
   submenuItem: string | null;
+  // 끝나지 않은 태그(NEW 등). 식단 조회 응답에 들어 있다
+  subMenuTagList?: { menuTagName: string; tagEndDate?: string | number | null }[];
 }
 
 export interface tagData {

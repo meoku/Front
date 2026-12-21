@@ -1,9 +1,9 @@
 // InputMenus.tsx
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, Fragment, useEffect, useRef, useState } from 'react';
 import { adminMenu, adminMenuDetails } from '../type/type';
-import { toSectionIndexes } from '../utils/menuSections';
+import { dayMeals } from '../utils/menuWeek';
 import { TextB16 } from './common/Text';
 import ToggleSwitch from './common/ToggleSwitch';
 import {
@@ -19,13 +19,56 @@ import { useMutation } from '@tanstack/react-query';
 import { AxiosResponse } from 'axios';
 import Loading from '../components/common/Loading';
 import { DefaultAdminDataDaily } from '../utils/defaultAdminDataDaily';
+import { blankCorner } from '../utils/menuWeek';
 
 interface InputMenusProps {
   menuData: adminMenu;
   day: string | number | undefined;
   dayWeek: string | number | undefined;
   onChange?: (updatedMenu: adminMenu) => void;
+  restaurantId: number;
+  /** 템플릿의 식사 목록. 그날 뺀 식사는 [넣기]로 보여준다 */
+  templateMeals: string[];
+  /** 뺀 식사를 다시 넣을 때 쓸 코너 */
+  restoreMeal: (mealName: string) => adminMenuDetails[];
+  /** 그날 식단을 서버에서 지운 뒤 */
+  onDeleted: (menuDate: string) => void;
+  /** 이미 등록한 날. 서버가 덮어쓰지 않으므로 고치려면 지운 뒤 다시 등록해야 한다 */
+  registered?: boolean;
 }
+
+// 하루 칸 안의 식사 이름 줄 (보드 RT-input)
+const mealBarCss = (off: boolean) => css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 214px;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border: 1px ${off ? 'dashed var(--color_03)' : 'solid var(--color_06)'};
+  border-radius: 8px;
+  background: ${off ? 'var(--background_color_01)' : 'var(--color_06)'};
+  color: ${off ? 'var(--color_05)' : 'var(--background_color_02)'};
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  & > button {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: ${off ? 'var(--color_06)' : 'rgba(255, 255, 255, 0.16)'};
+    color: var(--background_color_02);
+    font-family: inherit;
+    font-size: var(--font_size_12);
+    font-weight: var(--font_weight_bold);
+    cursor: pointer;
+  }
+  & > button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+`;
 
 const STICKER_PRESETS = ['12월 특식', 'NEW', '인기'];
 const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
@@ -365,30 +408,30 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
   );
 };
 
-const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
+const InputMenus = ({
+  menuData,
+  day,
+  dayWeek,
+  onChange,
+  restaurantId,
+  templateMeals,
+  restoreMeal,
+  onDeleted,
+  registered = false,
+}: InputMenusProps) => {
   const [item, setItem] = useState<adminMenu>(menuData);
   // 열린 UI: 칸 삭제 확인(칸 인덱스), 스티커 팝오버(칸 인덱스), 날 삭제 확인
   const [armedDetail, setArmedDetail] = useState<number | null>(null);
   const [stickerDetail, setStickerDetail] = useState<number | null>(null);
   const [dayConfirm, setDayConfirm] = useState(false);
+  const [armedMeal, setArmedMeal] = useState<string | null>(null);
   // 빈 줄에 글자를 치면 새로 생긴 줄로 포커스를 옮긴다
   const [focusRow, setFocusRow] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const updatedMenu = { ...menuData };
-    // updatedMenu.menuDetailsList.forEach((bridgeItem) => {
-    //   bridgeItem.subBridgeList.forEach((subItem) => {
-    //     subItem.menuItemName = subItem.menuItemName.trim();
-    //   });
-    // });
-    if (updatedMenu.holidayFg == 'Y') {
-      delete updatedMenu.menuDetailsList;
-    }
-    if (updatedMenu.holidayFg == 'N' && !updatedMenu.menuDetailsList) {
-      updatedMenu.menuDetailsList = DefaultAdminDataDaily(updatedMenu.menuDate);
-    }
-    setItem(updatedMenu);
+    // 공휴일이어도 칸은 지우지 않는다. 공휴일을 끄면 그대로 되살아나고, 보낼 때만 뺀다
+    setItem(menuData);
   }, [menuData]);
 
   useEffect(() => {
@@ -420,10 +463,9 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
     }
   };
 
-  // 템플릿(기본 틀)에서 시작해 그날 실제 나온 대로 메뉴 칸을 고친다.
-  // 구역은 화면과 같은 규칙(mainMealYn 연속 구간)으로 나눈다 → utils/menuSections.ts
+  // 템플릿에서 시작해 그날 실제 나온 대로 메뉴 칸을 고친다. 칸은 식사별로 묶는다
   const list = item.menuDetailsList ?? [];
-  const sectionIndexes = toSectionIndexes(list);
+  const meals = dayMeals(list, templateMeals);
 
   const updateDetail = (detailIndex: number, patch: Partial<adminMenuDetails>) =>
     updateItem({
@@ -438,15 +480,10 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
     setStickerDetail(null);
   };
 
-  // 누른 칸 바로 아래에 같은 구분의 빈 칸 추가 (메인은 일품 틀 5줄, 사이드는 Plus 틀 2줄)
+  // 누른 칸 바로 아래에 같은 식사·같은 구분의 빈 칸 추가 (메인은 일품 틀 5줄, 사이드는 Plus 틀 2줄)
   const addDetailBelow = (detailIndex: number, isMain: boolean) => {
-    const template = DefaultAdminDataDaily(item.menuDate)[isMain ? 1 : 2];
-    const newDetail = {
-      ...template,
-      menuDetailsName: '',
-      mainMealYn: isMain ? 'Y' : 'N',
-      subBridgeList: template.subBridgeList.map((row) => ({ ...row, menuItemName: '' })),
-    };
+    const { mealName, mealOrder } = list[detailIndex];
+    const newDetail = blankCorner(item.menuDate, mealName ?? '', mealOrder ?? 1, '', isMain);
     closeBlockUi();
     updateItem({
       ...item,
@@ -457,6 +494,15 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
       ],
     });
   };
+
+  const removeMeal = (mealName: string) => {
+    setArmedMeal(null);
+    closeBlockUi();
+    updateItem({ ...item, menuDetailsList: list.filter((detail) => detail.mealName !== mealName) });
+  };
+
+  const insertMeal = (mealName: string) =>
+    updateItem({ ...item, menuDetailsList: [...list, ...restoreMeal(mealName)] });
 
   const removeDetail = (detailIndex: number) => {
     closeBlockUi();
@@ -490,23 +536,9 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
   };
 
   const deleteMutation = useMutation<AxiosResponse<unknown>, Error, string>({
-    mutationFn: (date: string) => deleteMenuData(date),
-    onSuccess: () => {
-      const clearedMenu = {
-        ...item,
-        menuDetailsList: (item.menuDetailsList ?? []).map((bridgeItem) => ({
-          ...bridgeItem,
-          subBridgeList: (bridgeItem.subBridgeList ?? []).map((subItem) => ({
-            ...subItem,
-            menuItemName: '',
-          })),
-        })),
-      };
-      setItem(clearedMenu);
-      if (onChange) {
-        onChange(clearedMenu);
-      }
-    },
+    mutationFn: (date: string) => deleteMenuData(restaurantId, date),
+    // 지운 날은 등록 안 한 날이 되므로 화면이 템플릿 빈칸으로 다시 깐다
+    onSuccess: (_, date) => onDeleted(date),
     onError: (error) => {
       console.error('메뉴 삭제에 실패했습니다.', error);
       alert('메뉴 삭제에 실패했습니다.');
@@ -624,246 +656,317 @@ const InputMenus = ({ menuData, day, dayWeek, onChange }: InputMenusProps) => {
           background-color: var(--background_color_01);
         `}
       >
-        {item.menuDetailsList &&
-          sectionIndexes.map((indexes, section) =>
-            indexes.map((index1) => {
-              const bridgeItem = list[index1];
-              const isMain = section % 2 === 0;
-              const name = bridgeItem.menuDetailsName || '새';
-              const canRemove = indexes.length > 1;
-              const armed = armedDetail === index1;
-              const rows = bridgeItem.subBridgeList;
-              return (
-                <div
-                  key={index1}
-                  css={css`
-                    position: relative;
-                    display: flex;
-                    flex-direction: column;
-                    padding-top: ${index1 === 0 ? 10 : 18}px;
-                    ${index1 > 0 && 'border-top: 1px solid var(--color_03); margin-top: 10px;'}
-                    ${armed && 'background: rgba(255, 64, 4, 0.05);'}
-                    &:hover .sticker-ghost,
-                    &:focus-within .sticker-ghost {
-                      opacity: 1;
+        {registered && (
+          <p
+            css={css`
+              width: 214px;
+              margin: 10px 0 0;
+              font-size: var(--font_size_12);
+              line-height: 1.4;
+              color: var(--color_05);
+            `}
+          >
+            등록한 날이에요. 고치려면 🗑로 이 날 식단을 지운 뒤 다시 등록해 주세요.
+          </p>
+        )}
+        {item.holidayFg !== 'Y' &&
+          meals.present.map(({ name: mealName, indexes }) => (
+            <Fragment key={mealName}>
+              <div
+                css={css`
+                  position: relative;
+                  margin-top: 12px;
+                `}
+              >
+                <div role="group" aria-label={`${dateLabel} ${mealName}`} css={mealBarCss(false)}>
+                  {mealName}
+                  <button
+                    type="button"
+                    disabled={meals.present.length === 1}
+                    aria-label={`${dateLabel} ${mealName} 빼기`}
+                    title={
+                      meals.present.length === 1
+                        ? '하루에 식사가 1개 이상 있어야 해요'
+                        : '이 날만 식사 빼기'
                     }
-                  `}
-                >
-                  {/* 칸 위 막대: 메인|사이드 · 아래에 칸 추가 · 삭제 */}
-                  <div
-                    css={css`
-                      display: flex;
-                      align-items: center;
-                      justify-content: space-between;
-                      width: 214px;
-                      height: 28px;
-                      margin-left: 8px;
-                    `}
+                    onClick={() => setArmedMeal(mealName)}
                   >
-                    <MainSideToggle
-                      label={`${name} 칸 구분`}
-                      isMain={isMain}
-                      onChange={(mainMealYn) => updateDetail(index1, { mainMealYn })}
-                    />
-                    <span
-                      css={css`
-                        display: flex;
-                        align-items: center;
-                        gap: 4px;
-                      `}
-                    >
-                      <BarButton
-                        type="button"
-                        aria-label={`${name} 칸 아래에 칸 추가`}
-                        title="아래에 칸 추가"
-                        onClick={() => addDetailBelow(index1, isMain)}
-                      >
-                        <AddBelowIcon />
-                      </BarButton>
-                      <BarButton
-                        type="button"
-                        disabled={!canRemove}
-                        aria-label={
-                          canRemove
-                            ? `${name} 칸 삭제`
-                            : `${name} 칸 삭제 (이 구분의 마지막 칸이라 지울 수 없음)`
-                        }
-                        title={canRemove ? '칸 삭제' : '이 구분의 마지막 칸이라 지울 수 없음'}
-                        onClick={() => setArmedDetail(index1)}
-                      >
-                        <TrashIcon color={canRemove ? '#666666' : '#b3b3b3'} />
-                      </BarButton>
-                    </span>
-                  </div>
-                  {armed && (
-                    <ConfirmBubble
-                      label={`${name} 칸 삭제 확인`}
-                      title={`${name || '이'} 칸을 삭제할까요?`}
-                      top={(index1 === 0 ? 10 : 18) + 32}
-                      side="right"
-                      onCancel={() => setArmedDetail(null)}
-                      onConfirm={() => removeDetail(index1)}
-                    />
-                  )}
-                  {/* 칸 이름 + 스티커 칩 */}
-                  <Row
+                    빼기
+                  </button>
+                </div>
+                {armedMeal === mealName && (
+                  <ConfirmBubble
+                    label={`${dateLabel} ${mealName} 빼기 확인`}
+                    title={`${dateLabel} '${mealName}'을 뺄까요?`}
+                    description="이 날 적은 메뉴가 지워져요. 템플릿은 그대로예요."
+                    confirmText="빼기"
+                    top={40}
+                    side="right"
+                    onCancel={() => setArmedMeal(null)}
+                    onConfirm={() => removeMeal(mealName)}
+                  />
+                )}
+              </div>
+              {indexes.map((index1, order) => {
+                const bridgeItem = list[index1];
+                const isMain = bridgeItem.mainMealYn === 'Y';
+                const name = bridgeItem.menuDetailsName || '새';
+                const canRemove = indexes.length > 1;
+                const armed = armedDetail === index1;
+                const rows = bridgeItem.subBridgeList;
+                return (
+                  <div
+                    key={index1}
                     css={css`
                       position: relative;
-                      justify-content: center;
-                      margin-top: 8px;
-                      margin-bottom: 6px;
+                      display: flex;
+                      flex-direction: column;
+                      padding-top: ${order === 0 ? 10 : 18}px;
+                      ${order > 0 && 'border-top: 1px solid var(--color_03); margin-top: 10px;'}
+                      ${armed && 'background: rgba(255, 64, 4, 0.05);'}
+                    &:hover .sticker-ghost,
+                    &:focus-within .sticker-ghost {
+                        opacity: 1;
+                      }
                     `}
                   >
-                    <input
-                      type="text"
-                      aria-label="메뉴 칸 이름"
-                      placeholder="칸 이름"
-                      maxLength={20}
-                      value={bridgeItem.menuDetailsName ?? ''}
-                      onChange={(e) => updateDetail(index1, { menuDetailsName: e.target.value })}
+                    {/* 칸 위 막대: 메인|사이드 · 아래에 칸 추가 · 삭제 */}
+                    <div
                       css={css`
-                        box-sizing: border-box;
-                        width: 174px;
-                        height: 28px;
-                        border: none;
-                        background: transparent;
-                        font-family: inherit;
-                        font-size: 20px;
-                        font-weight: 700;
-                        text-align: center;
-                        color: #000;
-                        &::placeholder {
-                          color: #8a8a8a;
-                          font-weight: 400;
-                          font-size: 15px;
-                        }
-                      `}
-                    />
-                    <button
-                      type="button"
-                      data-sticker-chip
-                      className={bridgeItem.dailyMenuCategory ? undefined : 'sticker-ghost'}
-                      aria-label={
-                        bridgeItem.dailyMenuCategory
-                          ? `스티커 편집: ${bridgeItem.dailyMenuCategory}`
-                          : '스티커 추가'
-                      }
-                      aria-haspopup="dialog"
-                      aria-expanded={stickerDetail === index1}
-                      onClick={() => setStickerDetail(stickerDetail === index1 ? null : index1)}
-                      css={css`
-                        position: absolute;
-                        right: 0;
-                        top: 50%;
-                        transform: translateY(-50%);
                         display: flex;
                         align-items: center;
-                        gap: 2px;
-                        max-width: 64px;
-                        height: 22px;
-                        padding: 0 7px 0 5px;
-                        border-radius: 11px;
-                        font-size: 11px;
-                        font-weight: 700;
-                        white-space: nowrap;
-                        overflow: hidden;
-                        cursor: pointer;
-                        ${bridgeItem.dailyMenuCategory
-                          ? 'border: none; background: var(--color_06); color: #fff; padding: 0 8px;'
-                          : `border: 1px dashed #b3b3b3; background: var(--background_color_02); color: var(--color_05); opacity: ${stickerDetail === index1 ? 1 : 0};`}
+                        justify-content: space-between;
+                        width: 214px;
+                        height: 28px;
+                        margin-left: 8px;
                       `}
                     >
-                      {bridgeItem.dailyMenuCategory ? (
-                        <span
-                          css={css`
-                            overflow: hidden;
-                            text-overflow: ellipsis;
-                          `}
+                      <MainSideToggle
+                        label={`${name} 칸 구분`}
+                        isMain={isMain}
+                        onChange={(mainMealYn) => updateDetail(index1, { mainMealYn })}
+                      />
+                      <span
+                        css={css`
+                          display: flex;
+                          align-items: center;
+                          gap: 4px;
+                        `}
+                      >
+                        <BarButton
+                          type="button"
+                          aria-label={`${name} 칸 아래에 칸 추가`}
+                          title="아래에 칸 추가"
+                          onClick={() => addDetailBelow(index1, isMain)}
                         >
-                          {bridgeItem.dailyMenuCategory}
-                        </span>
-                      ) : (
-                        <>
-                          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                            <path
-                              d="M8 3 V13 M3 8 H13"
-                              stroke="#666666"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          스티커
-                        </>
-                      )}
-                    </button>
-                    {stickerDetail === index1 && (
-                      <StickerPopover
-                        value={bridgeItem.dailyMenuCategory}
-                        title={`${bridgeItem.menuDetailsName || '이름 없는 칸'} · ${dayWeek}(${day})`}
-                        onClose={() => setStickerDetail(null)}
-                        onApply={(value) => {
-                          updateDetail(index1, { dailyMenuCategory: value });
-                          setStickerDetail(null);
-                        }}
+                          <AddBelowIcon />
+                        </BarButton>
+                        <BarButton
+                          type="button"
+                          disabled={!canRemove}
+                          aria-label={
+                            canRemove
+                              ? `${name} 칸 삭제`
+                              : `${name} 칸 삭제 (이 식사의 마지막 칸이라 지울 수 없음)`
+                          }
+                          title={canRemove ? '칸 삭제' : '이 식사의 마지막 칸이라 지울 수 없음'}
+                          onClick={() => setArmedDetail(index1)}
+                        >
+                          <TrashIcon color={canRemove ? '#666666' : '#b3b3b3'} />
+                        </BarButton>
+                      </span>
+                    </div>
+                    {armed && (
+                      <ConfirmBubble
+                        label={`${name} 칸 삭제 확인`}
+                        title={`${name || '이'} 칸을 삭제할까요?`}
+                        top={(order === 0 ? 10 : 18) + 32}
+                        side="right"
+                        onCancel={() => setArmedDetail(null)}
+                        onConfirm={() => removeDetail(index1)}
                       />
                     )}
-                  </Row>
-                  {rows.map((data, index2) => (
-                    <Row key={data.bridgeId || index2}>
-                      {rows.length > 1 ? (
-                        <RowIconButton
-                          type="button"
-                          aria-label="줄 삭제"
-                          title="줄 삭제"
-                          onClick={() => removeRow(index1, index2)}
-                        >
-                          <RowIcon />
-                        </RowIconButton>
-                      ) : (
-                        <IconSpace />
-                      )}
-                      <InputTextMenu
-                        aria-label="메뉴 항목"
-                        data-row={`${index1}-${index2}`}
-                        value={data.menuItemName}
-                        onChange={(e) => handleMenuData(e, index1, index2)}
-                      />
-                    </Row>
-                  ))}
-                  {/* 맨 아래 빈 줄 = 추가 */}
-                  <Row>
-                    <span
-                      aria-hidden="true"
+                    {/* 칸 이름 + 스티커 칩 */}
+                    <Row
                       css={css`
-                        flex: 0 0 20px;
-                        display: flex;
+                        position: relative;
+                        justify-content: center;
+                        margin-top: 8px;
+                        margin-bottom: 6px;
                       `}
                     >
-                      <RowIcon add />
-                    </span>
-                    <InputTextMenu
-                      aria-label="새 메뉴 항목"
-                      placeholder="메뉴 추가"
-                      value=""
-                      onChange={(e) => addRow(index1, e.target.value)}
-                      css={css`
-                        background: transparent;
-                        box-shadow: inset 0 0 0 1px #c4c4c4;
-                        &::placeholder {
-                          color: var(--color_05);
+                      <input
+                        type="text"
+                        aria-label="메뉴 칸 이름"
+                        placeholder="칸 이름"
+                        maxLength={20}
+                        value={bridgeItem.menuDetailsName ?? ''}
+                        onChange={(e) => updateDetail(index1, { menuDetailsName: e.target.value })}
+                        css={css`
+                          box-sizing: border-box;
+                          width: 174px;
+                          height: 28px;
+                          border: none;
+                          background: transparent;
+                          font-family: inherit;
+                          font-size: 20px;
+                          font-weight: 700;
+                          text-align: center;
+                          color: #000;
+                          &::placeholder {
+                            color: #8a8a8a;
+                            font-weight: 400;
+                            font-size: 15px;
+                          }
+                        `}
+                      />
+                      <button
+                        type="button"
+                        data-sticker-chip
+                        className={bridgeItem.dailyMenuCategory ? undefined : 'sticker-ghost'}
+                        aria-label={
+                          bridgeItem.dailyMenuCategory
+                            ? `스티커 편집: ${bridgeItem.dailyMenuCategory}`
+                            : '스티커 추가'
                         }
-                        &:focus {
-                          background: var(--background_color_02);
-                          box-shadow: inset 0 0 0 1.5px var(--color_06);
-                          outline: none;
-                        }
-                      `}
-                    />
-                  </Row>
-                </div>
-              );
-            }),
-          )}
+                        aria-haspopup="dialog"
+                        aria-expanded={stickerDetail === index1}
+                        onClick={() => setStickerDetail(stickerDetail === index1 ? null : index1)}
+                        css={css`
+                          position: absolute;
+                          right: 0;
+                          top: 50%;
+                          transform: translateY(-50%);
+                          display: flex;
+                          align-items: center;
+                          gap: 2px;
+                          max-width: 64px;
+                          height: 22px;
+                          padding: 0 7px 0 5px;
+                          border-radius: 11px;
+                          font-size: 11px;
+                          font-weight: 700;
+                          white-space: nowrap;
+                          overflow: hidden;
+                          cursor: pointer;
+                          ${bridgeItem.dailyMenuCategory
+                            ? 'border: none; background: var(--color_06); color: #fff; padding: 0 8px;'
+                            : `border: 1px dashed #b3b3b3; background: var(--background_color_02); color: var(--color_05); opacity: ${stickerDetail === index1 ? 1 : 0};`}
+                        `}
+                      >
+                        {bridgeItem.dailyMenuCategory ? (
+                          <span
+                            css={css`
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                            `}
+                          >
+                            {bridgeItem.dailyMenuCategory}
+                          </span>
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                              <path
+                                d="M8 3 V13 M3 8 H13"
+                                stroke="#666666"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                            스티커
+                          </>
+                        )}
+                      </button>
+                      {stickerDetail === index1 && (
+                        <StickerPopover
+                          value={bridgeItem.dailyMenuCategory}
+                          title={`${bridgeItem.menuDetailsName || '이름 없는 칸'} · ${dayWeek}(${day})`}
+                          onClose={() => setStickerDetail(null)}
+                          onApply={(value) => {
+                            updateDetail(index1, { dailyMenuCategory: value });
+                            setStickerDetail(null);
+                          }}
+                        />
+                      )}
+                    </Row>
+                    {rows.map((data, index2) => (
+                      <Row key={data.bridgeId || index2}>
+                        {rows.length > 1 ? (
+                          <RowIconButton
+                            type="button"
+                            aria-label="줄 삭제"
+                            title="줄 삭제"
+                            onClick={() => removeRow(index1, index2)}
+                          >
+                            <RowIcon />
+                          </RowIconButton>
+                        ) : (
+                          <IconSpace />
+                        )}
+                        <InputTextMenu
+                          aria-label="메뉴 항목"
+                          data-row={`${index1}-${index2}`}
+                          value={data.menuItemName}
+                          onChange={(e) => handleMenuData(e, index1, index2)}
+                        />
+                      </Row>
+                    ))}
+                    {/* 맨 아래 빈 줄 = 추가 */}
+                    <Row>
+                      <span
+                        aria-hidden="true"
+                        css={css`
+                          flex: 0 0 20px;
+                          display: flex;
+                        `}
+                      >
+                        <RowIcon add />
+                      </span>
+                      <InputTextMenu
+                        aria-label="새 메뉴 항목"
+                        placeholder="메뉴 추가"
+                        value=""
+                        onChange={(e) => addRow(index1, e.target.value)}
+                        css={css`
+                          background: transparent;
+                          box-shadow: inset 0 0 0 1px #c4c4c4;
+                          &::placeholder {
+                            color: var(--color_05);
+                          }
+                          &:focus {
+                            background: var(--background_color_02);
+                            box-shadow: inset 0 0 0 1.5px var(--color_06);
+                            outline: none;
+                          }
+                        `}
+                      />
+                    </Row>
+                  </div>
+                );
+              })}
+            </Fragment>
+          ))}
+        {item.holidayFg !== 'Y' &&
+          meals.absent.map((mealName) => (
+            <div
+              key={mealName}
+              css={[
+                mealBarCss(true),
+                css`
+                  margin-top: 12px;
+                `,
+              ]}
+            >
+              {mealName} (오늘 없음)
+              <button
+                type="button"
+                aria-label={`${dateLabel} ${mealName} 넣기`}
+                onClick={() => insertMeal(mealName)}
+              >
+                넣기
+              </button>
+            </div>
+          ))}
       </div>
     </div>
   );

@@ -1,8 +1,6 @@
 import axiosInstance from './axiosConfig';
 import { adminMenu, firstMenu } from '../type/type';
-import { DefaultAdminData } from '../utils/defaultAdminData';
 import { defaultMenuData } from '../utils/defaultMenuData';
-import { DefaultAllAdminDataDaily } from '../utils/defaultAdminDataDaily';
 
 interface RequestData {
   date: string;
@@ -42,29 +40,15 @@ export const fetchTagData = async (
   return response.data;
 };
 
-//menuFetch(only admin)
-export const fetchAdminMenuData = async (
-  { date }: RequestData,
-  sendFileState: boolean,
-  dayArr: [string | undefined, number, string][],
-  fileData?: File,
+// 메뉴 등록 화면: 그 주 월~일 중 등록된 날만 온다
+export const fetchRestaurantMenus = async (
+  restaurantId: number,
+  date: string,
 ): Promise<adminMenu[]> => {
-  const response = await axiosInstance.post('/meokumenu/weekdaysmenu', {
-    date,
+  const response = await axiosInstance.get<adminMenu[]>(`/restaurants/${restaurantId}/menus`, {
+    params: { date },
   });
-  if (sendFileState === true) {
-    // fileData 에는 사진 전송 결과(주간 식단 데이터)가 들어 있다
-    return fileData as unknown as adminMenu[];
-  }
-  const saved: adminMenu[] = Array.isArray(response.data) ? response.data : [];
-  if (saved.length === 0) {
-    return DefaultAdminData(dayArr) as adminMenu[];
-  }
-  // 서버는 식단이 있는 날만 준다. 순서대로 두면 요일이 밀려 다른 날짜로 저장되므로 날짜로 맞추고 빈 날은 기본 틀로 채운다.
-  return dayArr.map(
-    ([, , menuDate]) =>
-      saved.find((menu) => menu.menuDate === menuDate) ?? DefaultAllAdminDataDaily(menuDate),
-  );
+  return Array.isArray(response.data) ? response.data : [];
 };
 
 //uploadMenuFile(only admin)
@@ -86,16 +70,20 @@ export const uploadMenuFile = async (selectedFile: File) => {
 };
 
 // 메뉴 데이터를 서버에 저장하는 API 호출 함수(only admin)
-export const uploadMenuData = async (data: adminMenu[]) => {
-  const response = await axiosInstance.post('/meokumenu/WeekMenuUpload', data);
+export const uploadMenuData = async (restaurantId: number, data: adminMenu[]) => {
+  const response = await axiosInstance.post('/meokumenu/WeekMenuUpload', data, {
+    params: { restaurantId },
+  });
 
   return response.data;
 };
 
-export const deleteMenuData = async (date: string) => {
-  const response = await axiosInstance.post('/meokumenu/deleteMenuData', {
-    date,
-  });
+export const deleteMenuData = async (restaurantId: number, date: string) => {
+  const response = await axiosInstance.post(
+    '/meokumenu/deleteMenuData',
+    { date },
+    { params: { restaurantId } },
+  );
 
   return response;
 };
