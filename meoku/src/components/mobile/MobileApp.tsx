@@ -1,10 +1,8 @@
 import styled from '@emotion/styled';
-import { calculateDayArr, formatDate, getWeekOfMonth } from '../../utils/dateUtils';
-import timeState from '../../store/atoms/time';
-import { useRecoilState } from 'recoil';
-import { useEffect, useRef, useState } from 'react';
+import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
+import { useRef, useState } from 'react';
 import { css } from '@emotion/react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
 import leftarrow from '../../assets/leftarrow.svg';
@@ -13,12 +11,11 @@ import { TextB20, TextR16 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
 import MobileModal from './MobileModal';
 import MobileTimeBanner from './MobileTimeBanner';
-import { firstMenu } from '../../type/type';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMenuData } from '../../api/menuApi';
-import { toBoardDays } from '../menu/WeekMenuBoard';
+import { PublicRestaurant } from '../../api/publicApi';
+import { useWeekBoard } from '../../hooks/useWeekBoard';
+import RestaurantNameButton from '../restaurant/RestaurantNameButton';
 import MobileMealMenu from './MobileMealMenu';
-import { defaultMenuData } from '../../utils/defaultMenuData';
 import { fetchWeatherData } from '../../api/weatherApi';
 import { getWeatherImg } from '../../utils/weatherUtils';
 import MobileFloatingButton from './MobileFloatingButton';
@@ -157,31 +154,40 @@ const SliderContent = styled.div`
   -webkit-overflow-scrolling: touch;
 `;
 
-const MobileApp = () => {
-  const [date, setDate] = useRecoilState(timeState);
-  const [selectedDay, setSelectedDay] = useState(date.getDay());
+interface MobileAppProps {
+  restaurant: PublicRestaurant;
+  /** 공개 식당이 여러 곳이면 식당 이름을 보여주고 누르면 검색으로 간다 */
+  showRestaurantName: boolean;
+}
+
+const MobileApp = ({ restaurant, showRestaurantName }: MobileAppProps) => {
+  const navigate = useNavigate();
+  const { date, setDate, columns, boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
+  // 날씨·배식 안내는 첫 식당만 [확정]
+  const isFirst = restaurant.firstRestaurantYn === 'Y';
+  // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
+  const [selectedIso, setSelectedIso] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isHamOpen, setIsHamOpen] = useState(false);
-  const dayArr: [string | undefined, number][] = calculateDayArr(date);
   const sliderRef = useRef<Slider | null>(null);
 
-  const formattedDate = formatDate(date);
-  const {
-    data: menuData,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['menuData', formattedDate],
-    queryFn: () => fetchMenuData({ date: formattedDate }),
-    placeholderData: defaultMenuData,
-    staleTime: 5 * 60 * 1000,
-  });
-  // PC 와 같은 함수로 요일 칸에 날짜를 맞춘다 (서버는 식단 있는 날만 준다)
-  const boardDays = toBoardDays(
-    dayArr,
-    menuData as firstMenu[] | undefined,
-    (day) => day == new Date().getDate() && date.getMonth() == new Date().getMonth(),
-  );
+  const today = formatDate(new Date());
+  const pickedIndex = columns.findIndex(({ iso }) => iso === selectedIso);
+  const todayIndex = columns.findIndex(({ iso }) => iso === today);
+  const nextIndex = columns.findIndex(({ iso }) => iso > today);
+  const selectedIndex =
+    pickedIndex >= 0
+      ? pickedIndex
+      : todayIndex >= 0
+        ? todayIndex
+        : nextIndex >= 0
+          ? nextIndex
+          : columns.length - 1;
+
+  const selectDay = (index: number) => {
+    setSelectedIso(columns[index].iso);
+    sliderRef?.current?.slickGoTo(index);
+  };
 
   const { data: weatherData } = useQuery({
     queryKey: ['data'],
@@ -202,45 +208,12 @@ const MobileApp = () => {
     infinite: true,
     speed: 500,
     slidesToShow: 1,
-    initialSlide: selectedDay - 1,
+    initialSlide: selectedIndex,
     slidesToScroll: 1,
-    beforeChange: (left: number, right: number) => {
-      if (left < 0 || right < 0) {
-        return;
-      }
-      if (left > right) {
-        if (right == 0) setSelectedDay(1);
-        else if (right == 1) setSelectedDay(2);
-        else if (right == 2) setSelectedDay(3);
-        else if (right == 3) setSelectedDay(4);
-        // else setSelectedDay(selectedDay - 1);
-      }
-      if (left < right) {
-        if (right == 4) setSelectedDay(5);
-        else if (right == 3) setSelectedDay(4);
-        else if (right == 2) setSelectedDay(3);
-        else if (right == 1) setSelectedDay(2);
-        // else setSelectedDay(selectedDay + 1);
-      }
+    beforeChange: (_: number, next: number) => {
+      if (columns[next]) setSelectedIso(columns[next].iso);
     },
   };
-  useEffect(() => {
-    const day = date.getDay();
-    if (day == 0) setSelectedDay(0);
-    else if (day === 1) setSelectedDay(1);
-    else if (day === 2) setSelectedDay(2);
-    else if (day === 3) setSelectedDay(3);
-    else if (day === 4) setSelectedDay(4);
-    else if (day === 5) setSelectedDay(5);
-    else if (day === 6) setSelectedDay(6);
-  }, []);
-  useEffect(() => {
-    if (selectedDay <= 0) {
-      setSelectedDay(5);
-    } else if (selectedDay > 5) {
-      setSelectedDay(1);
-    }
-  }, [selectedDay]);
   return (
     <PageContainer>
       <MobileMain>
@@ -307,76 +280,88 @@ const MobileApp = () => {
         </>
       )}
       <ContentWrapper>
+        {showRestaurantName && (
+          <RestaurantNameButton
+            name={restaurant.restaurantName}
+            onClick={() => navigate('/restaurants')}
+          />
+        )}
         <MobileHeader>
-          <MobileWeather>
-            <img
-              src={`${
-                weatherData?.data?.responseBody?.precipitationType == '0'
-                  ? getWeatherImg(false, weatherData?.data?.responseBody?.skyCondition)
-                  : getWeatherImg(true, weatherData?.data?.responseBody?.precipitationType)
-              }`}
-              css={css`
-                width: 25.626px; // 수정 요구 필요
-                height: 27.222px;
-                padding: 2.5px 3.258px 2.278px 3.116px;
-              `}
-            />
+          {isFirst ? (
+            <MobileWeather>
+              <img
+                src={`${
+                  weatherData?.data?.responseBody?.precipitationType == '0'
+                    ? getWeatherImg(false, weatherData?.data?.responseBody?.skyCondition)
+                    : getWeatherImg(true, weatherData?.data?.responseBody?.precipitationType)
+                }`}
+                css={css`
+                  width: 25.626px; // 수정 요구 필요
+                  height: 27.222px;
+                  padding: 2.5px 3.258px 2.278px 3.116px;
+                `}
+              />
+              <div
+                css={css`
+                  display: flex;
+                  flex-direction: column;
+                  justify-content: center;
+                  align-items: center;
+                  margin-left: 1px;
+                `}
+              >
+                <h1
+                  css={css`
+                    color: var(--color_06);
+                    text-align: right;
+                    font-size: 23px;
+                    font-style: normal;
+                    font-weight: 400;
+                    line-height: normal;
+                    padding-left: 1px;
+                  `}
+                >
+                  {`${
+                    weatherData?.data?.responseBody?.temperature
+                      ? weatherData?.data?.responseBody?.temperature + '˚'
+                      : ''
+                  }`}
+                </h1>
+                <h1
+                  css={css`
+                    color: var(--color_06);
+                    text-align: right;
+                    font-size: 7px;
+                    font-style: normal;
+                    font-weight: 400;
+                    line-height: normal;
+                  `}
+                >
+                  서울특별시
+                </h1>
+              </div>
+            </MobileWeather>
+          ) : (
             <div
               css={css`
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                margin-left: 1px;
+                width: 90px;
               `}
-            >
-              <h1
-                css={css`
-                  color: var(--color_06);
-                  text-align: right;
-                  font-size: 23px;
-                  font-style: normal;
-                  font-weight: 400;
-                  line-height: normal;
-                  padding-left: 1px;
-                `}
-              >
-                {`${
-                  weatherData?.data?.responseBody?.temperature
-                    ? weatherData?.data?.responseBody?.temperature + '˚'
-                    : ''
-                }`}
-              </h1>
-              <h1
-                css={css`
-                  color: var(--color_06);
-                  text-align: right;
-                  font-size: 7px;
-                  font-style: normal;
-                  font-weight: 400;
-                  line-height: normal;
-                `}
-              >
-                서울특별시
-              </h1>
-            </div>
-          </MobileWeather>
+            />
+          )}
           <MobileDay>
             <img
               src={leftarrow}
               alt="arrowImg"
               onClick={() => {
+                // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
                 setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
-                setSelectedDay(5);
-                sliderRef?.current?.slickGoTo(4);
+                setSelectedIso(null);
               }}
             />
             <div
               onClick={() => {
-                if (date.getDate() == new Date().getDate()) return;
                 setDate(new Date());
-                setSelectedDay(new Date().getDay());
-                sliderRef?.current?.slickGoTo(new Date().getDay() - 1);
+                setSelectedIso(null);
               }}
             >
               <TextB20
@@ -392,171 +377,47 @@ const MobileApp = () => {
               src={rightarrow}
               alt="arrowImg"
               onClick={() => {
+                // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
                 setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
-                setSelectedDay(1);
-                sliderRef?.current?.slickGoTo(0);
+                setSelectedIso(null);
               }}
             />
           </MobileDay>
           <MobileSideBtn>
             {/* <img src={icMonth} alt="arrowImg" /> */}
             {/* <img src={icShare} alt="arrowImg" /> */}
-            {isModalOpen && <MobileModal closeModal={closeModal} />}
-            <MobileTimeBanner onClick={openModal} />
+            {isFirst && isModalOpen && <MobileModal closeModal={closeModal} />}
+            {isFirst && <MobileTimeBanner onClick={openModal} />}
           </MobileSideBtn>
         </MobileHeader>
         <div>
           <MobileDays>
-            {selectedDay == 1 ? (
-              date.getDay() === selectedDay && dayArr[0][1] == new Date().getDate() ? (
-                <MobileDayBtnSelectedToday
-                  onClick={() => {
-                    setSelectedDay(1);
-                    sliderRef?.current?.slickGoTo(0);
-                  }}
+            {columns.map((column, index) => {
+              const DayButton =
+                index !== selectedIndex
+                  ? MobileDayBtn
+                  : column.isToday
+                    ? MobileDayBtnSelectedToday
+                    : MobileDayBtnSelected;
+              return (
+                <DayButton
+                  key={column.iso}
+                  role="button"
+                  aria-pressed={index === selectedIndex}
+                  aria-label={column.dayWeek}
+                  onClick={() => selectDay(index)}
+                  // 요일이 6개 이상이면 버튼 사이를 좁혀 한 줄에 넣는다
+                  css={
+                    columns.length > 5 &&
+                    css`
+                      margin: 6px 3px;
+                    `
+                  }
                 >
-                  월
-                </MobileDayBtnSelectedToday>
-              ) : (
-                <MobileDayBtnSelected
-                  onClick={() => {
-                    setSelectedDay(1);
-                    sliderRef?.current?.slickGoTo(0);
-                  }}
-                >
-                  월
-                </MobileDayBtnSelected>
-              )
-            ) : (
-              <MobileDayBtn
-                onClick={() => {
-                  setSelectedDay(1);
-                  sliderRef?.current?.slickGoTo(0);
-                }}
-              >
-                월
-              </MobileDayBtn>
-            )}
-            {selectedDay == 2 ? (
-              date.getDay() === selectedDay && dayArr[1][1] == new Date().getDate() ? (
-                <MobileDayBtnSelectedToday
-                  onClick={() => {
-                    setSelectedDay(2);
-                    sliderRef?.current?.slickGoTo(1);
-                  }}
-                >
-                  화
-                </MobileDayBtnSelectedToday>
-              ) : (
-                <MobileDayBtnSelected
-                  onClick={() => {
-                    setSelectedDay(2);
-                    sliderRef?.current?.slickGoTo(1);
-                  }}
-                >
-                  화
-                </MobileDayBtnSelected>
-              )
-            ) : (
-              <MobileDayBtn
-                onClick={() => {
-                  setSelectedDay(2);
-                  sliderRef?.current?.slickGoTo(1);
-                }}
-              >
-                화
-              </MobileDayBtn>
-            )}
-            {selectedDay == 3 ? (
-              date.getDay() === selectedDay && dayArr[2][1] == new Date().getDate() ? (
-                <MobileDayBtnSelectedToday
-                  onClick={() => {
-                    setSelectedDay(3);
-                    sliderRef?.current?.slickGoTo(2);
-                  }}
-                >
-                  수
-                </MobileDayBtnSelectedToday>
-              ) : (
-                <MobileDayBtnSelected
-                  onClick={() => {
-                    setSelectedDay(3);
-                    sliderRef?.current?.slickGoTo(2);
-                  }}
-                >
-                  수
-                </MobileDayBtnSelected>
-              )
-            ) : (
-              <MobileDayBtn
-                onClick={() => {
-                  setSelectedDay(3);
-                  sliderRef?.current?.slickGoTo(2);
-                }}
-              >
-                수
-              </MobileDayBtn>
-            )}
-            {selectedDay == 4 ? (
-              date.getDay() === selectedDay && dayArr[3][1] == new Date().getDate() ? (
-                <MobileDayBtnSelectedToday
-                  onClick={() => {
-                    setSelectedDay(4);
-                    sliderRef?.current?.slickGoTo(3);
-                  }}
-                >
-                  목
-                </MobileDayBtnSelectedToday>
-              ) : (
-                <MobileDayBtnSelected
-                  onClick={() => {
-                    setSelectedDay(4);
-                    sliderRef?.current?.slickGoTo(3);
-                  }}
-                >
-                  목
-                </MobileDayBtnSelected>
-              )
-            ) : (
-              <MobileDayBtn
-                onClick={() => {
-                  setSelectedDay(4);
-                  sliderRef?.current?.slickGoTo(3);
-                }}
-              >
-                목
-              </MobileDayBtn>
-            )}
-            {selectedDay == 5 ? (
-              date.getDay() === selectedDay && dayArr[4][1] == new Date().getDate() ? (
-                <MobileDayBtnSelectedToday
-                  onClick={() => {
-                    setSelectedDay(5);
-                    sliderRef?.current?.slickGoTo(4);
-                  }}
-                >
-                  금
-                </MobileDayBtnSelectedToday>
-              ) : (
-                <MobileDayBtnSelected
-                  onClick={() => {
-                    setSelectedDay(5);
-                    sliderRef?.current?.slickGoTo(4);
-                  }}
-                >
-                  금
-                </MobileDayBtnSelected>
-              )
-            ) : (
-              <MobileDayBtn
-                onClick={() => {
-                  setSelectedDay(5);
-                  sliderRef?.current?.slickGoTo(4);
-                }}
-              >
-                금
-              </MobileDayBtn>
-            )}
+                  {column.dayWeek.charAt(0)}
+                </DayButton>
+              );
+            })}
           </MobileDays>
           {isError ? (
             <div
@@ -568,12 +429,14 @@ const MobileApp = () => {
             </div>
           ) : (
             <SliderContainer>
-              <Slider {...settings} ref={sliderRef}>
+              {/* 주·요일 수가 바뀌면 다시 만들어 고른 날에서 시작한다 */}
+              <Slider key={columns.map(({ iso }) => iso).join()} {...settings} ref={sliderRef}>
                 {boardDays.map((day, index) => (
                   <div key={`menu-slide-${index}`}>
                     <SliderContent>
-                      <MobileMealMenu day={day} meal="lunch" />
-                      <MobileMealMenu day={day} meal="dinner" />
+                      {meals.map((meal, mealIndex) => (
+                        <MobileMealMenu key={meal} day={day} meal={meal} first={mealIndex === 0} />
+                      ))}
                     </SliderContent>
                   </div>
                 ))}

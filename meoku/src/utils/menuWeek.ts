@@ -95,7 +95,10 @@ export const buildWeek = (
 ): adminMenu[] =>
   weekDates(date).flatMap((menuDate) => {
     const registered = saved.find((day) => day.menuDate === menuDate);
-    const day = registered ? normalizeDay(registered) : templateDay(menuDate, template);
+    // 조회 캐시의 객체를 화면 상태로 넘기지 않는다. 화면에서 고쳐도 캐시와 비교 기준이 그대로 남게 복사한다
+    const day = registered
+      ? normalizeDay(structuredClone(registered))
+      : templateDay(menuDate, template);
     return day ? [day] : [];
   });
 

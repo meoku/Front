@@ -16,6 +16,7 @@ import { toBoardDays } from '../../components/menu/WeekMenuBoard';
 import WeekMenu from '../../components/menu/WeekMenu';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
+import RestaurantPicker from '../../components/admin/RestaurantPicker';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminGuide from '../../components/admin/TemplateGuide';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
@@ -494,7 +495,7 @@ const MenuInputArea = ({ onUnsavedChange }: { onUnsavedChange: (unsaved: boolean
     refetchOnWindowFocus: false,
   });
 
-  if (restaurantId === undefined) return <AdminNotice message="식당을 골라 주세요." />;
+  if (restaurantId === undefined) return <RestaurantPicker />;
   if (data) {
     if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
     return (

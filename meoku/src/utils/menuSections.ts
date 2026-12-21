@@ -55,3 +55,33 @@ export const toSectionIndexes = (details: BoardDetail[]): number[][] => {
 
 export const toSections = <T extends BoardDetail>(details: T[]): T[][] =>
   toSectionIndexes(details).map((indexes) => indexes.map((i) => details[i]));
+
+export interface MealSection<T> {
+  name: string;
+  main: T[];
+  side: T[];
+}
+
+/**
+ * 하루 식단을 식사별 [메인, 사이드]로 나눈다. 식사 순서(mealOrder)대로.
+ * 식사 이름이 없는 옛 데이터는 위 구역 규칙으로 점심·저녁에 나눈다.
+ */
+export const toMealSections = <T extends BoardDetail>(details: T[]): MealSection<T>[] => {
+  if (details.length > 0 && details.every((detail) => detail.mealName)) {
+    const orderOf = (name: string) =>
+      Math.min(...details.filter((d) => d.mealName === name).map((d) => d.mealOrder ?? 0));
+    const names = [...new Set(details.map((detail) => detail.mealName as string))].sort(
+      (a, b) => orderOf(a) - orderOf(b),
+    );
+    return names.map((name) => ({
+      name,
+      main: details.filter((d) => d.mealName === name && isMain(d)),
+      side: details.filter((d) => d.mealName === name && !isMain(d)),
+    }));
+  }
+  const [lunchMain, lunchSide, dinnerMain, dinnerSide] = toSections(details);
+  return [
+    { name: '점심', main: lunchMain, side: lunchSide },
+    { name: '저녁', main: dinnerMain, side: dinnerSide },
+  ];
+};

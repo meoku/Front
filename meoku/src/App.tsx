@@ -3,12 +3,18 @@ import './App.css';
 import { BrowserView, MobileView } from 'react-device-detect';
 import MobileApp from './components/mobile/MobileApp';
 import MainPage from './pages/Main/MainPage';
+import { PublicRestaurant } from './api/publicApi';
 
-function App() {
+interface AppProps {
+  restaurant: PublicRestaurant;
+  showRestaurantName: boolean;
+}
+
+function App({ restaurant, showRestaurantName }: AppProps) {
   return (
     <div>
       <BrowserView>
-        <MainPage />
+        <MainPage restaurant={restaurant} showRestaurantName={showRestaurantName} />
       </BrowserView>
       <MobileView>
         <div
@@ -17,7 +23,7 @@ function App() {
             overflow-x: clip;
           `}
         >
-          <MobileApp />
+          <MobileApp restaurant={restaurant} showRestaurantName={showRestaurantName} />
         </div>
       </MobileView>
     </div>

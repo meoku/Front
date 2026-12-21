@@ -444,17 +444,13 @@ const InputMenus = ({
     setFocusRow(null);
   }, [focusRow]);
 
-  const handleMenuData = (e: ChangeEvent<HTMLInputElement>, index1: number, index2: number) => {
-    const newItem = { ...item };
-    if (newItem.menuDetailsList) {
-      newItem.menuDetailsList[index1].subBridgeList[index2].menuItemName =
-        e.target.value.trim() || '';
-    }
-    setItem(newItem);
-    if (onChange) {
-      onChange(newItem);
-    }
-  };
+  // 받은 객체를 고치지 않고 복사본을 만든다 (서버 응답·조회 캐시와 비교 기준이 같이 바뀌지 않게)
+  const handleMenuData = (e: ChangeEvent<HTMLInputElement>, index1: number, index2: number) =>
+    updateDetail(index1, {
+      subBridgeList: list[index1].subBridgeList.map((row, i) =>
+        i === index2 ? { ...row, menuItemName: e.target.value.trim() || '' } : row,
+      ),
+    });
 
   const updateItem = (updated: adminMenu) => {
     setItem(updated);

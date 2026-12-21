@@ -1,9 +1,10 @@
 import { css } from '@emotion/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { adminRestaurantsQuery } from '../../api/adminApi';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { clearTokens } from '../../api/axiosConfig';
-import { isAdmin, useMyAccount } from '../../hooks/useMyAccount';
+import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
 
@@ -15,7 +16,14 @@ interface AdminHeaderProps {
 /** 관리자 화면 공통 머리: 식당 이름 · 아이디 · 로그아웃 */
 const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
   const [confirming, setConfirming] = useState(false);
-  const { data: me } = useMyAccount();
+  const { me, restaurantId } = useAdminRestaurant();
+  const { pathname } = useLocation();
+  const admin = Boolean(me && isAdmin(me));
+  // 최고 관리자는 주소의 식당 번호로 다루는 식당을 고른다. 그 이름을 머리에 보여준다
+  const { data: adminRestaurants } = useQuery({ ...adminRestaurantsQuery, enabled: admin });
+  const restaurantName = admin
+    ? adminRestaurants?.find((r) => r.restaurantId === restaurantId)?.restaurantName
+    : me?.restaurant?.restaurantName;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -69,7 +77,12 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           gap: var(--space_4);
         `}
       >
-        {[me?.restaurant?.restaurantName, me?.id].filter(Boolean).join(' · ')}
+        {[restaurantName, me?.id].filter(Boolean).join(' · ')}
+        {admin && restaurantId !== undefined && (
+          <AdminButton type="button" small onClick={() => navigate(pathname)}>
+            식당 바꾸기
+          </AdminButton>
+        )}
         <AdminButton type="button" small onClick={() => (unsaved ? setConfirming(true) : logout())}>
           로그아웃
         </AdminButton>

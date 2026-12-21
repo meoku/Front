@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.tsx';
+import RestaurantGate from './pages/Restaurant/RestaurantGate.tsx';
+import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
@@ -35,8 +36,16 @@ registerSW({
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <App />,
+    element: <RestaurantGate />,
     errorElement: <NotFoundPage />,
+  },
+  {
+    path: '/r/:addressCode',
+    element: <RestaurantGate />,
+  },
+  {
+    path: '/restaurants',
+    element: <RestaurantSearchPage />,
   },
   {
     path: '/admin',

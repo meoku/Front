@@ -3,7 +3,7 @@
 // 구역 안 메뉴가 1개면 구역 전체를 쓰고(특식), 여러 개면 나눠 쓴다.
 import { css } from '@emotion/react';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
-import { BoardDetail, SECTION, toSections } from '../../utils/menuSections';
+import { BoardDetail, toMealSections } from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
 
 export interface BoardDay {
@@ -12,11 +12,20 @@ export interface BoardDay {
   isToday: boolean;
   holidayFg?: string | null;
   menuDetailsList?: BoardDetail[];
+  /** 템플릿상 그날 운영하는 식사. 없으면 모든 식사를 운영하는 날로 본다 */
+  meals?: string[];
 }
+
+export type MealLayout = 'lunch' | 'dinner';
 
 interface WeekMenuBoardProps {
   days: BoardDay[];
-  meal: 'lunch' | 'dinner';
+  /** 식사 이름 */
+  meal: string;
+  /** 메인 코너가 2개 이상이면 지금 점심 크기, 1개면 지금 저녁 크기 */
+  layout: MealLayout;
+  /** 열 폭. 5일 이하 220, 6일 180, 7일 152 */
+  width?: number;
   newTagIds?: number[];
 }
 
@@ -25,14 +34,12 @@ interface WeekMenuBoardProps {
 // 석식 메인: 200 / 석식 사이드: 위 10 + 60 + 아래 10
 const LAYOUT = {
   lunch: {
-    sections: [SECTION.LUNCH_MAIN, SECTION.LUNCH_SIDE],
     rows: 'minmax(392px, auto) minmax(184px, auto)',
     main: { padding: '20px 0 0', gap: 10, total: 372, twoHeights: [186, 176], hrGap: 20 },
     side: { padding: '10px 0 0', box: 'min-height: 174px;', firstItemGap: 12 },
     cardMarginBottom: 0,
   },
   dinner: {
-    sections: [SECTION.DINNER_MAIN, SECTION.DINNER_SIDE],
     rows: 'minmax(200px, auto) minmax(80px, auto)',
     main: { padding: '0', gap: 0, total: 200, twoHeights: [100, 100], hrGap: 16 },
     // shortcut: 기존처럼 높이 60 고정(내용이 넘쳐도 그대로). 석식 사이드 줄이 늘면 min-height 로 바꾼다.
@@ -86,7 +93,11 @@ export const isReady = (day: BoardDay) =>
   );
 
 // 디자인 5-1: 특식 메인 요리 글자 크기 (7자 이하 28 / 8~9자 24 / 10자 이상 18)
-const bigFontSize = (name: string) => (name.length <= 7 ? 28 : name.length <= 9 ? 24 : 18);
+const bigFontSize = (name: string, compact = false) => {
+  const size = name.length <= 7 ? 28 : name.length <= 9 ? 24 : 18;
+  // 7일 열(폭 152)이면 한 단계 줄인다
+  return compact ? ({ 28: 24, 24: 18, 18: 16 }[size] ?? size) : size;
+};
 
 // top/right: PC 는 카드 밖으로 걸치게(-20/-16), 모바일은 카드 안쪽에 둔다
 export const Sticker = ({
@@ -138,6 +149,7 @@ const MenuItems = ({
   firstItemGap,
   isToday,
   newTagIds,
+  width,
 }: {
   detail: BoardDetail;
   merged: boolean;
@@ -147,7 +159,9 @@ const MenuItems = ({
   firstItemGap: number;
   isToday: boolean;
   newTagIds: number[];
+  width: number;
 }) => {
+  const compact = width <= 152;
   const items = (detail.subBridgeList ?? []).filter((item) => showName(item.menuItemName).trim());
   return (
     <>
@@ -167,13 +181,13 @@ const MenuItems = ({
             key={`${item.menuItemId ?? 'item'}-${index}`}
             css={css`
               margin-top: ${isFirst ? firstItemGap : 6}px;
-              max-width: ${isNew ? 168 : 196}px;
+              max-width: ${isNew ? width - 52 : width - 24}px;
               text-align: center;
               word-break: keep-all;
               overflow-wrap: anywhere;
               ${side && isLastBlock && isLast ? 'margin-bottom: 30px;' : ''}
               ${merged && isFirst
-                ? `font-size: ${bigFontSize(showName(item.menuItemName))}px; font-weight: bold; line-height: 1.35;`
+                ? `font-size: ${bigFontSize(showName(item.menuItemName), compact)}px; font-weight: bold; line-height: 1.35;`
                 : ''}
               color: ${isToday && isFirst && !side ? 'var(--color_01)' : 'inherit'};
             `}
@@ -188,7 +202,7 @@ const MenuItems = ({
                   css={css`
                     position: absolute;
                     top: ${merged && isFirst
-                      ? Math.round((bigFontSize(showName(item.menuItemName)) - 18) / 2) + 3
+                      ? Math.round((bigFontSize(showName(item.menuItemName), compact) - 18) / 2) + 3
                       : 1}px;
                     left: -20px;
                   `}
@@ -268,22 +282,28 @@ const MainBlock = ({
   </div>
 );
 
-const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
-  const layout = LAYOUT[meal];
-  const sectionsByDay = days.map((day) =>
-    isReady(day) ? toSections(day.menuDetailsList ?? []) : null,
-  );
+const WeekMenuBoard = ({
+  days,
+  meal,
+  layout: layoutName,
+  width = 220,
+  newTagIds = [],
+}: WeekMenuBoardProps) => {
+  const layout = LAYOUT[layoutName];
+  // 하루의 이 식사 [메인, 사이드]. 준비 안 된 날은 null
+  const sectionsByDay = days.map((day) => {
+    if (!isReady(day)) return null;
+    const section = toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal);
+    return section ? [section.main, section.side] : [[], []];
+  });
   // 그 주에 메뉴가 가장 많은 날보다 적은 날의 메인 구역 = 병합 표시
-  const maxMainCount = Math.max(
-    0,
-    ...sectionsByDay.map((s) => s?.[layout.sections[0]].length ?? 0),
-  );
+  const maxMainCount = Math.max(0, ...sectionsByDay.map((s) => s?.[0].length ?? 0));
 
   return (
     <div
       css={css`
         display: grid;
-        grid-template-columns: repeat(${days.length}, 220px);
+        grid-template-columns: repeat(${days.length}, ${width}px);
         grid-template-rows: 44px ${layout.rows};
         column-gap: 20px;
         justify-content: center;
@@ -292,7 +312,11 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
     >
       {days.map((day, dayIndex) => {
         const sections = sectionsByDay[dayIndex];
-        const mealDetails = sections ? layout.sections.flatMap((s) => sections[s]) : [];
+        const mealDetails = sections ? sections.flat() : [];
+        // 그날 이 식사가 없음: 등록한 날에 이 식사 칸이 없거나, 등록 전인데 템플릿상 운영하지 않음
+        const closed = sections
+          ? mealDetails.length === 0
+          : day.holidayFg !== 'Y' && day.meals !== undefined && !day.meals.includes(meal);
         const sticker = mealDetails
           .find((d) => d.dailyMenuCategory?.trim())
           ?.dailyMenuCategory?.trim();
@@ -332,10 +356,10 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                 `}
               >{`${day.dayWeek}(${day.day})`}</TextB16>
             </div>
-            {sections ? (
-              layout.sections.map((sectionIndex, rowIndex) => (
+            {sections && !closed ? (
+              sections.map((rowDetails, rowIndex) => (
                 <div
-                  key={sectionIndex}
+                  key={rowIndex}
                   css={css`
                     display: flex;
                     flex-direction: column;
@@ -344,7 +368,7 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                   `}
                 >
                   {rowIndex === 0 ? (
-                    sections[sectionIndex].map((detail, blockIndex, blocks) => {
+                    rowDetails.map((detail, blockIndex, blocks) => {
                       const merged = blocks.length === 1 && maxMainCount > 1;
                       return (
                         <MainBlock
@@ -362,6 +386,7 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                             firstItemGap={12}
                             isToday={day.isToday}
                             newTagIds={newTagIds}
+                            width={width}
                           />
                         </MainBlock>
                       );
@@ -376,7 +401,7 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                         ${layout.side.box}
                       `}
                     >
-                      {sections[sectionIndex].map((detail, blockIndex, blocks) => (
+                      {rowDetails.map((detail, blockIndex, blocks) => (
                         <MenuItems
                           key={blockIndex}
                           detail={detail}
@@ -387,6 +412,7 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                           firstItemGap={layout.side.firstItemGap}
                           isToday={day.isToday}
                           newTagIds={[]}
+                          width={width}
                         />
                       ))}
                     </div>
@@ -402,7 +428,13 @@ const WeekMenuBoard = ({ days, meal, newTagIds = [] }: WeekMenuBoardProps) => {
                   align-items: center;
                 `}
               >
-                <TextB20>{day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}</TextB20>
+                <TextB20
+                  css={css`
+                    color: ${closed ? 'var(--color_04)' : 'inherit'};
+                  `}
+                >
+                  {closed ? '운영 없음' : day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}
+                </TextB20>
               </div>
             )}
           </div>

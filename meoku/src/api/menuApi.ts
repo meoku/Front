@@ -4,11 +4,14 @@ import { defaultMenuData } from '../utils/defaultMenuData';
 
 interface RequestData {
   date: string;
+  /** 식당 주소 코드. 없으면 공개 식당이 1곳일 때만 그 식당 */
+  addressCode?: string;
 }
 
-export const fetchMenuData = async ({ date }: RequestData): Promise<firstMenu[]> => {
+export const fetchMenuData = async ({ date, addressCode }: RequestData): Promise<firstMenu[]> => {
   const response = await axiosInstance.post('/meokumenu/weekdaysmenu', {
     date,
+    ...(addressCode ? { addressCode } : {}),
   });
   const weekMenu = Array.isArray(response.data) ? response.data : [];
 
