@@ -2,8 +2,6 @@ import { css } from '@emotion/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { InputHTMLAttributes, useState } from 'react';
 
-const BUTTON_WIDTH = 48;
-
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   /** 화면 읽기에서 보기 버튼을 구분할 칸 이름. "새 비밀번호" → "새 비밀번호 보기" */
   label: string;
@@ -32,7 +30,7 @@ const PasswordInput = ({ label, className, ...inputProps }: PasswordInputProps) 
         css={css`
           /* 넘겨받은 padding 보다 우선한다. 긴 글자가 버튼 밑으로 들어가지 않게 한다 */
           && {
-            padding-right: ${BUTTON_WIDTH}px;
+            padding-right: 54px;
           }
           /* Edge 가 스스로 그리는 보기 버튼과 겹치지 않게 한다 */
           &::-ms-reveal {
@@ -42,26 +40,29 @@ const PasswordInput = ({ label, className, ...inputProps }: PasswordInputProps) 
       />
       <button
         type="button"
-        aria-label={`${label} ${visible ? '가리기' : '보기'}`}
+        aria-label={`${label} 보기`}
+        aria-pressed={visible}
         onClick={() => setVisible(!visible)}
         css={css`
           position: absolute;
           top: 0;
-          right: 0;
+          right: 3px;
           bottom: 0;
+          margin: auto 0;
           display: flex;
           align-items: center;
           justify-content: center;
-          width: ${BUTTON_WIDTH}px;
+          width: 44px;
+          height: min(44px, 100%);
           padding: 0;
           border: 0;
-          border-radius: var(--radius_mobile);
+          border-radius: 8px;
           background: none;
-          color: var(--color_05);
+          color: ${visible ? '#000' : 'var(--color_05)'};
           cursor: pointer;
         `}
       >
-        <Icon size={20} aria-hidden="true" />
+        <Icon size={22} aria-hidden="true" />
       </button>
     </span>
   );

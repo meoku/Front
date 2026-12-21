@@ -116,7 +116,7 @@ const InfoForm = ({ restaurantId, info, search }: InfoFormProps) => {
               setName(e.target.value);
               setStatus('');
             }}
-            css={inputCss(Boolean(error))}
+            css={inputCss(error ? 'err' : undefined)}
           />
           <AdminButton type="submit" primary aria-disabled={pending}>
             {pending ? '저장 중...' : '이름 저장'}

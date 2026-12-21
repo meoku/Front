@@ -77,7 +77,8 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           gap: var(--space_4);
         `}
       >
-        {[restaurantName, me?.id].filter(Boolean).join(' · ')}
+        {/* 비밀번호를 바꾸기 전에는 아이디와 로그아웃만 보인다 */}
+        {[me?.passwordChangeYn !== 'Y' && restaurantName, me?.id].filter(Boolean).join(' · ')}
         {restaurantId !== undefined &&
           me?.passwordChangeYn !== 'Y' &&
           !pathname.startsWith('/admin/info') && (

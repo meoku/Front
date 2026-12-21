@@ -5,11 +5,13 @@ import { TextB20 } from '../../components/common/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { loginCheckApi } from '../../api/userApi';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
-import { useState } from 'react';
+import { FormEvent, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import icClose from '/icClose.svg';
 import Modal from '../../components/modal/Modal';
 import PasswordInput from '../../components/common/PasswordInput';
+import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
+import { getErrorStatus } from '../../utils/apiError';
 
 const LoginMain = styled.div`
   display: flex;
@@ -21,138 +23,70 @@ const LoginMain = styled.div`
 const LoginDiv = styled.div`
   display: flex;
   flex-direction: column;
+  align-items: center;
   width: 550px;
+  max-width: 100%;
   height: 774px;
+  padding-top: 101px;
+  box-sizing: border-box;
 `;
+
+// 안내 줄 자리를 늘 비워 두므로 상태가 바뀌어도 크기와 버튼 위치가 같다 (design-spec.md 1절)
+const LoginForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 424px;
+  @media (max-width: 768px) {
+    width: 322px;
+  }
+`;
+
 const LogoImg = styled.img`
   width: 219px;
-  height: 76px;
-  margin: 101px auto 0 auto;
-`;
-const InputUserInfo = styled.input`
-  display: flex;
-  justify-content: center;
-  border-radius: 10px;
-  width: 394px;
-  height: 50px;
-  padding-left: 24px;
-  background-color: #ffffff;
-  border: 1px solid #ccc;
-  color: #000;
-
-  &::placeholder {
-    color: var(--color_03, #ccc);
-    font-size: 20px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-  }
-  @media (max-width: 768px) {
-    width: 296px;
-    height: 38px;
-  }
+  height: 77px;
+  margin: 0 auto 32px;
 `;
 
-const InputUserInfoId = styled(InputUserInfo)`
-  margin: 55px auto 0 auto;
-  @media (max-width: 768px) {
-    margin: 34.87 px auto 0 auto;
-  }
-`;
-
-const PasswordBox = styled.div`
-  margin: 8px auto 0 auto;
-`;
-
-// 보기 버튼 자리(오른쪽 안쪽 여백)가 46px 늘어난 만큼 줄여 아이디 칸과 폭을 맞춘다
-const InputUserInfoPw = styled(InputUserInfo.withComponent(PasswordInput))`
-  width: 348px;
-  @media (max-width: 768px) {
-    width: 250px;
-  }
-`;
-
-const CheckBoxContainer = styled.div`
+const KeepLogin = styled.button`
   display: flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
-  width: 424px;
-  margin: 12px auto 0 auto;
-  @media (max-width: 768px) {
-    width: 322px;
-  }
-`;
-
-const HiddenCheckBox = styled.input`
-  border: 0;
-  clip: rect(0 0 0 0);
-  clippath: inset(50%);
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
+  height: 20px;
   padding: 0;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
-`;
-
-const StyledCheckBox = styled.div<{ checked: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-left: 6px;
-  background: ${(props) => (props.checked ? 'var(--color_01)' : '#fff')};
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  transition: all 150ms;
-  font-size: 16px;
-  color: #fff;
-  font-weight: bold;
-`;
-
-const Label = styled.label`
-  font-size: 16px;
-  color: #555;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color_05);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const LoginBtn = styled.button`
-  border-radius: 10.667px;
-  background: var(--color_01);
-  width: 424px;
-  height: 50px;
-  margin: 40px auto 0 auto;
-  color: #ffffff;
-  @media (max-width: 768px) {
-    width: 322px;
-    height: 38px;
-    margin: 24px auto 0 auto;
+  &::before {
+    content: '';
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--color_03);
+    border-radius: 6px;
+    background: var(--background_color_02);
   }
 `;
 
 const SubMenu = styled.div`
   display: flex;
-  flex-direction: center;
   justify-content: center;
-  margin-top: 9px;
-  padding: 0px;
-`;
-
-const SubMenuDetail = styled.div<{ width?: string; height?: string }>`
-  width: ${(props) => props.width || 'auto'};
-  height: ${(props) => props.height || 'auto'};
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  gap: 10px;
   font-size: 12px;
+  line-height: 16px;
   color: var(--color_05);
-  cursor: pointer;
-  padding: 8px 4px 8px 4px;
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
 `;
 
 const DividerWithText = styled.div`
@@ -192,110 +126,113 @@ const SnsIcon = styled.img`
   border: 1px solid #eee;
 `;
 
+// 틀림: 아이디가 있는지는 알려 주지 않는다 (BR-AUTH-0008)
+const WRONG = { state: 'err', text: '아이디나 비밀번호를 확인해 주세요.' } as const;
+const UNAVAILABLE = {
+  state: 'ok',
+  text: '지금 로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',
+} as const;
+
 const LoginPage = () => {
+  const formId = useId();
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
+  const [notice, setNotice] = useState<{ state: 'err' | 'ok'; text: string } | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [isChecked, setIsChecked] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleCheck = () => setIsChecked(!isChecked);
-
-  const {
-    mutate: loginMutate,
-    // isLoading,
-    // isError,
-    // error,
-    // data: loginResponse,
-  } = useMutation({
-    mutationFn: ({ id, password }: { id: string; password: string }) => {
-      return loginCheckApi(id, password);
-    },
+  const { mutate: loginMutate, isPending } = useMutation({
+    // 오프라인이면 기다리지 않고 바로 알린다
+    networkMode: 'always',
+    mutationFn: () => loginCheckApi(id, password),
     onSuccess: async (data) => {
-      if (data) {
-        sessionStorage.setItem('access_token', data.access_token);
-        sessionStorage.setItem('refresh_token', data.refresh_token);
-      }
+      sessionStorage.setItem('access_token', data.access_token);
+      sessionStorage.setItem('refresh_token', data.refresh_token);
       // 같은 탭에서 다른 계정으로 로그인해도 앞 계정의 조회 결과를 쓰지 않는다
       queryClient.clear();
       try {
         const me = await queryClient.fetchQuery(myAccountQuery);
-        alert('로그인에 성공했습니다.');
         navigate(homePathOf(me), { replace: true });
-      } catch (err) {
-        console.error('계정 정보 확인 실패:', err);
-        alert('계정 정보를 확인하지 못했어요. 다시 시도해 주세요.');
+      } catch {
+        setNotice(UNAVAILABLE);
       }
     },
-    onError: (err) => {
-      console.error('로그인 실패:', err);
-      alert('로그인에 실패했습니다. 다시 시도해 주세요.');
-    },
+    onError: (err) => setNotice(getErrorStatus(err) === 400 ? WRONG : UNAVAILABLE),
   });
 
-  const handleLoginClick = () => {
-    loginMutate({ id, password });
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (isPending) return;
+    if (!id.trim()) return setNotice({ state: 'err', text: '아이디를 적어 주세요.' });
+    if (!password) return setNotice({ state: 'err', text: '비밀번호를 적어 주세요.' });
+    setNotice(null);
+    loginMutate();
   };
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleLoginClick();
-    }
-  };
+
   return (
     <LoginMain>
       <LoginDiv>
-        <LogoImg src={icLogoText} />
-        <InputUserInfoId
-          placeholder="아이디 입력"
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <PasswordBox>
-          <InputUserInfoPw
-            label="비밀번호"
-            placeholder="비밀번호 입력"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-        </PasswordBox>
-        <CheckBoxContainer>
-          <Label
-            onClick={(e) => {
-              setIsModalOpen(true);
-              e.preventDefault(); //로그인 상태 유지 기능 구현까지 유지
-              return;
-            }}
-          >
-            <HiddenCheckBox type="checkbox" checked={isChecked} onChange={handleCheck} />
-            <StyledCheckBox checked={isChecked}>{isChecked && '✓'} </StyledCheckBox>
+        <LoginForm onSubmit={handleSubmit} noValidate>
+          <LogoImg src={icLogoText} alt="먹어요 구내식당" />
+          <div css={fieldCss}>
+            <label htmlFor={`${formId}-id`}>아이디</label>
+            <input
+              id={`${formId}-id`}
+              autoComplete="username"
+              autoCapitalize="none"
+              value={id}
+              onChange={(e) => {
+                setId(e.target.value);
+                setNotice(null);
+              }}
+              css={inputCss()}
+            />
+          </div>
+          <div css={fieldCss}>
+            <label htmlFor={`${formId}-password`}>비밀번호</label>
+            <PasswordInput
+              id={`${formId}-password`}
+              label="비밀번호"
+              autoComplete="current-password"
+              aria-describedby={`${formId}-notice`}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setNotice(null);
+              }}
+              css={inputCss()}
+            />
+            <p id={`${formId}-notice`} aria-live="polite" css={msgCss(notice?.state)}>
+              {notice?.text}
+            </p>
+          </div>
+          {/* 로그인 상태 유지 기능을 만들기 전까지 준비중 창을 띄운다 */}
+          <KeepLogin type="button" onClick={() => setIsModalOpen(true)}>
             로그인 상태 유지
-          </Label>
-        </CheckBoxContainer>
-        <LoginBtn onClick={handleLoginClick}>
-          <TextB20>로그인</TextB20>
-        </LoginBtn>
-        <SubMenu>
-          <SubMenuDetail width="56px" height="12px" onClick={() => setIsModalOpen(true)}>
-            아이디 찾기
-          </SubMenuDetail>
-          <SubMenuDetail width="12px" height="12px">
-            |
-          </SubMenuDetail>
-          <SubMenuDetail width="68px" height="12px" onClick={() => setIsModalOpen(true)}>
-            비밀번호 찾기
-          </SubMenuDetail>
-          <SubMenuDetail width="12px" height="12px">
-            |
-          </SubMenuDetail>
-          <SubMenuDetail width="48px" height="12px" onClick={() => setIsModalOpen(true)}>
-            회원가입
-          </SubMenuDetail>
-        </SubMenu>
-        <div>
+          </KeepLogin>
+          <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
+            {isPending ? '로그인하는 중...' : '로그인'}
+          </button>
+          <SubMenu>
+            <button type="button" onClick={() => setIsModalOpen(true)}>
+              아이디 찾기
+            </button>
+            <span aria-hidden="true">|</span>
+            <button type="button" onClick={() => setIsModalOpen(true)}>
+              비밀번호 찾기
+            </button>
+            <span aria-hidden="true">|</span>
+            <button type="button" onClick={() => setIsModalOpen(true)}>
+              회원가입
+            </button>
+          </SubMenu>
+        </LoginForm>
+        <div
+          css={css`
+            width: 100%;
+          `}
+        >
           <DividerWithText>
             <Line />
             <Text>SNS 계정으로 로그인</Text>
