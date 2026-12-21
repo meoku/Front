@@ -1,9 +1,9 @@
-// `/`, `/restaurants/{주소 코드}`: 어느 식당의 식단표를 보여줄지 정한다 (SCR-MENU-0005, BR-RESTAURANT-0003)
-// 주소의 코드 → 기기에 기억한 코드 → 공개 식당이 1곳이면 그 식당 → 없으면 식당 검색
+// `/restaurants/{주소 코드}`: 그 식당의 식단표 (SCR-MENU-0005)
+// `/`: 식단표를 그리지 않고 식당 주소나 식당 검색으로 옮긴다 (BR-RESTAURANT-0003)
 import { css } from '@emotion/react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import App from '../../App';
 import { fetchOnlyRestaurant, fetchPublicRestaurant } from '../../api/publicApi';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -11,11 +11,33 @@ import { TextB20, TextR16 } from '../../components/common/Text';
 import { getErrorStatus } from '../../utils/apiError';
 
 /** 마지막으로 본 식당의 주소 코드만 기억한다 */
-export const LAST_RESTAURANT_KEY = 'lastRestaurant';
+const LAST_RESTAURANT_KEY = 'lastRestaurant';
+
+/** 볼 수 없게 된 식당이면 기억을 지운다. 그사이 다른 식당을 기억했으면 그대로 둔다 */
+const forgetRestaurant = (addressCode: string) => {
+  if (localStorage.getItem(LAST_RESTAURANT_KEY) === addressCode) {
+    localStorage.removeItem(LAST_RESTAURANT_KEY);
+  }
+};
 
 const isNotFound = (error: unknown) => getErrorStatus(error) === 404;
 // 404(비공개·없는 식당)는 다시 물어도 같으므로 바로 안내한다
 const retry = (count: number, error: unknown) => !isNotFound(error) && count < 1;
+
+const restaurantQuery = (addressCode: string) => ({
+  queryKey: ['publicRestaurant', addressCode],
+  queryFn: () => fetchPublicRestaurant(addressCode),
+  retry,
+  staleTime: 5 * 60 * 1000,
+});
+
+/** 공개 식당이 1곳일 때만 그 식당, 아니면 404 */
+const onlyRestaurantQuery = {
+  queryKey: ['publicRestaurant', 'only'],
+  queryFn: fetchOnlyRestaurant,
+  retry,
+  staleTime: 5 * 60 * 1000,
+};
 
 const centered = css`
   display: flex;
@@ -60,58 +82,58 @@ const NotVisible = () => {
   );
 };
 
-const RestaurantGate = () => {
-  const { addressCode: fromUrl } = useParams();
-  const [remembered, setRemembered] = useState(() => localStorage.getItem(LAST_RESTAURANT_KEY));
-  const code = fromUrl ?? remembered;
+const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
+  <div css={centered}>
+    <ErrorNotice onRetry={onRetry} />
+  </div>
+);
 
-  const byCode = useQuery({
-    queryKey: ['publicRestaurant', code],
-    queryFn: () => fetchPublicRestaurant(code as string),
-    enabled: Boolean(code),
-    retry,
-    staleTime: 5 * 60 * 1000,
-  });
-  // 공개 식당이 1곳인지: 코드 없이 들어왔을 때 그 식당을 보여주고, 식당 이름을 숨길지 정한다
-  const only = useQuery({
-    queryKey: ['publicRestaurant', 'only'],
-    queryFn: fetchOnlyRestaurant,
-    retry,
-    staleTime: 5 * 60 * 1000,
-  });
+/** 기본 주소: 기억한 식당 → 하나뿐인 공개 식당 → 식당 검색 순서로 옮긴다 */
+export const HomeRedirect = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [remembered] = useState(() => localStorage.getItem(LAST_RESTAURANT_KEY));
+  const { data, error, isFetching, refetch } = useQuery(
+    remembered ? restaurantQuery(remembered) : onlyRestaurantQuery,
+  );
+  const notFound = isNotFound(error);
 
-  const restaurant = code ? byCode.data : only.data;
-  const codeGone = Boolean(code) && isNotFound(byCode.error);
-
+  // 방문 기록을 바꿔치기해서 뒤로 가기를 눌러도 `/`로 돌아와 다시 옮겨지지 않게 한다
   useEffect(() => {
-    if (restaurant) localStorage.setItem(LAST_RESTAURANT_KEY, restaurant.addressCode);
-  }, [restaurant?.addressCode]);
-
-  // 볼 수 없게 된 식당은 기억을 지운다 (BR-RESTAURANT-0003)
-  useEffect(() => {
-    if (!codeGone) return;
-    if (localStorage.getItem(LAST_RESTAURANT_KEY) === code) {
-      localStorage.removeItem(LAST_RESTAURANT_KEY);
+    if (isFetching) return; // 오래된 조회 결과로 옮기지 않고 지금도 볼 수 있는지 확인한 뒤 옮긴다
+    if (notFound) {
+      if (remembered) forgetRestaurant(remembered);
+      navigate('/restaurants', { replace: true });
+    } else if (data) {
+      // 식당 화면이 같은 식당을 한 번 더 조회하지 않게 넘겨준다
+      if (!remembered) queryClient.setQueryData(restaurantQuery(data.addressCode).queryKey, data);
+      navigate(`/restaurants/${data.addressCode}`, { replace: true });
     }
-    if (!fromUrl) setRemembered(null);
-  }, [codeGone]);
+  }, [data, notFound, isFetching]);
 
-  if (restaurant) {
-    const isOnly = only.data?.addressCode === restaurant.addressCode;
-    return <App restaurant={restaurant} showRestaurantName={!isOnly && !only.isPending} />;
-  }
-  if (code && fromUrl && codeGone) return <NotVisible />;
-  if (!code && isNotFound(only.error)) return <Navigate to="/restaurants" replace />;
-  const failed = code ? byCode.isError && !codeGone : only.isError;
-  if (failed) {
-    return (
-      <div css={centered}>
-        <ErrorNotice onRetry={() => (code ? byCode.refetch() : only.refetch())} />
-      </div>
-    );
+  // 서버 오류면 기억을 지우지 않고 다시 시도하게 한다
+  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : null;
+};
+
+const RestaurantGate = () => {
+  const addressCode = useParams().addressCode as string;
+  const { data, error, refetch } = useQuery(restaurantQuery(addressCode));
+  // 공개 식당이 1곳이면 식당 이름을 숨긴다
+  const only = useQuery(onlyRestaurantQuery);
+  const notFound = isNotFound(error);
+
+  useEffect(() => {
+    if (notFound) forgetRestaurant(addressCode);
+    else if (data) localStorage.setItem(LAST_RESTAURANT_KEY, data.addressCode);
+  }, [addressCode, data, notFound]);
+
+  if (notFound) return <NotVisible />;
+  if (data) {
+    const isOnly = only.data?.addressCode === data.addressCode;
+    return <App restaurant={data} showRestaurantName={!isOnly && !only.isPending} />;
   }
   // 조회 중: 잠깐이므로 빈 화면 (돌아가는 표시가 깜빡이지 않게)
-  return null;
+  return error ? <LoadFailed onRetry={() => refetch()} /> : null;
 };
 
 export default RestaurantGate;

@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import RestaurantGate from './pages/Restaurant/RestaurantGate.tsx';
+import RestaurantGate, { HomeRedirect } from './pages/Restaurant/RestaurantGate.tsx';
 import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
@@ -39,7 +39,7 @@ registerSW({
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <RestaurantGate />,
+    element: <HomeRedirect />,
     errorElement: <NotFoundPage />,
   },
   {
