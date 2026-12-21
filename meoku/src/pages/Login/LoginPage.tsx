@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import icClose from '/icClose.svg';
 import Modal from '../../components/modal/Modal';
+import PasswordInput from '../../components/common/PasswordInput';
 
 const LoginMain = styled.div`
   display: flex;
@@ -59,8 +60,16 @@ const InputUserInfoId = styled(InputUserInfo)`
   }
 `;
 
-const InputUserInfoPw = styled(InputUserInfo)`
+const PasswordBox = styled.div`
   margin: 8px auto 0 auto;
+`;
+
+// 보기 버튼 자리(오른쪽 안쪽 여백)가 46px 늘어난 만큼 줄여 아이디 칸과 폭을 맞춘다
+const InputUserInfoPw = styled(InputUserInfo.withComponent(PasswordInput))`
+  width: 348px;
+  @media (max-width: 768px) {
+    width: 250px;
+  }
 `;
 
 const CheckBoxContainer = styled.div`
@@ -244,13 +253,15 @@ const LoginPage = () => {
           onChange={(e) => setId(e.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <InputUserInfoPw
-          placeholder="비밀번호 입력"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
+        <PasswordBox>
+          <InputUserInfoPw
+            label="비밀번호"
+            placeholder="비밀번호 입력"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+        </PasswordBox>
         <CheckBoxContainer>
           <Label
             onClick={(e) => {

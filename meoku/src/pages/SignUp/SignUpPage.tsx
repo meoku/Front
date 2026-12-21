@@ -2,7 +2,9 @@ import styled from '@emotion/styled';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import icLogoText from '/icLogoText.png';
+import PasswordInput from '../../components/common/PasswordInput';
 import { TextB20 } from '../../components/common/Text';
 import { checkDuplicateId, signUpApi } from '../../api/userApi';
 
@@ -91,9 +93,11 @@ const InputUserInfoId = styled(InputUserInfo)`
   flex: 1;
 `;
 
-const InputUserInfoPw = styled(InputUserInfo)`
+const PasswordBox = styled.div`
   margin: 8px auto 0 auto;
 `;
+
+const InputUserInfoPw = InputUserInfo.withComponent(PasswordInput);
 
 const GenderGroup = styled.div`
   display: flex;
@@ -214,8 +218,8 @@ const SignUpPage = () => {
       alert('회원가입이 완료되었습니다.');
       navigate('/login');
     },
-    onError: (error: any) => {
-      if (error.response?.data) {
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.data) {
         const errorMessage = Object.values(error.response.data)[0];
         alert(errorMessage);
       } else {
@@ -291,22 +295,26 @@ const SignUpPage = () => {
               중복확인
             </DuplicateCheckButton>
           </InputContainer>
-          <InputUserInfoPw
-            type="password"
-            name="password"
-            placeholder="비밀번호 입력"
-            value={formData.password}
-            onChange={handleInputChange}
-            required
-          />
-          <InputUserInfoPw
-            type="password"
-            name="passwordConfirm"
-            placeholder="비밀번호 확인"
-            value={formData.passwordConfirm}
-            onChange={handleInputChange}
-            required
-          />
+          <PasswordBox>
+            <InputUserInfoPw
+              label="비밀번호"
+              name="password"
+              placeholder="비밀번호 입력"
+              value={formData.password}
+              onChange={handleInputChange}
+              required
+            />
+          </PasswordBox>
+          <PasswordBox>
+            <InputUserInfoPw
+              label="비밀번호 확인"
+              name="passwordConfirm"
+              placeholder="비밀번호 확인"
+              value={formData.passwordConfirm}
+              onChange={handleInputChange}
+              required
+            />
+          </PasswordBox>
           <GenderGroup>
             <GenderButton
               type="button"

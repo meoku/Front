@@ -13,6 +13,7 @@ import {
   inputCss,
   panelCss,
 } from '../../components/admin/adminStyles';
+import PasswordInput from '../../components/common/PasswordInput';
 import { homePathOf, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
 
@@ -71,9 +72,9 @@ const PasswordPage = () => {
   const input = (field: Field, label: string, hint?: string) => (
     <div css={fieldCss}>
       <label htmlFor={`${id}-${field}`}>{label}</label>
-      <input
+      <PasswordInput
         id={`${id}-${field}`}
-        type="password"
+        label={label}
         autoComplete={field === 'current' ? 'current-password' : 'new-password'}
         maxLength={64}
         aria-invalid={error?.field === field}
