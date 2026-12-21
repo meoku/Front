@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import { Link } from 'react-router-dom';
 
 interface AdminButtonProps {
   /** 주황. 한 화면에 하나만 쓴다 */
@@ -27,6 +28,7 @@ const AdminButton = styled('button', {
   font-family: inherit;
   font-size: ${(p) => (p.small ? 13 : p.primary ? 16 : 15)}px;
   font-weight: var(--font_weight_bold);
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   &:disabled,
@@ -37,5 +39,8 @@ const AdminButton = styled('button', {
     cursor: not-allowed;
   }
 `;
+
+/** 다른 화면으로 가는 버튼 */
+export const AdminLinkButton = AdminButton.withComponent(Link);
 
 export default AdminButton;

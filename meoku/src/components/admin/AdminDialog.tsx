@@ -1,7 +1,7 @@
 import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import AdminButton from './AdminButton';
-import { ERROR, inputCss, msgCss } from './adminStyles';
+import { inputCss, msgCss } from './adminStyles';
 
 interface AdminDialogProps {
   title: string;
@@ -113,17 +113,13 @@ const AdminDialog = ({
             ]}
           />
         )}
-        {/* 이유가 나와도 창 크기와 버튼 자리가 그대로다. 긴 문장은 두 줄까지 보인다 */}
         <p
           id={`${id}-error`}
           role="alert"
           css={[
             msgCss('err'),
             css`
-              height: 40px;
-              margin-top: var(--space_2);
-              white-space: normal;
-              color: ${ERROR};
+              margin: var(--space_2) 0;
             `,
           ]}
         >

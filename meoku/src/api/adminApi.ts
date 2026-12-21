@@ -32,6 +32,25 @@ export const adminRestaurantsQuery = {
   queryFn: fetchAdminRestaurants,
 };
 
+/** 중복 확인 결과. 저장할 때 서버가 한 번 더 확인한다 */
+export interface Available {
+  available: boolean;
+}
+
+export const checkRestaurantName = async (restaurantName: string): Promise<Available> => {
+  const response = await axiosInstance.get<Available>('/admin/restaurants/check-name', {
+    params: { restaurantName },
+  });
+  return response.data;
+};
+
+export const checkManagerId = async (managerId: string): Promise<Available> => {
+  const response = await axiosInstance.get<Available>('/admin/restaurants/check-manager-id', {
+    params: { managerId },
+  });
+  return response.data;
+};
+
 export const createRestaurant = async (
   restaurantName: string,
   managerId: string,

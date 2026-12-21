@@ -1,7 +1,8 @@
 import { css } from '@emotion/react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { adminRestaurantsQuery } from '../../api/adminApi';
 import {
   createTemplate,
   deleteTemplate,
@@ -9,6 +10,7 @@ import {
   saveTemplate,
   setDefaultTemplate,
 } from '../../api/restaurantApi';
+import { myAccountQuery } from '../../hooks/useMyAccount';
 import { RestaurantTemplate } from '../../type/restaurant';
 import { getErrorMessage } from '../../utils/apiError';
 import {
@@ -84,6 +86,7 @@ const TemplateEditor = ({
   // 같은 순간 여러 번 눌러도 요청은 한 번만 보낸다(상태 갱신 전에 들어온 클릭까지 막는다)
   const inFlight = useRef(false);
 
+  const queryClient = useQueryClient();
   const save = useMutation({
     // 오프라인이면 기다리지 않고 바로 실패를 알린다
     networkMode: 'always',
@@ -92,6 +95,9 @@ const TemplateEditor = ({
       replaceTemplate(saved);
       setDraft(toDraft(saved.content));
       setShowErrors(false);
+      // 처음 저장하면 머리의 메뉴 등록 자물쇠가 풀린다
+      queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
+      queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
     },
     onSettled: () => {
       inFlight.current = false;

@@ -1,4 +1,5 @@
 import axiosInstance from './axiosConfig';
+import { Available } from './adminApi';
 import { RestaurantTemplate } from '../type/restaurant';
 
 export const fetchTemplates = async (restaurantId: number): Promise<RestaurantTemplate[]> => {
@@ -47,6 +48,17 @@ export interface RestaurantInfo {
 
 export const fetchRestaurantInfo = async (restaurantId: number): Promise<RestaurantInfo> => {
   const response = await axiosInstance.get<RestaurantInfo>(`/restaurants/${restaurantId}`);
+  return response.data;
+};
+
+/** 이름을 바꿀 때의 중복 확인. 지금 이름은 쓸 수 있다고 나온다 */
+export const checkNewRestaurantName = async (
+  restaurantId: number,
+  restaurantName: string,
+): Promise<Available> => {
+  const response = await axiosInstance.get<Available>(`/restaurants/${restaurantId}/name/check`, {
+    params: { restaurantName },
+  });
   return response.data;
 };
 

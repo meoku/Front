@@ -13,6 +13,20 @@ export const panelCss = css`
   box-shadow: var(--shadow_card);
 `;
 
+/** 식당 관리의 오른쪽 상세 */
+export const detailCss = css`
+  ${panelCss};
+  padding: 28px 32px 12px;
+`;
+
+export const detailTitleCss = css`
+  font-size: var(--font_size_24);
+  font-weight: var(--font_weight_bold);
+  line-height: 32px;
+  color: var(--color_06);
+  overflow-wrap: anywhere;
+`;
+
 /** 라벨 + 칸 + 안내 줄 한 묶음 */
 export const fieldCss = css`
   display: flex;
@@ -42,6 +56,11 @@ export const inputCss = (state?: 'err' | 'ok') => css`
   &::placeholder {
     color: var(--color_05);
   }
+  &:focus-visible {
+    /* 적는 동안에도 오류 색이 보이게 한다 */
+    outline: 2px solid ${state === 'err' ? ERROR : 'var(--color_06)'};
+    outline-offset: -1px;
+  }
 `;
 
 /** 칸 아래 안내 줄. 글자가 없어도 자리를 차지해 상자 크기가 변하지 않는다 (BR-UX-0002) */
@@ -53,35 +72,6 @@ export const msgCss = (state?: 'err' | 'ok') => css`
   line-height: 20px;
   white-space: nowrap;
   color: ${state === 'err' ? ERROR : state === 'ok' ? 'var(--color_06)' : 'var(--color_05)'};
-`;
-
-export const hintCss = css`
-  font-size: 13px;
-  color: var(--color_05);
-`;
-
-export const errorCss = css`
-  font-size: 13px;
-  font-weight: var(--font_weight_bold);
-  color: ${ERROR};
-`;
-
-/** 글자 버튼 */
-export const textButtonCss = (danger = false) => css`
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  color: ${danger ? ERROR : 'var(--color_05)'};
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-  cursor: pointer;
-  &:disabled {
-    color: var(--color_04);
-    cursor: not-allowed;
-  }
 `;
 
 /** 로그인·비밀번호 변경의 큰 버튼. 처리 중에도 모양은 그대로다 */
@@ -110,3 +100,7 @@ export const codeCss = css`
 /** 이용자 주소: 이 사이트 주소 + /restaurants/{주소 코드} */
 export const userAddress = (addressCode: string) =>
   `${window.location.origin}/restaurants/${addressCode}`;
+
+/** 화면에 보일 때는 앞부분(https://www.)을 뺀다 */
+export const shortAddress = (addressCode: string) =>
+  userAddress(addressCode).replace(/^https?:\/\/(www\.)?/, '');
