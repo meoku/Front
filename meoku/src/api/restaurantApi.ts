@@ -39,3 +39,17 @@ export const setDefaultTemplate = async (restaurantId: number, templateId: numbe
 export const deleteTemplate = async (restaurantId: number, templateId: number) => {
   await axiosInstance.delete(`/restaurants/${restaurantId}/templates/${templateId}`);
 };
+
+export interface RestaurantInfo {
+  restaurantName: string;
+  addressCode: string;
+}
+
+export const fetchRestaurantInfo = async (restaurantId: number): Promise<RestaurantInfo> => {
+  const response = await axiosInstance.get<RestaurantInfo>(`/restaurants/${restaurantId}`);
+  return response.data;
+};
+
+export const changeRestaurantName = async (restaurantId: number, restaurantName: string) => {
+  await axiosInstance.put(`/restaurants/${restaurantId}/name`, { restaurantName });
+};

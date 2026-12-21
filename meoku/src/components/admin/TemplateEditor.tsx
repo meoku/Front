@@ -1,6 +1,7 @@
 import { css } from '@emotion/react';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   createTemplate,
   deleteTemplate,
@@ -229,6 +230,23 @@ const TemplateEditor = ({
             </span>
           )}
           <span role="status">{save.isSuccess && '템플릿을 저장했어요.'}</span>
+          <Link
+            to={`/admin${window.location.search}`}
+            css={css`
+              display: inline-flex;
+              align-items: center;
+              height: 44px;
+              padding: 0 var(--space_5);
+              border: var(--border_default);
+              border-radius: var(--radius_widget);
+              background: var(--background_color_02);
+              font-size: 15px;
+              color: var(--color_06);
+              white-space: nowrap;
+            `}
+          >
+            메뉴 등록으로
+          </Link>
           {/* disabled 로 막으면 키보드 포커스가 버튼을 떠난다 */}
           <AdminButton
             type="button"

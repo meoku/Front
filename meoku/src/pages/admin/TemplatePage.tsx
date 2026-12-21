@@ -1,11 +1,11 @@
 import { css } from '@emotion/react';
+import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { fetchTemplates } from '../../api/restaurantApi';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
-import RestaurantPicker from '../../components/admin/RestaurantPicker';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import TemplateEditor from '../../components/admin/TemplateEditor';
 import Loading from '../../components/common/Loading';
@@ -29,7 +29,8 @@ const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
     gcTime: 0,
   });
 
-  if (restaurantId === undefined) return <RestaurantPicker />;
+  // 최고 관리자가 식당 번호 없이 오면 식당 관리에서 고른다
+  if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
   if (data) {
     if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
     return (

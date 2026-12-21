@@ -7,7 +7,7 @@ import { useRecoilState } from 'recoil';
 import timeState from '../../store/atoms/time';
 import { adminMenu, adminMenuDetails } from '../../type/type';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import Loading from '../../components/common/Loading';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import { fetchRestaurantMenus, uploadMenuData, uploadMenuFile } from '../../api/menuApi';
@@ -16,7 +16,6 @@ import { toBoardDays } from '../../components/menu/WeekMenuBoard';
 import WeekMenu from '../../components/menu/WeekMenu';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
-import RestaurantPicker from '../../components/admin/RestaurantPicker';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminGuide from '../../components/admin/TemplateGuide';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
@@ -495,7 +494,8 @@ const MenuInputArea = ({ onUnsavedChange }: { onUnsavedChange: (unsaved: boolean
     refetchOnWindowFocus: false,
   });
 
-  if (restaurantId === undefined) return <RestaurantPicker />;
+  // 최고 관리자가 식당 번호 없이 오면 식당 관리에서 고른다
+  if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
   if (data) {
     if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
     return (

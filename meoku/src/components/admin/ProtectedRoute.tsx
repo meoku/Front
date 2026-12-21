@@ -1,7 +1,7 @@
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { clearTokens } from '../../api/axiosConfig';
 import { homePathOf, isAdmin, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
@@ -25,6 +25,7 @@ const ForceLogin = () => {
 
 const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
   const { data: me, error, refetch } = useMyAccount();
+  const { pathname } = useLocation();
 
   if (INVALID_LOGIN.includes(getErrorStatus(error) ?? 0)) return <ForceLogin />;
   if (!me) {
@@ -40,6 +41,9 @@ const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
         <ErrorNotice onRetry={() => refetch()} />
       </div>
     );
+  }
+  if (me.passwordChangeYn === 'Y' && pathname !== '/admin/password') {
+    return <Navigate to="/admin/password" replace />;
   }
   if (isAdmin(me)) return children;
   if (!me.restaurant) {

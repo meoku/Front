@@ -8,7 +8,18 @@ export interface AdminRestaurant {
   publicYn: 'Y' | 'N';
   templateCount: number;
   templateSaved: boolean;
-  lastMenuDate: string | null;
+  /** 마지막으로 등록한 식단 날짜. 없으면 null */
+  lastMenuDate: string | number | null;
+}
+
+/** 식당 등록·계정 추가·비밀번호 초기화 응답. 임시 비밀번호는 이때 한 번만 온다 */
+export interface ManagerAccount {
+  userId?: number;
+  managerId?: string;
+  addressCode?: string;
+  temporaryPassword?: string;
+  /** 관리자 목록에서 쓰는 아이디 */
+  id?: string;
 }
 
 export const fetchAdminRestaurants = async (): Promise<AdminRestaurant[]> => {
@@ -19,4 +30,47 @@ export const fetchAdminRestaurants = async (): Promise<AdminRestaurant[]> => {
 export const adminRestaurantsQuery = {
   queryKey: ['adminRestaurants'],
   queryFn: fetchAdminRestaurants,
+};
+
+export const createRestaurant = async (
+  restaurantName: string,
+  managerId: string,
+): Promise<ManagerAccount> => {
+  const response = await axiosInstance.post<ManagerAccount>('/admin/restaurants', {
+    restaurantName,
+    managerId,
+  });
+  return response.data;
+};
+
+export const changeRestaurantPublic = async (restaurantId: number, publicYn: 'Y' | 'N') => {
+  await axiosInstance.put(`/admin/restaurants/${restaurantId}/public`, { publicYn });
+};
+
+export const fetchManagers = async (restaurantId: number): Promise<ManagerAccount[]> => {
+  const response = await axiosInstance.get<ManagerAccount[]>(
+    `/admin/restaurants/${restaurantId}/managers`,
+  );
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const addManager = async (
+  restaurantId: number,
+  managerId: string,
+): Promise<ManagerAccount> => {
+  const response = await axiosInstance.post<ManagerAccount>(
+    `/admin/restaurants/${restaurantId}/managers`,
+    { managerId },
+  );
+  return response.data;
+};
+
+export const resetManagerPassword = async (
+  restaurantId: number,
+  userId: number,
+): Promise<ManagerAccount> => {
+  const response = await axiosInstance.post<ManagerAccount>(
+    `/admin/restaurants/${restaurantId}/managers/${userId}/password-reset`,
+  );
+  return response.data;
 };

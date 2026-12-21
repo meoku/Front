@@ -16,7 +16,7 @@ interface AdminHeaderProps {
 /** 관리자 화면 공통 머리: 식당 이름 · 아이디 · 로그아웃 */
 const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
   const [confirming, setConfirming] = useState(false);
-  const { me, restaurantId } = useAdminRestaurant();
+  const { me, restaurantId, search } = useAdminRestaurant();
   const { pathname } = useLocation();
   const admin = Boolean(me && isAdmin(me));
   // 최고 관리자는 주소의 식당 번호로 다루는 식당을 고른다. 그 이름을 머리에 보여준다
@@ -78,8 +78,15 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
         `}
       >
         {[restaurantName, me?.id].filter(Boolean).join(' · ')}
+        {restaurantId !== undefined &&
+          me?.passwordChangeYn !== 'Y' &&
+          !pathname.startsWith('/admin/info') && (
+            <AdminButton type="button" small onClick={() => navigate(`/admin/info${search}`)}>
+              식당 정보
+            </AdminButton>
+          )}
         {admin && restaurantId !== undefined && (
-          <AdminButton type="button" small onClick={() => navigate(pathname)}>
+          <AdminButton type="button" small onClick={() => navigate('/admin/restaurants')}>
             식당 바꾸기
           </AdminButton>
         )}

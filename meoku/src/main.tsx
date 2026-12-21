@@ -14,6 +14,9 @@ import { RecoilRoot } from 'recoil';
 import LoginPage from './pages/Login/LoginPage.tsx';
 import ProtectedRoute from './components/admin/ProtectedRoute.tsx';
 import TemplatePage from './pages/admin/TemplatePage.tsx';
+import RestaurantManagePage from './pages/admin/RestaurantManagePage.tsx';
+import PasswordPage from './pages/admin/PasswordPage.tsx';
+import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
 import { registerSW } from 'virtual:pwa-register';
@@ -52,6 +55,30 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <Admin />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/restaurants',
+    element: (
+      <ProtectedRoute adminOnly>
+        <RestaurantManagePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/password',
+    element: (
+      <ProtectedRoute>
+        <PasswordPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/info',
+    element: (
+      <ProtectedRoute>
+        <RestaurantInfoPage />
       </ProtectedRoute>
     ),
   },
