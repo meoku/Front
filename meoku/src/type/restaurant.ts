@@ -1,7 +1,12 @@
 export interface MyAccount {
   id: string;
   roles: string[];
-  restaurant: { restaurantId: number; restaurantName: string } | null;
+  restaurant: {
+    restaurantId: number;
+    restaurantName: string;
+    /** 공개 여부. 머리의 "비공개" 꼬리표에 쓴다 */
+    publicYn?: 'Y' | 'N';
+  } | null;
   passwordChangeYn: 'Y' | 'N';
   templateSaved: boolean;
 }

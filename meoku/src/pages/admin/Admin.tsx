@@ -320,18 +320,24 @@ const MenuInput = ({
   const previewDays = toBoardDays(dayArr, current, () => false);
   // 미리보기의 NEW: 식당별 조회 응답에 실린 태그로 그린다(비공개 식당은 공개 태그 조회가 빈 결과다)
   const today = formatDate(new Date());
+  // 이용자 화면과 같은 기준: 메인 코너의 앞 2줄(빈 줄을 뺀 차례)만 (audit 72)
   const previewNewIds = current.flatMap((day) =>
-    (day.menuDetailsList ?? []).flatMap((detail) =>
-      detail.subBridgeList.flatMap(({ menuItemId, subMenuTagList }) =>
-        subMenuTagList?.some(
-          (tag) =>
-            tag.menuTagName === 'NEW' &&
-            (tag.tagEndDate == null || formatDate(new Date(tag.tagEndDate)) >= today),
-        )
-          ? [Number(menuItemId)]
-          : [],
+    (day.menuDetailsList ?? [])
+      .filter((detail) => detail.mainMealYn === 'Y')
+      .flatMap((detail) =>
+        detail.subBridgeList
+          .filter((row) => row.menuItemName?.trim())
+          .slice(0, 2)
+          .flatMap(({ menuItemId, subMenuTagList }) =>
+            subMenuTagList?.some(
+              (tag) =>
+                tag.menuTagName === 'NEW' &&
+                (tag.tagEndDate == null || formatDate(new Date(tag.tagEndDate)) >= today),
+            )
+              ? [Number(menuItemId)]
+              : [],
+          ),
       ),
-    ),
   );
 
   // 상태 글자: 문장으로 쓰지 않는다. 폭 96 고정

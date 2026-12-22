@@ -12,6 +12,7 @@ import {
   resetManagerPassword,
 } from '../../api/adminApi';
 import { isManagerId, useAvailability } from '../../hooks/useAvailability';
+import { myAccountQuery } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
 import { shortAddress, userAddress } from '../../utils/restaurantAddress';
 import ErrorNotice from '../common/ErrorNotice';
@@ -288,6 +289,8 @@ const RestaurantDetail = ({ restaurant, onSecret, onNotice }: RestaurantDetailPr
     try {
       await changeRestaurantPublic(restaurantId, isPublic ? 'N' : 'Y');
       await queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
+      // 머리의 "비공개" 꼬리표도 바로 바뀌게 한다
+      queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       setAsking(false);
     } catch (err) {
       setError(getErrorMessage(err, FAILED));

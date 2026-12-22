@@ -45,6 +45,8 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
   const passwordFirst = me?.passwordChangeYn === 'Y';
   const onList = pathname === '/admin/restaurants';
   const templateSaved = admin ? restaurant?.templateSaved : me?.templateSaved;
+  // 최고 관리자는 식당 목록, 식당 관리자는 /user/me 의 공개 여부를 본다
+  const isPrivate = (admin ? restaurant?.publicYn : me?.restaurant?.publicYn) === 'N';
   const tabs: Tab[] = [];
   if (me && !passwordFirst) {
     if (admin) {
@@ -164,9 +166,8 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           >
             {!passwordFirst && !onList && restaurantName}
           </span>
-          {/* 비공개 식당이면 이름 옆 작은 꼬리표 (audit 71).
-            shortcut: 식당 관리자는 공개 여부를 받는 API가 없어 최고 관리자에게만 보인다, 서버가 /user/me 에 주면 같이 쓴다 */}
-          {!passwordFirst && !onList && restaurant?.publicYn === 'N' && (
+          {/* 비공개 식당이면 이름 옆 작은 꼬리표 (audit 71) */}
+          {!passwordFirst && !onList && isPrivate && (
             <span
               css={css`
                 box-sizing: border-box;

@@ -175,7 +175,9 @@ const MenuItems = ({
       {items.map((item, index) => {
         const isFirst = index === 0;
         const isLast = index === items.length - 1;
-        const isNew = item.menuItemId != null && newTagIds.includes(Number(item.menuItemId));
+        // NEW 는 메인 코너의 앞 2줄(빈 줄을 뺀 차례)에만 (audit 72). 사이드 블록은 newTagIds 가 비어 온다
+        const isNew =
+          index < 2 && item.menuItemId != null && newTagIds.includes(Number(item.menuItemId));
         return (
           <TextR16
             key={`${item.menuItemId ?? 'item'}-${index}`}

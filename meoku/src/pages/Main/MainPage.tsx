@@ -29,6 +29,8 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
       .flatMap(({ main }) => main)
       .flatMap((detail) =>
         (detail.subBridgeList ?? [])
+          // 빈 줄을 뺀 차례로 앞 2줄 (audit 72, 서버와 같은 기준)
+          .filter((item) => item.menuItemName?.trim())
           .slice(0, 2)
           .flatMap((item) => (item.menuItemId != null ? [Number(item.menuItemId)] : [])),
       ),
