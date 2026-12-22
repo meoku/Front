@@ -104,6 +104,8 @@ export interface adminMenu {
   menuDetailsList?: adminMenuDetails[];
   restaurantOpenFn?: string;
   restaurantOpenFg?: string | null;
+  /** 등록한 날을 고칠 때 받은 그대로 돌려보낸다 (S0026) */
+  version?: string;
 }
 
 export interface adminMenuDetails {

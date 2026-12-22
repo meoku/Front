@@ -1,60 +1,73 @@
-// Admin.tsx — SCR-MENU-0007 메뉴 등록. 등록 안 한 날은 기본 템플릿, 등록한 날은 저장된 내용을 깐다.
-import InputMenus from '../../components/InputMenu';
+// Admin.tsx — SCR-MENU-0007 메뉴 등록. 템플릿과 같은 날 카드에 등록 안 한 날은 템플릿 빈칸, 등록한 날은 저장된 내용을 깐다.
 import { css } from '@emotion/react';
-import Day from '../../components/Day';
 import { useQuery } from '@tanstack/react-query';
-import { useRecoilState } from 'recoil';
-import timeState from '../../store/atoms/time';
-import { adminMenu, adminMenuDetails } from '../../type/type';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import Loading from '../../components/common/Loading';
-import ErrorNotice from '../../components/common/ErrorNotice';
-import { fetchRestaurantMenus, uploadMenuData, uploadMenuFile } from '../../api/menuApi';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useRecoilState } from 'recoil';
+import {
+  deleteMenuData,
+  fetchRestaurantMenus,
+  uploadMenuData,
+  uploadMenuFile,
+} from '../../api/menuApi';
 import { fetchTemplates } from '../../api/restaurantApi';
-import { toBoardDays } from '../../components/menu/WeekMenuBoard';
-import WeekMenu from '../../components/menu/WeekMenu';
+import AdminButton from '../../components/admin/AdminButton';
+import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
-import AdminDialog from '../../components/admin/AdminDialog';
-import AdminGuide from '../../components/admin/TemplateGuide';
+import { ConfirmBubble } from '../../components/admin/CornerControls';
+import DayCard, { dayCardIconButtonCss } from '../../components/admin/DayCard';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
+import StickerPopover from '../../components/admin/StickerPopover';
+import Toast from '../../components/admin/Toast';
+import { ERROR } from '../../components/admin/adminStyles';
+import ErrorNotice from '../../components/common/ErrorNotice';
+import Loading from '../../components/common/Loading';
+import ToggleSwitch from '../../components/common/ToggleSwitch';
+import WeekMenu from '../../components/menu/WeekMenu';
+import { toBoardDays } from '../../components/menu/WeekMenuBoard';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
+import timeState from '../../store/atoms/time';
 import { RestaurantTemplate } from '../../type/restaurant';
-import { getErrorMessage } from '../../utils/apiError';
-import { formatDate } from '../../utils/dateUtils';
+import { adminMenu } from '../../type/type';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
 import {
+  blankCorner,
   buildWeek,
   dayLabelOf,
+  fromInputDay,
+  InputWeek,
   normalizeDay,
-  restoreMealCorners,
+  templateDay,
+  toInputWeek,
   toUploadPayload,
   weekDates,
 } from '../../utils/menuWeek';
+import { addMeal, mealCornersFrom } from '../../utils/template';
 
-const orangeButton = css`
-  background-color: orange;
-  margin-right: 10px;
-`;
+const SHORT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const md = (menuDate: string) => `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
 
 interface MenuInputProps {
   restaurantId: number;
   templates: RestaurantTemplate[];
-  templateSearch: string;
   showPhotoUpload: boolean;
   onUnsavedChange: (unsaved: boolean) => void;
+  onGuide: () => void;
 }
 
-// 다른 주·다른 템플릿으로 갈 때는 화면을 통째로 다시 깔고, 그 밖의 다시 조회는 고친 날을 지킨다
+// 다른 주·다른 템플릿으로 갈 때는 화면을 통째로 다시 깔고, 하루를 지웠을 때는 그날만 다시 깐다
 type ResetMode = 'all' | { date: string } | null;
 
 const MenuInput = ({
   restaurantId,
   templates,
-  templateSearch,
   showPhotoUpload,
   onUnsavedChange,
+  onGuide,
 }: MenuInputProps) => {
   const [date, setDate] = useRecoilState(timeState);
   const [weekDate, setWeekDate] = useState(date);
@@ -64,9 +77,17 @@ const MenuInput = ({
   const [selectedFile, setSelectedFile] = useState<File>();
   const [isLoading, setIsLoading] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [menuData, setMenuData] = useState<adminMenu[]>([]);
+  const [confirmUpload, setConfirmUpload] = useState(false);
+  const [confirmReload, setConfirmReload] = useState(false);
+  const [week, setWeek] = useState<InputWeek>({ meals: [], days: [] });
+  const [editMealId, setEditMealId] = useState<number | null>(null);
+  const [deletingDay, setDeletingDay] = useState<string | null>(null);
+  const [sticker, setSticker] = useState<{ day: string; index: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [toast, setToast] = useState<{ id: number; text: string; go?: () => void } | null>(null);
+  // 다른 사람이 먼저 고쳤을 때의 알림. 저절로 사라지지 않는다
+  const [conflict, setConflict] = useState<string | null>(null);
   const resetMode = useRef<ResetMode>('all');
-  const previousBase = useRef<adminMenu[] | null>(null);
   const [resetTick, setResetTick] = useState(0);
 
   const dates = weekDates(weekDate);
@@ -82,29 +103,42 @@ const MenuInput = ({
   });
 
   const base = saved.data ? buildWeek(weekDate, saved.data, template) : null;
+  const baseWeek = base ? toInputWeek(base, template.content.meals) : null;
   const baseKey = JSON.stringify(base);
-  // 새 주·새 템플릿 내용이 화면에 깔리기 전 한 번의 그리기에서는 비교하지 않는다
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
-  const unsaved = base !== null && syncedKey === baseKey && JSON.stringify(menuData) !== baseKey;
+
+  // 날마다 서버 모양으로 바꿔 깔린 내용과 비교한다
+  const current = week.days.map((day) => fromInputDay(day, week.meals));
+  const original = baseWeek ? baseWeek.days.map((day) => fromInputDay(day, baseWeek.meals)) : [];
+  const isRegistered = (menuDate: string) =>
+    Boolean(saved.data?.some((d) => d.menuDate === menuDate));
+  const changedDates =
+    syncedKey === baseKey
+      ? current
+          .filter((day) => {
+            const before = original.find((d) => d.menuDate === day.menuDate);
+            return !before || JSON.stringify(day) !== JSON.stringify(before);
+          })
+          .map(({ menuDate }) => menuDate)
+      : [];
+  const unsaved = changedDates.length > 0;
+  const registered = (saved.data ?? []).length > 0;
 
   useEffect(() => {
-    if (!base) return;
+    if (!base || !baseWeek) return;
     const mode = resetMode.current;
-    const before = previousBase.current;
     resetMode.current = null;
-    previousBase.current = base;
     setSyncedKey(baseKey);
-    const same = (a: adminMenu, b: adminMenu) => JSON.stringify(a) === JSON.stringify(b);
-    setMenuData((prev) =>
-      mode === 'all' || !before
-        ? base
-        : base.map((day) => {
-            const mine = prev.find((d) => d.menuDate === day.menuDate);
-            const old = before.find((d) => d.menuDate === day.menuDate);
-            const edited = mine && old && !same(mine, old);
-            return edited && !(mode && mode.date === day.menuDate) ? mine : day;
-          }),
-    );
+    setWeek((prev) => {
+      if (mode === 'all' || mode === null || prev.days.length === 0) return baseWeek;
+      // 지운 날만 새로 깔고 나머지 날의 고친 내용은 남긴다
+      const days = prev.days.map((day) =>
+        day.menuDate === mode.date
+          ? (base.find((d) => d.menuDate === day.menuDate) ?? fromInputDay(day, prev.meals))
+          : fromInputDay(day, prev.meals),
+      );
+      return toInputWeek(days, template.content.meals);
+    });
   }, [baseKey, resetTick]);
 
   useEffect(() => {
@@ -122,9 +156,11 @@ const MenuInput = ({
     setTemplateId(null);
     setWeekDate(next);
     setPendingDate(null);
+    setConflict(null);
+    setFailed(false);
   };
 
-  // 주 이동 화살표(Day)는 전역 날짜를 바로 바꾼다. 저장 안 한 내용이 있으면 확인한 뒤에 따라간다
+  // 주 이동은 전역 날짜를 바꾼다. 저장 안 한 내용이 있으면 확인한 뒤에 따라간다
   useEffect(() => {
     if (weekDates(date)[0] === dates[0]) return;
     if (unsaved) setPendingDate(date);
@@ -137,57 +173,104 @@ const MenuInput = ({
     setPendingTemplateId(null);
   };
 
+  const showDay = (menuDate: string) => {
+    const card = document.querySelector(`[data-day="${menuDate}"]`);
+    card?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  };
+
   // 같은 순간 여러 번 눌러도 한 번만 보낸다
   const posting = useRef(false);
 
   const postMenuData = async () => {
+    setConfirmUpload(false);
     if (posting.current) return;
-    // 등록한 날은 고친 것만 보낸다. 서버가 덮어쓰지 않으므로 그대로 보내면 매번 '바뀌지 않음' 안내가 뜬다
-    const changed = menuData.filter((day) => {
-      const original = base?.find((d) => d.menuDate === day.menuDate);
-      const isRegistered = saved.data?.some((d) => d.menuDate === day.menuDate);
-      return !isRegistered || JSON.stringify(day) !== JSON.stringify(original);
-    });
-    const { payload, error } = toUploadPayload(changed);
+    // 고친 날만 그날 내용 전체(version 포함)를 보낸다. 서버가 바뀐 줄만 고친다
+    const { payload, error } = toUploadPayload(
+      current.filter(({ menuDate }) => changedDates.includes(menuDate)),
+    );
     if (error) {
-      alert(error);
+      const at = current.find((day) => error.startsWith(dayLabelOf(day.menuDate)[0]));
+      setToast({ id: Date.now(), text: error, go: at && (() => showDay(at.menuDate)) });
       return;
     }
     if (payload.length === 0) {
-      alert('등록할 메뉴가 없습니다. 메뉴를 적은 날만 등록됩니다.');
+      setToast({ id: Date.now(), text: '등록할 메뉴가 없습니다. 메뉴를 적은 날만 등록됩니다.' });
       return;
     }
     try {
       posting.current = true;
       setIsLoading(true);
       const result = await uploadMenuData(restaurantId, payload);
-      resetAll();
-      await saved.refetch();
-      // 서버는 이미 등록된 날을 덮어쓰지 않고 응답의 저장 목록에서 뺀다("2099-03-02 00:00:00.0" 형식)
+      // 서버는 다른 사람이 먼저 등록한 빈 날을 저장하지 않고 응답의 저장 목록에서 뺀다
       const savedDates: string[] = (result?.SavedDateList ?? []).map((d: string) => d.slice(0, 10));
-      const skipped = payload.filter(({ menuDate }) => !savedDates.includes(menuDate));
-      alert(
-        skipped.length === 0
-          ? '저장성공'
-          : `${savedDates.length > 0 ? '저장성공\n' : ''}이미 등록된 날은 바뀌지 않았습니다: ${skipped
-              .map(({ menuDate }) => {
-                const [dayWeek, day] = dayLabelOf(menuDate);
-                return `${dayWeek}(${day})`;
-              })
-              .join(', ')}\n고치려면 그 날 식단을 삭제한 뒤 다시 등록해 주세요.`,
-      );
-    } catch (error) {
-      console.error('Failed to post data:', error);
-      alert(getErrorMessage(error, '저장실패'));
+      const skipped = payload.find(({ menuDate }) => !savedDates.includes(menuDate));
+      setFailed(Boolean(skipped));
+      if (skipped) {
+        const [, m, d] = skipped.menuDate.split('-').map(Number);
+        setConflict(`${m}월 ${d}일 식단은 다른 사람이 먼저 등록해서 저장하지 않았어요.`);
+      } else {
+        setConflict(null);
+        resetAll();
+        setToast({ id: Date.now(), text: '등록했어요.' });
+      }
+      await saved.refetch();
+    } catch (err) {
+      setFailed(true);
+      if (getErrorStatus(err) === 409) {
+        const found = getErrorMessage(err, '').match(/(\d+)월 (\d+)일/);
+        const first = changedDates.find(isRegistered) ?? changedDates[0];
+        const [m, d] = found
+          ? [found[1], found[2]]
+          : [Number(first.slice(5, 7)), Number(first.slice(8, 10))];
+        setConflict(
+          `${m}월 ${d}일 식단을 다른 사람이 먼저 고쳤어요. 새로 불러온 뒤 다시 고쳐 주세요.`,
+        );
+      } else {
+        setToast({
+          id: Date.now(),
+          text: getErrorMessage(err, '등록하지 못했어요. 다시 시도해 주세요.'),
+        });
+      }
     } finally {
       posting.current = false;
       setIsLoading(false);
     }
   };
 
+  const removeDay = async (menuDate: string) => {
+    setDeletingDay(null);
+    if (!isRegistered(menuDate)) {
+      // 등록 안 한 날은 템플릿 빈칸으로 돌린다
+      const blank = templateDay(menuDate, template) ?? current.find((d) => d.menuDate === menuDate);
+      if (!blank) return;
+      const days = current.map((day) => (day.menuDate === menuDate ? blank : day));
+      setWeek(toInputWeek(days, template.content.meals));
+      return;
+    }
+    const version = saved.data?.find((d) => d.menuDate === menuDate)?.version;
+    try {
+      setIsLoading(true);
+      await deleteMenuData(restaurantId, menuDate, version);
+      resetMode.current = { date: menuDate };
+      await saved.refetch();
+      setResetTick((tick) => tick + 1);
+    } catch (err) {
+      setFailed(true);
+      if (getErrorStatus(err) === 409) {
+        setConflict(
+          `${Number(menuDate.slice(5, 7))}월 ${Number(menuDate.slice(8, 10))}일 식단을 다른 사람이 먼저 고쳤어요. 새로 불러온 뒤 다시 고쳐 주세요.`,
+        );
+      } else {
+        setToast({ id: Date.now(), text: getErrorMessage(err, '메뉴 삭제에 실패했습니다.') });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const postMenuFile = async () => {
     if (!selectedFile) {
-      alert('파일이 선택되지 않았습니다.');
+      setToast({ id: Date.now(), text: '파일이 선택되지 않았습니다.' });
       return;
     }
     setIsLoading(true);
@@ -197,39 +280,38 @@ const MenuInput = ({
       const recognized = result
         .slice(0, 7)
         .map((day, i) => normalizeDay({ ...day, menuDate: dates[i] }));
-      setMenuData((prev) =>
-        dates.flatMap((menuDate) => {
-          const day =
-            recognized.find((d) => d.menuDate === menuDate) ??
-            prev.find((d) => d.menuDate === menuDate);
-          return day ? [day] : [];
-        }),
-      );
-    } catch (error) {
-      console.error('Failed to upload file:', error);
-      alert('파일 업로드 실패');
+      const days = dates.flatMap((menuDate) => {
+        const day =
+          recognized.find((d) => d.menuDate === menuDate) ??
+          current.find((d) => d.menuDate === menuDate);
+        return day ? [day] : [];
+      });
+      setWeek(toInputWeek(days, template.content.meals));
+    } catch {
+      setToast({ id: Date.now(), text: '파일 업로드 실패' });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setSelectedFile(e.target.files[0]);
-    }
+  const updateDay = (menuDate: string, patch: Partial<InputWeek['days'][number]>) => {
+    setFailed(false);
+    setWeek((prev) => ({
+      ...prev,
+      days: prev.days.map((day) => (day.menuDate === menuDate ? { ...day, ...patch } : day)),
+    }));
   };
 
-  const dayArr = menuData.map(({ menuDate }) => [...dayLabelOf(menuDate), menuDate]) as [
+  const dayArr = current.map(({ menuDate }) => [...dayLabelOf(menuDate), menuDate]) as [
     string,
     number,
     string,
   ][];
   // 메인 화면과 같은 함수·컴포넌트로 그린다 (지금 입력 중인 값 기준)
-  const previewDays = toBoardDays(dayArr, menuData, () => false);
-  const registered = (saved.data ?? []).length > 0;
+  const previewDays = toBoardDays(dayArr, current, () => false);
   // 미리보기의 NEW: 식당별 조회 응답에 실린 태그로 그린다(비공개 식당은 공개 태그 조회가 빈 결과다)
   const today = formatDate(new Date());
-  const previewNewIds = menuData.flatMap((day) =>
+  const previewNewIds = current.flatMap((day) =>
     (day.menuDetailsList ?? []).flatMap((detail) =>
       detail.subBridgeList.flatMap(({ menuItemId, subMenuTagList }) =>
         subMenuTagList?.some(
@@ -243,13 +325,453 @@ const MenuInput = ({
     ),
   );
 
+  // 상태 글자: 문장으로 쓰지 않는다. 폭 96 고정
+  const status = failed
+    ? { text: '등록 실패', color: ERROR, bold: true }
+    : registered && unsaved
+      ? { text: `고침 ${changedDates.length}일`, color: '#000', bold: true }
+      : registered
+        ? { text: '등록됨', color: 'var(--color_05)', bold: false }
+        : { text: '등록 전', color: 'var(--color_05)', bold: false };
+  const shownDates = current.map(({ menuDate }) => md(menuDate));
+
   return (
-    <div
-      css={css`
-        position: relative;
-      `}
-    >
+    <>
       {(isLoading || saved.isFetching) && <Loading />}
+      <div
+        data-coach="input-toolbar"
+        css={css`
+          border-bottom: var(--border_default);
+          background: var(--background_color_02);
+        `}
+      >
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 1200px;
+            max-width: calc(100% - 40px);
+            height: 68px;
+            margin: 0 auto;
+          `}
+        >
+          <button
+            type="button"
+            aria-label="이전 주"
+            onClick={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
+            css={[
+              dayCardIconButtonCss,
+              css`
+                width: 44px;
+                height: 44px;
+                border-radius: 10px;
+              `,
+            ]}
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+          <b
+            css={css`
+              font-size: 26px;
+              font-weight: var(--font_weight_bold);
+              color: var(--color_01);
+              white-space: nowrap;
+            `}
+          >
+            {getWeekOfMonth(weekDate)}
+          </b>
+          <span
+            css={css`
+              font-size: var(--font_size_14);
+              color: var(--color_05);
+              white-space: nowrap;
+            `}
+          >
+            {shownDates.length > 0 &&
+              `${shownDates[0]}~${shownDates[shownDates.length - 1].split('/').pop()}`}
+          </span>
+          <button
+            type="button"
+            aria-label="다음 주"
+            onClick={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
+            css={[
+              dayCardIconButtonCss,
+              css`
+                width: 44px;
+                height: 44px;
+                border-radius: 10px;
+              `,
+            ]}
+          >
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
+          <AdminButton type="button" small onClick={() => setDate(new Date())}>
+            이번 주로
+          </AdminButton>
+          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016) */}
+          <select
+            aria-label="템플릿"
+            disabled={registered}
+            value={template.templateId}
+            onChange={(e) => {
+              const id = Number(e.target.value);
+              if (unsaved) setPendingTemplateId(id);
+              else changeTemplate(id);
+            }}
+            css={css`
+              min-width: 150px;
+              height: 44px;
+              margin-left: 28px;
+              padding: 0 14px;
+              border: var(--border_default);
+              border-radius: var(--radius_widget);
+              background: var(--background_color_02);
+              font-family: inherit;
+              font-size: 15px;
+              font-weight: var(--font_weight_bold);
+              color: var(--color_06);
+              cursor: pointer;
+              &:disabled {
+                color: var(--color_04);
+                cursor: not-allowed;
+              }
+            `}
+          >
+            {templates.map((t) => (
+              <option key={t.templateId} value={t.templateId}>
+                {t.templateName}
+              </option>
+            ))}
+          </select>
+          <AdminButton
+            type="button"
+            small
+            onClick={onGuide}
+            css={css`
+              margin-left: auto;
+            `}
+          >
+            안내 다시 보기
+          </AdminButton>
+          <span
+            role="status"
+            css={css`
+              width: 96px;
+              font-size: var(--font_size_14);
+              font-weight: ${status.bold
+                ? 'var(--font_weight_bold)'
+                : 'var(--font_weight_regular)'};
+              color: ${status.color};
+              text-align: right;
+              white-space: nowrap;
+            `}
+          >
+            {status.text}
+          </span>
+          <AdminButton type="button" onClick={() => setIsPreviewOpen(true)}>
+            미리보기
+          </AdminButton>
+          <AdminButton
+            type="button"
+            primary
+            aria-disabled={isLoading}
+            onClick={() => !isLoading && setConfirmUpload(true)}
+          >
+            등록하기
+          </AdminButton>
+        </div>
+      </div>
+      {showPhotoUpload && (
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 1200px;
+            max-width: calc(100% - 40px);
+            margin: 12px auto 0;
+          `}
+        >
+          <input
+            type="file"
+            accept="*.pdf image/*"
+            onChange={(e) => e.target.files && setSelectedFile(e.target.files[0])}
+          />
+          <AdminButton type="button" small onClick={postMenuFile}>
+            사진 전송
+          </AdminButton>
+        </div>
+      )}
+      {saved.isError && !saved.data ? (
+        <div
+          css={css`
+            display: flex;
+            justify-content: center;
+            padding: 28px 20px;
+          `}
+        >
+          <ErrorNotice onRetry={() => saved.refetch()} />
+        </div>
+      ) : (
+        <div
+          css={css`
+            overflow-x: auto;
+          `}
+        >
+          <div
+            css={css`
+              display: flex;
+              justify-content: center;
+              align-items: flex-start;
+              gap: 12px;
+              width: max-content;
+              min-width: 100%;
+              box-sizing: border-box;
+              padding: 28px 20px 40px;
+            `}
+          >
+            {week.days.map((day, index) => {
+              const [name] = dayLabelOf(day.menuDate);
+              const short =
+                SHORT_DAYS[
+                  ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'].indexOf(
+                    name,
+                  )
+                ];
+              const tag = isRegistered(day.menuDate)
+                ? changedDates.includes(day.menuDate)
+                  ? '고침'
+                  : '등록됨'
+                : null;
+              return (
+                <div
+                  key={day.menuDate}
+                  data-day={day.menuDate}
+                  data-coach={index === 0 ? 'input-day' : undefined}
+                >
+                  <DayCard
+                    mode="input"
+                    label={name}
+                    meals={week.meals}
+                    corners={day.corners}
+                    errors={[]}
+                    editMealId={editMealId}
+                    onEditMealDone={() => setEditMealId(null)}
+                    onCornersChange={(corners) => updateDay(day.menuDate, { corners })}
+                    onMealsChange={(meals) => {
+                      setFailed(false);
+                      setWeek((prev) => ({ ...prev, meals }));
+                    }}
+                    onAddMeal={() => {
+                      const next = addMeal({
+                        meals: week.meals,
+                        days: week.days.map((d) => ({ dayOfWeek: 0, corners: d.corners })),
+                      });
+                      setEditMealId(next.meals[next.meals.length - 1].id);
+                      setWeek((prev) => ({
+                        meals: next.meals,
+                        days: prev.days.map((d, i) => ({ ...d, corners: next.days[i].corners })),
+                      }));
+                    }}
+                    restoreCorners={(mealId) =>
+                      mealCornersFrom(
+                        week.days.map((d) => ({ dayOfWeek: 0, corners: d.corners })),
+                        index,
+                        mealId,
+                      ).map((corner) => ({
+                        ...corner,
+                        lines: corner.lines.map(() => ''),
+                        detail: undefined,
+                      }))
+                    }
+                    cornerExtra={(cornerIndex) => {
+                      const detail = day.corners[cornerIndex].detail;
+                      const value = detail?.dailyMenuCategory ?? null;
+                      return (
+                        <>
+                          <AdminButton
+                            type="button"
+                            small
+                            aria-expanded={
+                              sticker?.day === day.menuDate && sticker.index === cornerIndex
+                            }
+                            data-sticker-chip
+                            onClick={() =>
+                              setSticker(
+                                sticker?.day === day.menuDate && sticker.index === cornerIndex
+                                  ? null
+                                  : { day: day.menuDate, index: cornerIndex },
+                              )
+                            }
+                            css={css`
+                              height: 26px;
+                              padding: 0 7px;
+                              font-size: 12px;
+                            `}
+                          >
+                            {value ?? '스티커'}
+                          </AdminButton>
+                          {sticker?.day === day.menuDate && sticker.index === cornerIndex && (
+                            <StickerPopover
+                              value={value}
+                              title={day.corners[cornerIndex].cornerName}
+                              onClose={() => setSticker(null)}
+                              onApply={(next) => {
+                                setSticker(null);
+                                updateDay(day.menuDate, {
+                                  corners: day.corners.map((corner, i) =>
+                                    i === cornerIndex
+                                      ? {
+                                          ...corner,
+                                          detail: {
+                                            ...(corner.detail ??
+                                              blankCorner('', 1, '', corner.mainMealYn === 'Y', 0)),
+                                            dailyMenuCategory: next,
+                                          },
+                                        }
+                                      : corner,
+                                  ),
+                                });
+                              }}
+                            />
+                          )}
+                        </>
+                      );
+                    }}
+                    bodyOverride={
+                      day.holiday ? (
+                        <p
+                          css={css`
+                            padding: 28px 0;
+                            font-size: 15px;
+                            font-weight: var(--font_weight_bold);
+                            text-align: center;
+                            color: var(--color_05);
+                          `}
+                        >
+                          공휴일
+                        </p>
+                      ) : undefined
+                    }
+                    head={
+                      <div
+                        css={css`
+                          display: flex;
+                          align-items: center;
+                          width: 100%;
+                          padding: 0 6px 0 16px;
+                        `}
+                      >
+                        <span>
+                          {short} {md(day.menuDate)}
+                        </span>
+                        {tag && (
+                          <span
+                            css={css`
+                              box-sizing: border-box;
+                              display: inline-flex;
+                              align-items: center;
+                              height: 20px;
+                              margin-left: 8px;
+                              padding: 0 6px;
+                              border: 1px solid
+                                ${tag === '고침' ? 'var(--color_06)' : 'var(--color_03)'};
+                              border-radius: 5px;
+                              background: ${tag === '고침'
+                                ? 'var(--color_06)'
+                                : 'var(--background_color_02)'};
+                              font-size: 11px;
+                              font-weight: var(--font_weight_bold);
+                              color: ${tag === '고침'
+                                ? 'var(--background_color_02)'
+                                : 'var(--color_05)'};
+                            `}
+                          >
+                            {tag}
+                          </span>
+                        )}
+                        <span
+                          css={css`
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                            margin-left: auto;
+                          `}
+                        >
+                          <ToggleSwitch
+                            label={`${name} 공휴일`}
+                            checked={day.holiday}
+                            onToggle={(holiday) => updateDay(day.menuDate, { holiday })}
+                          />
+                          <button
+                            type="button"
+                            aria-label={`${name} 식단 삭제`}
+                            onClick={() => setDeletingDay(day.menuDate)}
+                            css={[
+                              dayCardIconButtonCss,
+                              css`
+                                width: 28px;
+                                height: 28px;
+                              `,
+                            ]}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </button>
+                        </span>
+                        {deletingDay === day.menuDate && (
+                          <ConfirmBubble
+                            label={`${name} 식단 삭제 확인`}
+                            title={`${name} 식단을 삭제할까요?`}
+                            description={
+                              isRegistered(day.menuDate) ? '등록한 식단도 지워져요.' : undefined
+                            }
+                            confirmText="삭제"
+                            top={44}
+                            side="right"
+                            onCancel={() => setDeletingDay(null)}
+                            onConfirm={() => removeDay(day.menuDate)}
+                          />
+                        )}
+                      </div>
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {conflict && (
+        <Toast
+          persist
+          onClose={() => setConflict(null)}
+          css={css`
+            top: 142px;
+          `}
+        >
+          {conflict}
+          <button type="button" onClick={() => setConfirmReload(true)}>
+            새로 불러오기
+          </button>
+        </Toast>
+      )}
+      {toast && (
+        <Toast key={toast.id} onClose={() => setToast(null)}>
+          {toast.text}
+          {toast.go && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.go?.();
+                setToast(null);
+              }}
+            >
+              그 자리 보기
+            </button>
+          )}
+        </Toast>
+      )}
       {isPreviewOpen && (
         // 메인 화면과 같은 WeekMenuBoard 로 지금 입력 중인 내용을 그린다
         <div
@@ -277,186 +799,41 @@ const MenuInput = ({
             <div
               css={css`
                 display: flex;
-                justify-content: space-between;
-                align-items: center;
+                justify-content: flex-end;
               `}
             >
-              <b>미리보기 (저장 전)</b>
-              <button type="button" onClick={() => setIsPreviewOpen(false)}>
+              <AdminButton type="button" small onClick={() => setIsPreviewOpen(false)}>
                 닫기
-              </button>
+              </AdminButton>
             </div>
             <WeekMenu days={previewDays} newTagIds={previewNewIds} />
           </div>
         </div>
       )}
-      <div
-        css={css`
-          display: flex;
-          justify-content: center;
-          margin-top: 1.25rem;
-          height: 96px;
-        `}
-      >
-        <Day time="" showLabel={false} />
-      </div>
-      {/* 화면이 요일 수보다 좁으면 가로 스크롤, 넓으면 가운데 정렬 */}
-      <div
-        css={css`
-          overflow-x: auto;
-        `}
-      >
-        <div
-          css={css`
-            width: max-content;
-            min-width: 100%;
-            margin: 0 auto;
-          `}
-        >
-          <div
-            css={css`
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              margin: 20px 10px;
-            `}
-          >
-            {showPhotoUpload && (
-              <>
-                <input type="file" accept="*.pdf image/*" onChange={handleFileChange} />
-                <button
-                  css={orangeButton}
-                  onClick={() => {
-                    if (confirm('사진을 전송 하시겠습니까?')) {
-                      postMenuFile();
-                    }
-                  }}
-                >
-                  사진 전송
-                </button>
-              </>
-            )}
-            {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 */}
-            {!registered && (
-              <label
-                css={css`
-                  margin-right: 10px;
-                `}
-              >
-                템플릿{' '}
-                <select
-                  value={template.templateId}
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    if (unsaved) setPendingTemplateId(id);
-                    else changeTemplate(id);
-                  }}
-                >
-                  {templates.map((t) => (
-                    <option key={t.templateId} value={t.templateId}>
-                      {t.templateName}
-                      {t.defaultYn === 'Y' ? ' (기본)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <Link
-              to={`/admin/template${templateSearch}`}
-              data-guide="input-template"
-              css={[
-                orangeButton,
-                css`
-                  padding: 1px 6px;
-                  color: #000;
-                  font-size: 13.33px;
-                `,
-              ]}
-            >
-              템플릿 수정
-            </Link>
-            <button css={orangeButton} onClick={() => setIsPreviewOpen(true)}>
-              미리보기
-            </button>
-            <button
-              css={css`
-                background-color: orange;
-              `}
-              onClick={() => {
-                if (confirm('등록 하시겠습니까?')) {
-                  postMenuData();
-                }
-              }}
-            >
-              등록하기
-            </button>
-          </div>
-          {saved.isError && !saved.data ? (
-            <ErrorNotice onRetry={() => saved.refetch()} />
-          ) : (
-            <div
-              css={css`
-                display: flex;
-                justify-content: center;
-                align-items: flex-start;
-                padding-bottom: 20px;
-              `}
-            >
-              {menuData.map((day, index) => {
-                const [dayWeek, dayNum] = dayLabelOf(day.menuDate);
-                return (
-                  <div
-                    key={day.menuDate}
-                    data-day={day.menuDate}
-                    data-guide={index === 0 ? 'input-day' : undefined}
-                  >
-                    <InputMenus
-                      menuData={day}
-                      dayWeek={dayWeek}
-                      day={dayNum}
-                      restaurantId={restaurantId}
-                      registered={Boolean(saved.data?.some((d) => d.menuDate === day.menuDate))}
-                      templateMeals={template.content.meals}
-                      restoreMeal={(mealName): adminMenuDetails[] =>
-                        restoreMealCorners(day.menuDate, mealName, template)
-                      }
-                      onDeleted={(menuDate) => {
-                        resetMode.current = { date: menuDate };
-                        setResetTick((tick) => tick + 1);
-                        saved.refetch();
-                      }}
-                      onChange={(updatedMenu) =>
-                        setMenuData((prev) =>
-                          prev.map((other) =>
-                            other.menuDate === updatedMenu.menuDate ? updatedMenu : other,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-      {menuData.length > 0 && (
-        <AdminGuide
-          storageKey="menuInputGuideHidden"
-          label="메뉴 등록 안내"
-          steps={[
-            {
-              title: '기본 템플릿이 깔려 있어요',
-              text: '메뉴만 적고 [등록하기]를 눌러요.',
-              target: 'input-day',
-              beside: true,
-            },
-            {
-              title: '여기서 바꾼 코너는 이번 주에만 적용돼요',
-              text: '템플릿은 [템플릿 수정]에서 바꿔요.',
-              target: 'input-template',
-            },
-          ]}
+      {confirmUpload && (
+        <AdminDialog
+          title="등록할까요?"
+          description={
+            changedDates.some(isRegistered) ? '등록한 날을 고친 내용도 저장돼요.' : undefined
+          }
+          confirmText="등록하기"
+          onCancel={() => setConfirmUpload(false)}
+          onConfirm={postMenuData}
+        />
+      )}
+      {confirmReload && (
+        <AdminDialog
+          title="새로 불러올까요?"
+          description="이번 주에 적은 내용이 지워지고 저장된 식단으로 바뀌어요."
+          confirmText="새로 불러오기"
+          onCancel={() => setConfirmReload(false)}
+          onConfirm={async () => {
+            setConfirmReload(false);
+            setConflict(null);
+            setFailed(false);
+            resetAll();
+            await saved.refetch();
+          }}
         />
       )}
       {pendingDate && (
@@ -481,11 +858,123 @@ const MenuInput = ({
           onConfirm={() => changeTemplate(pendingTemplateId)}
         />
       )}
-    </div>
+    </>
   );
 };
 
-const MenuInputArea = ({ onUnsavedChange }: { onUnsavedChange: (unsaved: boolean) => void }) => {
+const lockedArrowCss = css`
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+`;
+
+/** 템플릿을 한 번도 저장하지 않았을 때 (BR-MENU-0019, design-spec.md 6절) */
+const TemplateFirst = ({ search }: { search: string }) => {
+  const navigate = useNavigate();
+  return (
+    <>
+      {/* 도구 줄은 같은 자리에 흐리게 잠가 둔다 */}
+      <div
+        aria-hidden="true"
+        css={css`
+          border-bottom: var(--border_default);
+          background: var(--background_color_02);
+        `}
+      >
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 1200px;
+            max-width: calc(100% - 40px);
+            height: 68px;
+            margin: 0 auto;
+            opacity: 0.4;
+            pointer-events: none;
+          `}
+        >
+          <span css={[dayCardIconButtonCss, lockedArrowCss]}>
+            <ChevronLeft size={22} />
+          </span>
+          <b
+            css={css`
+              font-size: 26px;
+              font-weight: var(--font_weight_bold);
+              color: var(--color_01);
+            `}
+          >
+            {getWeekOfMonth(new Date())}
+          </b>
+          <span css={[dayCardIconButtonCss, lockedArrowCss]}>
+            <ChevronRight size={22} />
+          </span>
+          <AdminButton type="button" tabIndex={-1} small>
+            이번 주로
+          </AdminButton>
+          <AdminButton
+            type="button"
+            tabIndex={-1}
+            css={css`
+              min-width: 150px;
+              margin-left: 28px;
+            `}
+          >
+            템플릿
+          </AdminButton>
+          <AdminButton
+            type="button"
+            tabIndex={-1}
+            css={css`
+              margin-left: auto;
+            `}
+          >
+            미리보기
+          </AdminButton>
+          <AdminButton type="button" tabIndex={-1} primary>
+            등록하기
+          </AdminButton>
+        </div>
+      </div>
+      <div
+        css={css`
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          padding: 72px 20px 88px;
+        `}
+      >
+        <h1
+          css={css`
+            font-size: var(--font_size_24);
+            font-weight: var(--font_weight_bold);
+            color: var(--color_06);
+          `}
+        >
+          템플릿을 먼저 저장해 주세요
+        </h1>
+        <AdminButton
+          type="button"
+          primary
+          onClick={() => navigate(`/admin/template${search}`)}
+          css={css`
+            height: 50px;
+          `}
+        >
+          템플릿 만들러 가기
+        </AdminButton>
+      </div>
+    </>
+  );
+};
+
+interface MenuInputAreaProps {
+  onUnsavedChange: (unsaved: boolean) => void;
+  onGuide: () => void;
+}
+
+const MenuInputArea = ({ onUnsavedChange, onGuide }: MenuInputAreaProps) => {
   const { me, ownId, restaurantId, search } = useAdminRestaurant();
   const { data, error, refetch } = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
@@ -498,14 +987,16 @@ const MenuInputArea = ({ onUnsavedChange }: { onUnsavedChange: (unsaved: boolean
   if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
   if (data) {
     if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
+    // 최고 관리자도 쓰므로 /user/me 대신 템플릿 목록의 savedYn 을 본다
+    if (!data.some(({ savedYn }) => savedYn === 'Y')) return <TemplateFirst search={search} />;
     return (
       <MenuInput
         key={restaurantId}
         restaurantId={restaurantId}
         templates={data}
-        templateSearch={search}
         showPhotoUpload={Boolean(me && isAdmin(me))}
         onUnsavedChange={onUnsavedChange}
+        onGuide={onGuide}
       />
     );
   }
@@ -523,15 +1014,17 @@ const MenuInputArea = ({ onUnsavedChange }: { onUnsavedChange: (unsaved: boolean
 const Admin = () => {
   const [unsaved, setUnsaved] = useState(false);
   const blocker = useLeaveGuard(unsaved);
+  // shortcut: 안내(F0020)를 붙이기 전까지 [안내 다시 보기]는 상태만 바꾼다
+  const [, setGuide] = useState(false);
 
   return (
     <div
       css={css`
-        min-height: 1200px;
+        min-height: 100vh;
       `}
     >
       <AdminHeader unsaved={unsaved} />
-      <MenuInputArea onUnsavedChange={setUnsaved} />
+      <MenuInputArea onUnsavedChange={setUnsaved} onGuide={() => setGuide(true)} />
       {blocker.state === 'blocked' && (
         <AdminDialog
           title="저장하지 않은 내용이 있어요"

@@ -45,17 +45,23 @@ export const boardColumns = (
   });
 };
 
-/** 식단표 행: 템플릿의 식사 순서 + 그 주 식단에만 있는 식사(식사 순서대로) */
+/**
+ * 식단표 행: 그 주에 쓰는 식사만. 등록 안 한 날이 있으면 그날 깔릴 템플릿 식사,
+ * 그리고 등록한 날의 식사(식사 순서대로). 그 주만 식사 이름을 바꾸면 빈 행이 생기지 않게 한다
+ */
 export const weekMeals = (
   template: TemplateContent | null | undefined,
   days: { menuDetailsList?: BoardDetail[] }[],
 ): string[] => {
-  const meals = [...(template?.meals ?? [])];
+  const used: string[] = [];
   days.forEach((day) =>
     toMealSections(day.menuDetailsList ?? []).forEach(({ name, main, side }) => {
-      if (main.length + side.length > 0 && !meals.includes(name)) meals.push(name);
+      if (main.length + side.length > 0 && !used.includes(name)) used.push(name);
     }),
   );
+  const someUnregistered = days.some((day) => (day.menuDetailsList ?? []).length === 0);
+  const meals = (template?.meals ?? []).filter((meal) => someUnregistered || used.includes(meal));
+  used.forEach((meal) => !meals.includes(meal) && meals.push(meal));
   return meals.length > 0 ? meals : ['점심', '저녁'];
 };
 

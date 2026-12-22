@@ -100,7 +100,7 @@ export const blankMainCorner = (mealId: number): DraftCorner => ({
 });
 
 /** 화면 순서: 식사마다 메인 코너들 다음 사이드 코너들. 배열 안 차례는 그대로 */
-export const cornerOrder = (corners: DraftCorner[], mealId: number) =>
+export const cornerOrder = <T extends DraftCorner>(corners: T[], mealId: number) =>
   corners
     .map((corner, index) => ({ corner, index }))
     .filter(({ corner }) => corner.mealId === mealId)

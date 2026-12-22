@@ -81,10 +81,11 @@ export const uploadMenuData = async (restaurantId: number, data: adminMenu[]) =>
   return response.data;
 };
 
-export const deleteMenuData = async (restaurantId: number, date: string) => {
+/** version 을 주면 그사이 다른 사람이 그날을 바꿨을 때 409 */
+export const deleteMenuData = async (restaurantId: number, date: string, version?: string) => {
   const response = await axiosInstance.post(
     '/meokumenu/deleteMenuData',
-    { date },
+    { date, version },
     { params: { restaurantId } },
   );
 

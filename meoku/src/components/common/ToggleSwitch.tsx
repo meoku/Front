@@ -4,6 +4,7 @@ import styled from '@emotion/styled';
 interface ToggleSwitchProps {
   checked: boolean;
   onToggle: (state: boolean) => void;
+  label?: string;
 }
 
 const SwitchContainer = styled.label`
@@ -11,7 +12,6 @@ const SwitchContainer = styled.label`
   display: inline-block;
   width: 40px;
   height: 20px;
-  margin-top: 2.5px;
 `;
 
 const SwitchInput = styled.input`
@@ -51,14 +51,14 @@ const Slider = styled.span`
   }
 `;
 
-function ToggleSwitch({ checked, onToggle }: ToggleSwitchProps) {
+function ToggleSwitch({ checked, onToggle, label }: ToggleSwitchProps) {
   const handleToggle = () => {
     onToggle(!checked);
   };
 
   return (
     <SwitchContainer>
-      <SwitchInput type="checkbox" checked={checked} onChange={handleToggle} />
+      <SwitchInput type="checkbox" aria-label={label} checked={checked} onChange={handleToggle} />
       <Slider />
     </SwitchContainer>
   );

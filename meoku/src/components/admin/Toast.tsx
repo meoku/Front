@@ -7,6 +7,8 @@ interface ToastProps {
   /** 뒤에 붙는 링크나 버튼까지 넣을 수 있다 */
   children: ReactNode;
   onClose: () => void;
+  /** 저절로 사라지지 않는다 */
+  persist?: boolean;
   /** 놓을 자리. 넘기지 않으면 머리 아래 가운데 */
   className?: string;
 }
@@ -16,11 +18,11 @@ interface ToastProps {
  * 마우스를 올리거나 안의 링크에 초점이 있는 동안은 사라지지 않는다.
  * 같은 문장을 다시 띄울 때는 key 를 바꾼다.
  */
-const Toast = ({ children, onClose, className }: ToastProps) => {
+const Toast = ({ children, onClose, className, persist = false }: ToastProps) => {
   const [held, setHeld] = useState(false);
 
   useEffect(() => {
-    if (held) return;
+    if (held || persist) return;
     const timer = setTimeout(onClose, SHOW_MS);
     return () => clearTimeout(timer);
   }, [held]);

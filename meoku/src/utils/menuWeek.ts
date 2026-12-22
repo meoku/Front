@@ -1,10 +1,9 @@
 // 메뉴 등록 화면의 한 주: 등록한 날은 저장된 내용, 등록 안 한 날은 템플릿에서 빈칸을 깐다.
-import type { adminMenu, adminMenuDetails } from '../type/type';
+import type { adminMenu, adminMenuDetails, bridgeData } from '../type/type';
 import type { RestaurantTemplate } from '../type/restaurant';
-import { DefaultAdminDataDaily } from './defaultAdminDataDaily';
 import { toSectionIndexes } from './menuSections';
 import { formatDate } from './dateUtils';
-import { dayName } from './template';
+import { cornerOrder, dayName, defaultLines, DraftCorner, DraftMeal } from './template';
 
 /** date 가 속한 주의 월~일 'YYYY-MM-DD' 7개 */
 export const weekDates = (date: Date): string[] => {
@@ -29,24 +28,35 @@ export const dayLabelOf = (menuDate: string): [string, number] => [
   Number(menuDate.slice(8, 10)),
 ];
 
-/** 빈 코너. 줄 수는 지금 화면과 같다(메인은 일품 틀, 사이드는 Plus 틀) */
+const blankRow = (index: number): bridgeData => ({
+  bridgeId: null,
+  mainMenuYn: index === 0 ? 'Y' : 'N',
+  menuDetailsId: null,
+  menuItemId: null,
+  menuItemName: '',
+  submenuDetails: null,
+  submenuItem: null,
+});
+
+/** 빈 코너. 빈 줄은 이 함수 한 곳에서 템플릿의 메뉴 개수만큼 만든다 */
 export const blankCorner = (
-  menuDate: string,
   mealName: string,
   mealOrder: number,
   menuDetailsName: string,
   isMain: boolean,
-): adminMenuDetails => {
-  const frame = DefaultAdminDataDaily(menuDate)[isMain ? 1 : 2];
-  return {
-    ...frame,
-    menuDetailsName,
-    mainMealYn: isMain ? 'Y' : 'N',
-    mealName,
-    mealOrder,
-    subBridgeList: frame.subBridgeList.map((row) => ({ ...row, menuItemName: '' })),
-  };
-};
+  lineCount = defaultLines(isMain ? 'Y' : 'N').length,
+): adminMenuDetails => ({
+  menuDetailsId: null,
+  dailyMenuId: null,
+  dailyMenuDate: null,
+  dailyMenuCategory: null,
+  menuDetailsImgUrl: null,
+  menuDetailsName,
+  mainMealYn: isMain ? 'Y' : 'N',
+  mealName,
+  mealOrder,
+  subBridgeList: Array.from({ length: lineCount }, (_, i) => blankRow(i)),
+});
 
 /** 템플릿의 그 요일 코너로 빈 하루를 만든다. 그 요일이 템플릿에 없으면 null */
 export const templateDay = (menuDate: string, template: RestaurantTemplate): adminMenu | null => {
@@ -60,11 +70,11 @@ export const templateDay = (menuDate: string, template: RestaurantTemplate): adm
     restaurantOpenFg: 'Y',
     menuDetailsList: day.corners.map((corner) =>
       blankCorner(
-        menuDate,
         corner.mealName,
         meals.indexOf(corner.mealName) + 1,
         corner.cornerName,
         corner.mainMealYn === 'Y',
+        corner.menuCount,
       ),
     ),
   };
@@ -123,25 +133,6 @@ export const dayMeals = (details: adminMenuDetails[], templateMeals: string[]) =
   return { present, absent };
 };
 
-/** 빼 둔 식사를 다시 넣을 코너: 템플릿의 그 요일 → 템플릿의 다른 요일 → 빈 메인 코너 1개 */
-export const restoreMealCorners = (
-  menuDate: string,
-  mealName: string,
-  template: RestaurantTemplate,
-): adminMenuDetails[] => {
-  const { meals, days } = template.content;
-  const mealOrder = meals.indexOf(mealName) + 1;
-  const sameDay = days.find(({ dayOfWeek }) => dayOfWeek === dayOfWeekOf(menuDate));
-  const source = [sameDay, ...days]
-    .map((day) => day?.corners.filter((corner) => corner.mealName === mealName) ?? [])
-    .find((corners) => corners.length > 0);
-  return source
-    ? source.map((corner) =>
-        blankCorner(menuDate, mealName, mealOrder, corner.cornerName, corner.mainMealYn === 'Y'),
-      )
-    : [blankCorner(menuDate, mealName, mealOrder, '', true)];
-};
-
 const hasText = (value?: string | null) => Boolean(value?.trim());
 
 /**
@@ -190,4 +181,68 @@ export const toUploadPayload = (
     });
   }
   return { payload, error: null };
+};
+
+/** 화면에서 고치는 한 날. 코너의 detail 은 저장된 칸(번호·스티커·태그)을 이어 쓰려고 둔다 */
+export interface InputDay {
+  menuDate: string;
+  holiday: boolean;
+  corners: (DraftCorner & { detail?: adminMenuDetails })[];
+  source: adminMenu;
+}
+
+export interface InputWeek {
+  meals: DraftMeal[];
+  days: InputDay[];
+}
+
+/** 식사는 템플릿 차례 다음 그 주에만 있는 식사. 이름·순서는 그 주 모든 날이 같이 쓴다 */
+export const toInputWeek = (days: adminMenu[], templateMeals: string[]): InputWeek => {
+  const names = [...templateMeals];
+  days.forEach(({ menuDetailsList }) =>
+    dayMeals(menuDetailsList ?? [], []).present.forEach(({ name }) => {
+      if (!names.includes(name)) names.push(name);
+    }),
+  );
+  return {
+    meals: names.map((name, id) => ({ id, name })),
+    days: days.map((day) => ({
+      menuDate: day.menuDate,
+      holiday: day.holidayFg === 'Y',
+      source: day,
+      corners: (day.menuDetailsList ?? []).map((detail) => ({
+        mealId: names.indexOf(detail.mealName ?? ''),
+        cornerName: detail.menuDetailsName ?? '',
+        mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
+        lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
+        detail,
+      })),
+    })),
+  };
+};
+
+/** 서버 모양으로. 식사 차례대로 메인 → 사이드, 식사 번호는 그날 있는 식사 차례 */
+export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
+  const used = meals.filter(({ id }) => day.corners.some(({ mealId }) => mealId === id));
+  return {
+    ...day.source,
+    holidayFg: day.holiday ? 'Y' : 'N',
+    menuDetailsList: used.flatMap((meal, i) =>
+      cornerOrder(day.corners, meal.id).map(({ corner }) => {
+        const base =
+          corner.detail ?? blankCorner(meal.name, i + 1, '', corner.mainMealYn === 'Y', 0);
+        return {
+          ...base,
+          mealName: meal.name,
+          mealOrder: i + 1,
+          menuDetailsName: corner.cornerName,
+          mainMealYn: corner.mainMealYn,
+          subBridgeList: corner.lines.map((menuItemName, k) => ({
+            ...(base.subBridgeList[k] ?? blankRow(k)),
+            menuItemName,
+          })),
+        };
+      }),
+    ),
+  };
 };
