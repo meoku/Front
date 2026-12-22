@@ -84,18 +84,11 @@ const MenuInput = ({
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   const [sticker, setSticker] = useState<{ day: string; index: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  // 알림은 한 번에 하나. 나중 것이 앞의 것을 바꾼다.
-  // reload: 다른 사람이 먼저 고쳤을 때의 알림. 도구 줄 아래에 뜨고 저절로 사라지지 않는다
-  const [toast, setToast] = useState<{
-    id: number;
-    text: string;
-    go?: () => void;
-    reload?: boolean;
-  } | null>(null);
-  const setConflict = (text: string | null) =>
-    text
-      ? setToast({ id: Date.now(), text, reload: true })
-      : setToast((prev) => (prev?.reload ? null : prev));
+  // 화면의 알림은 늘 하나다. 잠깐 뜨는 알림(toast)이 있으면 그것을, 없으면 충돌 알림(conflict)을 보인다
+  const [toast, setToast] = useState<{ id: number; text: string; go?: () => void } | null>(null);
+  // 다른 사람이 먼저 고쳤을 때의 알림. [새로 불러오기]를 누를 때까지 남는다 (audit 74)
+  const [conflict, setConflict] = useState<string | null>(null);
+  const notice = toast ?? (conflict ? { id: 0, text: conflict, reload: true } : null);
   const resetMode = useRef<ResetMode>('all');
   const [resetTick, setResetTick] = useState(0);
 
@@ -782,27 +775,27 @@ const MenuInput = ({
           ]}
         />
       )}
-      {toast && (
+      {notice && (
         <Toast
-          key={toast.id}
-          persist={toast.reload}
+          key={notice.id}
+          persist={'reload' in notice}
           onClose={() => setToast(null)}
           // 도구 줄을 가리지 않게 그 아래에 뜬다
           css={css`
             top: 152px;
           `}
         >
-          {toast.text}
-          {toast.reload && (
+          {notice.text}
+          {'reload' in notice && (
             <button type="button" onClick={() => setConfirmReload(true)}>
               새로 불러오기
             </button>
           )}
-          {toast.go && (
+          {'go' in notice && notice.go && (
             <button
               type="button"
               onClick={() => {
-                toast.go?.();
+                notice.go?.();
                 setToast(null);
               }}
             >
