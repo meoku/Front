@@ -53,15 +53,19 @@ const Toast = ({ children, onClose, className }: ToastProps) => {
         white-space: nowrap;
         a,
         button {
-          padding: 0;
-          border: 0;
+          display: inline-flex;
+          align-items: center;
+          box-sizing: border-box;
+          height: 32px;
+          padding: 0 10px;
+          border: 1px solid var(--background_color_02);
+          border-radius: 8px;
           background: none;
           font-family: inherit;
-          font-size: var(--font_size_14);
+          font-size: 13px;
           font-weight: var(--font_weight_bold);
           color: var(--background_color_02);
-          text-decoration: underline;
-          text-underline-offset: 3px;
+          text-decoration: none;
           cursor: pointer;
         }
       `}

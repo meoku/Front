@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { searchRestaurants } from '../../api/publicApi';
-import { findNameMatch } from '../../utils/restaurantName';
+import { findNameMatch, isBlankName } from '../../utils/restaurantName';
 
 const hintCss = css`
   padding: 6px 4px 0;
@@ -56,7 +56,7 @@ const RestaurantSearch = ({ currentCode, autoFocus, onPick }: RestaurantSearchPr
 
   // 글자를 칠 때마다 묻지 않고 잠깐 멈췄을 때 찾는다
   useEffect(() => {
-    const timer = setTimeout(() => setKeyword(text.trim()), 250);
+    const timer = setTimeout(() => setKeyword(isBlankName(text) ? '' : text.trim()), 250);
     return () => clearTimeout(timer);
   }, [text]);
 

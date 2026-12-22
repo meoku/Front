@@ -5,7 +5,7 @@ import { TextB20 } from '../../components/common/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { loginCheckApi } from '../../api/userApi';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import icClose from '/icClose.svg';
 import Modal from '../../components/modal/Modal';
@@ -142,6 +142,8 @@ const LoginPage = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
+  const sending = useRef(false);
   const { mutate: loginMutate, isPending } = useMutation({
     // 오프라인이면 기다리지 않고 바로 알린다
     networkMode: 'always',
@@ -163,11 +165,12 @@ const LoginPage = () => {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isPending) return;
+    if (sending.current) return;
     if (!id.trim()) return setNotice({ state: 'err', text: '아이디를 적어 주세요.' });
     if (!password) return setNotice({ state: 'err', text: '비밀번호를 적어 주세요.' });
     setNotice(null);
-    loginMutate();
+    sending.current = true;
+    loginMutate(undefined, { onSettled: () => (sending.current = false) });
   };
 
   return (

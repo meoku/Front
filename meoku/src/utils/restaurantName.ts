@@ -16,5 +16,8 @@ export const findNameMatch = (name: string, keyword: string): [number, number] |
   return term === '' || at < 0 ? null : [kept[at], kept[at + term.length - 1] + 1];
 };
 
+/** 띄어쓰기와 괄호뿐이면 검색하지 않는다 (BR-RESTAURANT-0006) */
+export const isBlankName = (keyword: string) => normalize(keyword) === '';
+
 export const matchesName = (name: string, keyword: string) =>
   normalize(name).includes(normalize(keyword));
