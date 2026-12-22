@@ -114,6 +114,14 @@ const TemplateSelect = ({ options, value, onChange, locked = false }: TemplateSe
           color: ${locked ? 'var(--color_04)' : 'var(--color_06)'};
           text-align: left;
           cursor: ${locked ? 'not-allowed' : 'pointer'};
+          /* 키보드 초점만 바깥 2px 간격 선으로: 열림(#333 테두리)과 구별 */
+          &:focus {
+            outline: none;
+          }
+          &:focus-visible {
+            outline: 2px solid var(--color_06);
+            outline-offset: 2px;
+          }
         `}
       >
         <span
