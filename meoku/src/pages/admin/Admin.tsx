@@ -16,6 +16,7 @@ import AdminButton from '../../components/admin/AdminButton';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
+import Coach, { useCoach } from '../../components/admin/Coach';
 import { ConfirmBubble } from '../../components/admin/CornerControls';
 import DayCard, { dayCardIconButtonCss } from '../../components/admin/DayCard';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
@@ -56,7 +57,6 @@ interface MenuInputProps {
   templates: RestaurantTemplate[];
   showPhotoUpload: boolean;
   onUnsavedChange: (unsaved: boolean) => void;
-  onGuide: () => void;
 }
 
 // 다른 주·다른 템플릿으로 갈 때는 화면을 통째로 다시 깔고, 하루를 지웠을 때는 그날만 다시 깐다
@@ -67,8 +67,8 @@ const MenuInput = ({
   templates,
   showPhotoUpload,
   onUnsavedChange,
-  onGuide,
 }: MenuInputProps) => {
+  const coach = useCoach('menu-input');
   const [date, setDate] = useRecoilState(timeState);
   const [weekDate, setWeekDate] = useState(date);
   const [pendingDate, setPendingDate] = useState<Date | null>(null);
@@ -447,7 +447,7 @@ const MenuInput = ({
           <AdminButton
             type="button"
             small
-            onClick={onGuide}
+            onClick={coach.start}
             css={css`
               margin-left: auto;
             `}
@@ -742,6 +742,30 @@ const MenuInput = ({
           </div>
         </div>
       )}
+      {coach.open && week.days.length > 0 && (
+        <Coach
+          onClose={coach.finish}
+          steps={[
+            {
+              target: () => document.querySelector('[data-coach="input-day"] section'),
+              place: 'right',
+              title: '템플릿대로 빈칸이 만들어졌어요',
+              body: <p>메뉴만 적고 [등록하기]를 눌러요. 안 적은 날은 등록되지 않아요.</p>,
+            },
+            {
+              target: () => document.querySelector('[data-coach="input-day"] [data-meal]'),
+              place: 'right',
+              title: '이번 주만 다르면 카드에서 바로 고쳐요',
+              body: (
+                <p>
+                  코너, 메뉴 줄, 식사를 템플릿 화면과 똑같이 고칠 수 있어요. 여기서 고친 틀은 이번
+                  주에만 쓰이고 템플릿은 그대로예요.
+                </p>
+              ),
+            },
+          ]}
+        />
+      )}
       {conflict && (
         <Toast
           persist
@@ -971,10 +995,9 @@ const TemplateFirst = ({ search }: { search: string }) => {
 
 interface MenuInputAreaProps {
   onUnsavedChange: (unsaved: boolean) => void;
-  onGuide: () => void;
 }
 
-const MenuInputArea = ({ onUnsavedChange, onGuide }: MenuInputAreaProps) => {
+const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
   const { me, ownId, restaurantId, search } = useAdminRestaurant();
   const { data, error, refetch } = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
@@ -996,7 +1019,6 @@ const MenuInputArea = ({ onUnsavedChange, onGuide }: MenuInputAreaProps) => {
         templates={data}
         showPhotoUpload={Boolean(me && isAdmin(me))}
         onUnsavedChange={onUnsavedChange}
-        onGuide={onGuide}
       />
     );
   }
@@ -1014,8 +1036,6 @@ const MenuInputArea = ({ onUnsavedChange, onGuide }: MenuInputAreaProps) => {
 const Admin = () => {
   const [unsaved, setUnsaved] = useState(false);
   const blocker = useLeaveGuard(unsaved);
-  // shortcut: 안내(F0020)를 붙이기 전까지 [안내 다시 보기]는 상태만 바꾼다
-  const [, setGuide] = useState(false);
 
   return (
     <div
@@ -1024,7 +1044,7 @@ const Admin = () => {
       `}
     >
       <AdminHeader unsaved={unsaved} />
-      <MenuInputArea onUnsavedChange={setUnsaved} onGuide={() => setGuide(true)} />
+      <MenuInputArea onUnsavedChange={setUnsaved} />
       {blocker.state === 'blocked' && (
         <AdminDialog
           title="저장하지 않은 내용이 있어요"

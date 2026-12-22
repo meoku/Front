@@ -30,6 +30,7 @@ import {
 } from '../../utils/template';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
+import Coach, { CoachStep, useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
 import TemplateTabs from './TemplateTabs';
@@ -38,8 +39,6 @@ import { ERROR } from './adminStyles';
 
 interface TemplateEditorProps {
   restaurantId: number;
-  /** [안내 다시 보기] */
-  onGuide: () => void;
   /** 1개 이상 */
   initialTemplates: RestaurantTemplate[];
   onUnsavedChange: (unsaved: boolean) => void;
@@ -57,7 +56,6 @@ const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
 const TemplateEditor = ({
   restaurantId,
-  onGuide,
   initialTemplates,
   onUnsavedChange,
 }: TemplateEditorProps) => {
@@ -245,6 +243,133 @@ const TemplateEditor = ({
 
   const changeMeals = (next: TemplateDraft['meals']) => changeDraft({ meals: next, days });
 
+  // 처음 안내 7단계. 이름과 줄 수는 화면의 첫 요일에서 읽는다 (design-spec.md 5절)
+  const coach = useCoach('template');
+  const first = days[0];
+  const firstDay = dayName(first.dayOfWeek);
+  const firstMeals = meals.filter(({ id }) => first.corners.some(({ mealId }) => mealId === id));
+  const firstMeal = firstMeals[0]?.name.trim() || '점심';
+  const otherMeal = firstMeals[1]?.name.trim() || '저녁';
+  const firstCorner = first.corners.find(({ mealId }) => mealId === firstMeals[0]?.id);
+  const cornerName = firstCorner?.cornerName.trim() || '코너';
+  const lineCount = firstCorner?.lines.length ?? 0;
+  const nextName = nextDay ? dayName(nextDay) : '';
+  const dayEl = () => document.querySelector('[data-coach="first-day"] section');
+  const coachSteps: CoachStep[] = [
+    {
+      target: () => document.querySelector('[data-coach="tabs"]'),
+      place: 'below',
+      title: '기본 템플릿은 매주 쓰는 식단표 틀이에요',
+      body: (
+        <>
+          <p>
+            메뉴 등록에서 새로운 주를 열면 <b>이 틀 모양대로 빈칸</b>이 만들어져요. 지금은 예시가
+            들어 있으니 우리 식당에 맞게 고쳐 주세요.
+          </p>
+          <p>
+            방학처럼 틀이 다른 주가 있으면 [+ 새 템플릿]으로 하나 더 만들어 그 주에만 골라 써요.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: dayEl,
+      place: 'right',
+      title: '세로 한 줄이 하루예요. 그 안에 식사가 있어요',
+      body: (
+        <>
+          <p>
+            이 줄은 <b>{firstDay}</b>이에요. 위에서부터{' '}
+            <b>{firstMeals.map(({ name }) => name.trim()).join(', ')}</b> 순서로 들어 있어요.
+          </p>
+          <p>
+            식사 이름은 띠의 이름을 눌러 고치고, 띠 왼쪽 손잡이를 끌어 순서를 바꿔요. 카드 맨 아래
+            [+ 식사 추가]로 늘려요.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: () => document.querySelector('[data-coach="first-day"] [data-meal]'),
+      place: 'right',
+      title: '식사 안에는 코너가 있어요',
+      body: (
+        <>
+          <p>
+            코너는 음식을 나눠 주는 <b>배식대 한 곳</b>이에요. 이름을 눌러 바꾸고, <b>메인</b>
+            (식단표 위쪽에 크게)인지 <b>사이드</b>(아래쪽에 작게)인지 골라요.
+          </p>
+          <p>휴지통으로 지우고, [+ {firstMeal}에 코너 추가]로 늘려요.</p>
+        </>
+      ),
+    },
+    {
+      target: () =>
+        document
+          .querySelector('[data-coach="first-day"] [data-meal] input[aria-label="코너 이름"]')
+          ?.closest('[data-meal] > div:not(:first-child)'),
+      place: 'right',
+      title: '빈 줄의 수가 메뉴 개수예요',
+      body: (
+        <>
+          <p>
+            여기에는 <b>메뉴 이름을 적지 않아요.</b> 줄을 {lineCount}개 두면 메뉴 등록 화면에{' '}
+            {cornerName} 빈칸이 {lineCount}개 나와요.
+          </p>
+          <p>줄 오른쪽 ×로 빼고, 아래 [+ 메뉴 줄 추가]로 늘려요.</p>
+        </>
+      ),
+    },
+    {
+      target: () => document.querySelector('[data-coach="add-day"]'),
+      // 요일 7개가 다 있으면 요일 추가 칸이 없으므로 마지막 요일 카드를 가리킨다
+      fallback: () => [...document.querySelectorAll('[data-template-day] section')].pop(),
+      place: 'right',
+      title: `${firstDay}을 다 만들었으면 옆으로 복사해요`,
+      body: (
+        <p>
+          [요일 추가]를 누르면{' '}
+          <b>
+            {dayName(lastDay.dayOfWeek)}과 똑같은 {nextName || '요일'}
+          </b>
+          이 생겨요.
+          {days.length === 1 && first.dayOfWeek === 1 && ' 금요일까지 네 번 누르면 한 주가 끝나요.'}
+        </p>
+      ),
+    },
+    {
+      target: () =>
+        [...document.querySelectorAll('[data-coach="first-day"] [data-meal]')][1]
+          ?.firstElementChild ??
+        document.querySelector('[data-coach="first-day"] [data-meal]')?.firstElementChild,
+      place: 'right',
+      title: '복사한 뒤에는 요일마다 따로 고칠 수 있어요',
+      body: (
+        <>
+          <p>
+            예를 들어 <b>금요일만 {otherMeal}이 없으면</b> 금요일 줄에서 {otherMeal} 띠의 [빼기]를
+            눌러요. 다른 요일은 그대로예요.
+          </p>
+          <p>코너와 메뉴 줄 수도 요일마다 다르게 둘 수 있어요.</p>
+        </>
+      ),
+    },
+    {
+      target: () => document.querySelector('[data-coach="save"]'),
+      place: 'below-end',
+      title: '다 됐으면 [템플릿 저장]을 눌러요',
+      body: (
+        <>
+          <p>
+            <b>저장해야 메뉴 등록을 할 수 있어요.</b> 저장 전에는 버튼 옆에 &quot;저장
+            전&quot;이라고 보여요.
+          </p>
+          <p>저장한 뒤에도 언제든 다시 고칠 수 있어요. 이미 등록한 식단은 바뀌지 않아요.</p>
+        </>
+      ),
+    },
+  ];
+
   return (
     <div
       css={css`
@@ -271,7 +396,7 @@ const TemplateEditor = ({
         >
           템플릿
         </h1>
-        <AdminButton type="button" small onClick={onGuide}>
+        <AdminButton type="button" small onClick={coach.start}>
           안내 다시 보기
         </AdminButton>
         <span
@@ -565,6 +690,7 @@ const TemplateEditor = ({
           )}
         </div>
       </fieldset>
+      {coach.open && <Coach steps={coachSteps} onClose={coach.finish} />}
       {toast && (
         <Toast key={toast.id} onClose={() => setToast(null)}>
           {toast.text}
