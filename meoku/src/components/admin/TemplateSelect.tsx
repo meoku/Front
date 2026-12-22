@@ -12,8 +12,12 @@ interface TemplateSelectProps {
   options: Option[];
   value: number;
   onChange?: (id: number) => void;
-  /** 등록한 날이 있는 주: 같은 크기로 잠그고 열지 않는다 */
+  /** 같은 크기로 잠그고 열지 않는다 */
   locked?: boolean;
+  /** 잠긴 까닭: 마우스를 올리면 보인다 */
+  lockReason?: string;
+  /** 흐린 도구 줄 안에서는 -1로 초점을 막는다 */
+  tabIndex?: number;
 }
 
 const ellipsisCss = css`
@@ -22,7 +26,14 @@ const ellipsisCss = css`
   white-space: nowrap;
 `;
 
-const TemplateSelect = ({ options, value, onChange, locked = false }: TemplateSelectProps) => {
+const TemplateSelect = ({
+  options,
+  value,
+  onChange,
+  locked = false,
+  lockReason,
+  tabIndex,
+}: TemplateSelectProps) => {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -95,7 +106,8 @@ const TemplateSelect = ({ options, value, onChange, locked = false }: TemplateSe
         aria-controls={listId}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-disabled={locked || undefined}
-        title={locked ? '등록한 날이 있는 주는 템플릿을 바꿀 수 없어요.' : undefined}
+        title={locked ? lockReason : undefined}
+        tabIndex={tabIndex}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         css={css`

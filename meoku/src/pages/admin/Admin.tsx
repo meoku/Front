@@ -361,7 +361,12 @@ const MenuInput = ({
       {(isLoading || saved.isFetching) && <Loading />}
       <InputToolbar
         week={getWeekOfMonth(weekDate)}
-        range={weekRange(current.map(({ menuDate }) => menuDate))}
+        range={weekRange(
+          // 옮겨 갈 주를 불러오는 동안 화면은 옛 주라, 새 주의 날(등록한 날·운영 요일)로 쓴다
+          current.some(({ menuDate }) => dates.includes(menuDate))
+            ? current.map(({ menuDate }) => menuDate)
+            : buildWeek(weekDate, saved.data ?? [], template).map(({ menuDate }) => menuDate),
+        )}
         onPrev={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
         onNext={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
         onThisWeek={() => setDate(new Date())}
@@ -375,6 +380,7 @@ const MenuInput = ({
           // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)
           <TemplateSelect
             locked={registered}
+            lockReason="등록한 날이 있는 주는 템플릿을 바꿀 수 없어요."
             options={templates}
             value={template.templateId}
             onChange={(id) => {
@@ -793,7 +799,12 @@ const TemplateFirst = ({ search }: { search: string }) => {
         range=""
         canRegister={false}
         template={
-          <TemplateSelect locked options={[{ templateId: 0, templateName: '템플릿' }]} value={0} />
+          <TemplateSelect
+            locked
+            tabIndex={-1}
+            options={[{ templateId: 0, templateName: '템플릿' }]}
+            value={0}
+          />
         }
       />
       <div

@@ -73,7 +73,7 @@ const InputToolbar = ({
       {/* 주 글자: 104×40 고정, 누르면 이번 주로 (audit 83) */}
       <button
         type="button"
-        aria-label={`${week} ${range}, 이번 주로`}
+        aria-label={`${week}${range ? ` ${range}` : ''}, 이번 주로`}
         tabIndex={locked ? -1 : undefined}
         onClick={onThisWeek}
         css={css`
