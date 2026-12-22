@@ -7,14 +7,15 @@ import { PublicRestaurant } from './api/publicApi';
 
 interface AppProps {
   restaurant: PublicRestaurant;
-  showRestaurantName: boolean;
+  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
+  canSwitch: boolean;
 }
 
-function App({ restaurant, showRestaurantName }: AppProps) {
+function App({ restaurant, canSwitch }: AppProps) {
   return (
     <div>
       <BrowserView>
-        <MainPage restaurant={restaurant} showRestaurantName={showRestaurantName} />
+        <MainPage restaurant={restaurant} canSwitch={canSwitch} />
       </BrowserView>
       <MobileView>
         <div
@@ -23,7 +24,7 @@ function App({ restaurant, showRestaurantName }: AppProps) {
             overflow-x: clip;
           `}
         >
-          <MobileApp restaurant={restaurant} showRestaurantName={showRestaurantName} />
+          <MobileApp restaurant={restaurant} canSwitch={canSwitch} />
         </div>
       </MobileView>
     </div>

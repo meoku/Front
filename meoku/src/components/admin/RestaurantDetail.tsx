@@ -13,12 +13,13 @@ import {
 } from '../../api/adminApi';
 import { isManagerId, useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
+import { shortAddress, userAddress } from '../../utils/restaurantAddress';
 import ErrorNotice from '../common/ErrorNotice';
 import AdminButton, { AdminLinkButton } from './AdminButton';
 import AdminDialog from './AdminDialog';
 import AvailabilityField from './AvailabilityField';
 import { OneTimeSecret } from './TemporaryPassword';
-import { codeCss, detailCss, detailTitleCss, shortAddress, userAddress } from './adminStyles';
+import { codeCss, detailCss, detailTitleCss } from './adminStyles';
 
 const FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];

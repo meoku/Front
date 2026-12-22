@@ -8,8 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchMenuTags } from '../../api/menuApi';
 import { PublicRestaurant } from '../../api/publicApi';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
-import RestaurantNameButton from '../../components/restaurant/RestaurantNameButton';
-import { useNavigate } from 'react-router-dom';
+import RestaurantName from '../../components/restaurant/RestaurantName';
 import { tagData } from '../../type/type';
 import WeekMenu from '../../components/menu/WeekMenu';
 import { toMealSections } from '../../utils/menuSections';
@@ -19,12 +18,11 @@ import SectionLabel from '../../components/common/SectionLabel';
 
 interface MainPageProps {
   restaurant: PublicRestaurant;
-  /** 공개 식당이 여러 곳이면 식당 이름을 보여주고 누르면 검색으로 간다 */
-  showRestaurantName: boolean;
+  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
+  canSwitch: boolean;
 }
 
-const MainPage = ({ restaurant, showRestaurantName }: MainPageProps) => {
-  const navigate = useNavigate();
+const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
   const { boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
   // 날씨·배식 안내는 첫 식당만 [확정]
   const isFirst = restaurant.firstRestaurantYn === 'Y';
@@ -82,32 +80,34 @@ const MainPage = ({ restaurant, showRestaurantName }: MainPageProps) => {
             <Weather />
           </div>
         )}
-        <Day time={'점심'} showLabel={false} />
-        {isFirst && (
-          <div
-            css={css`
-              display: flex;
-              align-items: center;
-              position: absolute;
-              right: 10px;
-              /* 날씨(min-width: 428px)와 폭을 맞춰야 주차를 기준으로 좌우 안쪽 끝이
+        <div
+          css={css`
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+          `}
+        >
+          <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
+          <Day time={'점심'} showLabel={false} />
+        </div>
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            position: absolute;
+            right: 10px;
+            /* 날씨(min-width: 428px)와 폭을 맞춰야 주차를 기준으로 좌우 안쪽 끝이
                대칭이 된다. 배식순서 324px + 공유 104px = 428px 이라 지금은 빈틈
                없이 맞고, min-width 는 둘 중 하나가 좁아질 때를 위한 하한이다. */
-              min-width: 428px;
-              justify-content: space-between;
-            `}
-          >
-            <LunchTime />
-            <LunchBtn />
-          </div>
-        )}
+            min-width: ${isFirst ? 428 : 0}px;
+            justify-content: space-between;
+          `}
+        >
+          {isFirst && <LunchTime />}
+          <LunchBtn addressCode={restaurant.addressCode} />
+        </div>
       </div>
-      {showRestaurantName && (
-        <RestaurantNameButton
-          name={restaurant.restaurantName}
-          onClick={() => navigate('/restaurants')}
-        />
-      )}
       {isError ? (
         <>
           <SectionLabel>{meals[0]}</SectionLabel>

@@ -2,36 +2,22 @@ import styled from '@emotion/styled';
 import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
 import { useRef, useState } from 'react';
 import { css } from '@emotion/react';
-import { Link, useNavigate } from 'react-router-dom';
-import icHamburger from '/icHamburger.svg';
-import icNav from '../../assets/icNav.svg';
 import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
-import { TextB20, TextR16 } from '../common/Text';
+import { TextB20 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
 import MobileModal from './MobileModal';
 import MobileTimeBanner from './MobileTimeBanner';
+import MobileTopBar from './MobileTopBar';
 import { useQuery } from '@tanstack/react-query';
 import { PublicRestaurant } from '../../api/publicApi';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
-import RestaurantNameButton from '../restaurant/RestaurantNameButton';
+import RestaurantName from '../restaurant/RestaurantName';
 import MobileMealMenu from './MobileMealMenu';
 import { fetchWeatherData } from '../../api/weatherApi';
 import { getWeatherImg } from '../../utils/weatherUtils';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
-
-const MobileMain = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100vw;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-  background-color: var(--background_color_02);
-  height: 44px;
-  position: relative;
-  z-index: 50;
-`;
 
 const PageContainer = styled.div`
   height: 100vh;
@@ -117,32 +103,6 @@ const MobileDayBtnSelectedToday = styled.div`
   margin: 6px 6px;
   box-shadow: var(--shadow_button_mobile);
 `;
-const NavigationMenu = styled.div<NavigationMenuProps>`
-  position: absolute;
-  top: 44px;
-  left: 0;
-  width: 100%;
-  background-color: var(--background_color_02);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  transition: max-height 0.3s ease-in-out;
-  overflow: hidden;
-  max-height: ${({ isOpen }) => (isOpen ? '500px' : '0')};
-  z-index: 2;
-  padding: 10px 0 10px 0;
-`;
-const MenuItem = styled.div`
-  padding: 10px 0 10px 42px;
-  /* border-bottom: 1px solid #f0f0f0; */
-
-  a {
-    text-decoration: none;
-    color: #000;
-    font-size: var(--font_size_18);
-  }
-`;
-interface NavigationMenuProps {
-  isOpen: boolean;
-}
 const SliderContainer = styled.div`
   position: relative;
   height: 100%;
@@ -156,19 +116,17 @@ const SliderContent = styled.div`
 
 interface MobileAppProps {
   restaurant: PublicRestaurant;
-  /** 공개 식당이 여러 곳이면 식당 이름을 보여주고 누르면 검색으로 간다 */
-  showRestaurantName: boolean;
+  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
+  canSwitch: boolean;
 }
 
-const MobileApp = ({ restaurant, showRestaurantName }: MobileAppProps) => {
-  const navigate = useNavigate();
+const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
   // 날씨·배식 안내는 첫 식당만 [확정]
   const isFirst = restaurant.firstRestaurantYn === 'Y';
   // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
   const [selectedIso, setSelectedIso] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isHamOpen, setIsHamOpen] = useState(false);
   const sliderRef = useRef<Slider | null>(null);
 
   const today = formatDate(new Date());
@@ -200,9 +158,6 @@ const MobileApp = ({ restaurant, showRestaurantName }: MobileAppProps) => {
   const closeModal = () => {
     setIsModalOpen(false);
   };
-  const toggleHamburger = () => {
-    setIsHamOpen(!isHamOpen);
-  };
   const settings = {
     dots: true,
     infinite: true,
@@ -216,78 +171,10 @@ const MobileApp = ({ restaurant, showRestaurantName }: MobileAppProps) => {
   };
   return (
     <PageContainer>
-      <MobileMain>
-        <Link to="/">
-          <img
-            css={css`
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              width: 148px;
-              height: 32px;
-              white-space: nowrap;
-              position: relative;
-              left: 10px;
-            `}
-            src={icNav}
-            alt="image"
-          />
-        </Link>
-        <img
-          css={css`
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            white-space: nowrap;
-            position: relative;
-            right: 10px;
-          `}
-          onClick={() => {
-            toggleHamburger();
-          }}
-          src={icHamburger}
-          alt="image"
-        />
-      </MobileMain>
-      {isHamOpen && (
-        <>
-          <div
-            css={css`
-              position: fixed;
-              top: 0;
-              left: 0;
-              width: 100%;
-              height: 100%;
-              background-color: rgba(0, 0, 0, 0.6);
-              z-index: 1;
-            `}
-            onClick={toggleHamburger}
-          />
-          <NavigationMenu isOpen={isHamOpen}>
-            <MenuItem>
-              <TextR16>구내식당표</TextR16>
-              {/* <Link to="/menu1">구내식당표</Link> */}
-            </MenuItem>
-            <MenuItem>
-              <TextR16>맛집리스트</TextR16>
-              {/* <Link to="/menu2">맛집리스트</Link> */}
-            </MenuItem>
-            <MenuItem>
-              <TextR16>AI 추천</TextR16>
-              {/* <Link to="/menu3">AI 추천</Link> */}
-            </MenuItem>
-          </NavigationMenu>
-        </>
-      )}
+      <MobileTopBar />
       <ContentWrapper>
-        {showRestaurantName && (
-          <RestaurantNameButton
-            name={restaurant.restaurantName}
-            onClick={() => navigate('/restaurants')}
-          />
-        )}
         <MobileHeader>
-          {isFirst ? (
+          {isFirst && (
             <MobileWeather>
               <img
                 src={`${
@@ -341,54 +228,60 @@ const MobileApp = ({ restaurant, showRestaurantName }: MobileAppProps) => {
                 </h1>
               </div>
             </MobileWeather>
-          ) : (
-            <div
-              css={css`
-                width: 90px;
-              `}
-            />
           )}
-          <MobileDay>
-            <img
-              src={leftarrow}
-              alt="arrowImg"
-              onClick={() => {
-                // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
-                setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
-                setSelectedIso(null);
-              }}
-            />
-            <div
-              onClick={() => {
-                setDate(new Date());
-                setSelectedIso(null);
-              }}
-            >
-              <TextB20
-                css={css`
-                  color: var(--color_01);
-                  cursor: pointer;
-                `}
+          <div
+            css={css`
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 2px;
+            `}
+          >
+            <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
+            <MobileDay>
+              <img
+                src={leftarrow}
+                alt="arrowImg"
+                onClick={() => {
+                  // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
+                  setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
+                  setSelectedIso(null);
+                }}
+              />
+              <div
+                onClick={() => {
+                  setDate(new Date());
+                  setSelectedIso(null);
+                }}
               >
-                {getWeekOfMonth(date)}
-              </TextB20>
-            </div>
-            <img
-              src={rightarrow}
-              alt="arrowImg"
-              onClick={() => {
-                // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
-                setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
-                setSelectedIso(null);
-              }}
-            />
-          </MobileDay>
-          <MobileSideBtn>
-            {/* <img src={icMonth} alt="arrowImg" /> */}
-            {/* <img src={icShare} alt="arrowImg" /> */}
-            {isFirst && isModalOpen && <MobileModal closeModal={closeModal} />}
-            {isFirst && <MobileTimeBanner onClick={openModal} />}
-          </MobileSideBtn>
+                <TextB20
+                  css={css`
+                    color: var(--color_01);
+                    cursor: pointer;
+                  `}
+                >
+                  {getWeekOfMonth(date)}
+                </TextB20>
+              </div>
+              <img
+                src={rightarrow}
+                alt="arrowImg"
+                onClick={() => {
+                  // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
+                  setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
+                  setSelectedIso(null);
+                }}
+              />
+            </MobileDay>
+          </div>
+          {isFirst && (
+            <MobileSideBtn>
+              {/* <img src={icMonth} alt="arrowImg" /> */}
+              {/* <img src={icShare} alt="arrowImg" /> */}
+              {isModalOpen && <MobileModal closeModal={closeModal} />}
+              <MobileTimeBanner onClick={openModal} />
+            </MobileSideBtn>
+          )}
         </MobileHeader>
         <div>
           <MobileDays>

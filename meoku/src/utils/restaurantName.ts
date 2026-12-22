@@ -3,5 +3,18 @@ const IGNORED = /[\s()（）]/g;
 
 const normalize = (text: string) => text.replace(IGNORED, '').toLowerCase();
 
+/** 이름에서 검색어와 맞는 부분의 [시작, 끝). 무시한 글자가 사이에 있으면 함께 들어간다 */
+export const findNameMatch = (name: string, keyword: string): [number, number] | null => {
+  const term = normalize(keyword);
+  const kept = Array.from({ length: name.length }, (_, i) => i).filter(
+    (i) => normalize(name[i]) !== '',
+  );
+  const at = kept
+    .map((i) => normalize(name[i]))
+    .join('')
+    .indexOf(term);
+  return term === '' || at < 0 ? null : [kept[at], kept[at + term.length - 1] + 1];
+};
+
 export const matchesName = (name: string, keyword: string) =>
   normalize(name).includes(normalize(keyword));

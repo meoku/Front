@@ -7,8 +7,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import App from '../../App';
 import { fetchOnlyRestaurant, fetchPublicRestaurant } from '../../api/publicApi';
 import ErrorNotice from '../../components/common/ErrorNotice';
-import { TextB20, TextR16 } from '../../components/common/Text';
 import { getErrorStatus } from '../../utils/apiError';
+import RestaurantSearchPage from './RestaurantSearchPage';
 
 /** 마지막으로 본 식당의 주소 코드만 기억한다 */
 const LAST_RESTAURANT_KEY = 'lastRestaurant';
@@ -48,40 +48,6 @@ const centered = css`
   text-align: center;
 `;
 
-const NotVisible = () => {
-  const navigate = useNavigate();
-  return (
-    <div role="alert" css={centered}>
-      <TextB20>지금은 볼 수 없는 식당이에요</TextB20>
-      <TextR16
-        css={css`
-          color: var(--color_05);
-        `}
-      >
-        식당 이름으로 검색해 주세요.
-      </TextR16>
-      <button
-        type="button"
-        onClick={() => navigate('/restaurants')}
-        css={css`
-          margin-top: var(--space_4);
-          padding: var(--space_2) var(--space_6);
-          border: none;
-          border-radius: var(--radius_widget);
-          background-color: var(--color_01);
-          color: var(--background_color_02);
-          font-family: inherit;
-          font-size: var(--font_size_16);
-          font-weight: var(--font_weight_bold);
-          cursor: pointer;
-        `}
-      >
-        식당 검색
-      </button>
-    </div>
-  );
-};
-
 const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
   <div css={centered}>
     <ErrorNotice onRetry={onRetry} />
@@ -118,7 +84,7 @@ export const HomeRedirect = () => {
 const RestaurantGate = () => {
   const addressCode = useParams().addressCode as string;
   const { data, error, refetch } = useQuery(restaurantQuery(addressCode));
-  // 공개 식당이 1곳이면 식당 이름을 숨긴다
+  // 공개 식당이 1곳이면 다른 식당을 찾을 일이 없다
   const only = useQuery(onlyRestaurantQuery);
   const notFound = isNotFound(error);
 
@@ -127,10 +93,10 @@ const RestaurantGate = () => {
     else if (data) localStorage.setItem(LAST_RESTAURANT_KEY, data.addressCode);
   }, [addressCode, data, notFound]);
 
-  if (notFound) return <NotVisible />;
+  if (notFound) return <RestaurantSearchPage notVisible />;
   if (data) {
     const isOnly = only.data?.addressCode === data.addressCode;
-    return <App restaurant={data} showRestaurantName={!isOnly && !only.isPending} />;
+    return <App restaurant={data} canSwitch={!isOnly && !only.isPending} />;
   }
   // 조회 중: 잠깐이므로 빈 화면 (돌아가는 표시가 깜빡이지 않게)
   return error ? <LoadFailed onRetry={() => refetch()} /> : null;

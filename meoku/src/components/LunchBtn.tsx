@@ -4,8 +4,9 @@ import shareBtn from '../assets/shareBtn.svg';
 import icClose from '/icClose.svg';
 import Modal from './modal/Modal';
 import { TextB20, TextR14 } from './common/Text';
+import { shortAddress, userAddress } from '../utils/restaurantAddress';
 
-const LunchBtn = () => {
+const LunchBtn = ({ addressCode }: { addressCode: string }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPosition, setModalPosition] = useState({ top: 0, right: 0 });
   const shareBtnRef = useRef<HTMLImageElement>(null);
@@ -96,13 +97,16 @@ const LunchBtn = () => {
                   position: absolute;
                   top: 98px;
                   left: 50px;
-                  width: 180px;
+                  width: 234px;
                   height: 16px;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
                   flex-shrink: 0;
                   color: var(--color_05);
                 `}
               >
-                https://www.meoku.info/
+                {shortAddress(addressCode)}
               </TextR14>
               <button
                 css={css`
@@ -114,7 +118,7 @@ const LunchBtn = () => {
                   background: var(--color_02);
                 `}
                 onClick={() => {
-                  navigator.clipboard.writeText('https://www.meoku.info/');
+                  navigator.clipboard.writeText(userAddress(addressCode));
                 }}
               >
                 <TextR14

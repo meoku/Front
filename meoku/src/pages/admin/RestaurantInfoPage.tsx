@@ -22,13 +22,12 @@ import {
   fieldCss,
   msgCss,
   panelCss,
-  shortAddress,
-  userAddress,
 } from '../../components/admin/adminStyles';
 import Loading from '../../components/common/Loading';
 import { useAvailability } from '../../hooks/useAvailability';
 import { myAccountQuery, useAdminRestaurant } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
+import { shortAddress, userAddress } from '../../utils/restaurantAddress';
 
 interface InfoFormProps {
   restaurantId: number;
