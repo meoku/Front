@@ -1,9 +1,9 @@
 // 주간 식단 표 (PC). 메인 화면과 관리자 미리보기가 같이 쓴다.
-// 요일 = 열, 구역(메인/사이드) = 행. CSS grid subgrid 로 같은 구역 높이를 모든 요일이 공유한다.
-// 구역 안 메뉴가 1개면 구역 전체를 쓰고(특식), 여러 개면 나눠 쓴다.
+// 요일 = 열, n번째 코너 = 행. CSS grid subgrid 로 같은 위치의 코너 높이를 모든 요일이 공유한다.
+// 코너는 관리자가 놓은 차례대로 그린다(audit 77). 메인은 크게, 사이드는 작게.
 import { css } from '@emotion/react';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
-import { BoardDetail, toMealSections } from '../../utils/menuSections';
+import { BoardDetail, isMainCorner, toMealSections } from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
 
 export interface BoardDay {
@@ -46,14 +46,6 @@ const LAYOUT = {
     side: { padding: '10px 0 10px', box: 'height: 60px;', firstItemGap: 8 },
     cardMarginBottom: 30,
   },
-};
-
-// 메인 구역 메뉴 칸 높이: 1개 = 구역 전체(병합), 2개 = 기존 한식/일품 높이, 3개 이상 = 균등 분할
-const mainHeights = (count: number, main: (typeof LAYOUT)['lunch']['main']) => {
-  if (count <= 1) return [main.total];
-  if (count === 2) return main.twoHeights;
-  const each = Math.floor((main.total - main.gap * (count - 1)) / count);
-  return Array(count).fill(each);
 };
 
 export const showName = (value?: string | null) => (value === 'N/A' ? '' : (value ?? ''));
@@ -284,6 +276,30 @@ const MainBlock = ({
   </div>
 );
 
+interface Placed {
+  detail: BoardDetail;
+  main: boolean;
+  /** 0부터. 같은 위치(n번째 코너)끼리 같은 줄 */
+  row: number;
+  span: number;
+  /** 특식: 메인 코너가 1개뿐인 날, 그 칸이 다른 날 메인 줄들을 합친 높이를 쓴다 */
+  merged: boolean;
+}
+
+// 하루의 이 식사 코너를 관리자가 놓은 차례대로 줄에 놓는다 (audit 77)
+const placeCorners = (list: BoardDetail[], maxMain: number, canMerge: boolean): Placed[] => {
+  const mains = list.filter(isMainCorner).length;
+  // 특식 병합: 메인이 1개뿐이고 맨 위에 있을 때만. 메인을 섞어 놓은 날은 병합하지 않는다
+  const mergeFirst = canMerge && mains === 1 && maxMain > 1 && isMainCorner(list[0]);
+  return list.map((detail, i) => ({
+    detail,
+    main: isMainCorner(detail),
+    row: mergeFirst && i > 0 ? i + maxMain - 1 : i,
+    span: mergeFirst && i === 0 ? maxMain : 1,
+    merged: mergeFirst && i === 0,
+  }));
+};
+
 const WeekMenuBoard = ({
   days,
   meal,
@@ -292,34 +308,53 @@ const WeekMenuBoard = ({
   newTagIds = [],
 }: WeekMenuBoardProps) => {
   const layout = LAYOUT[layoutName];
-  // 하루의 이 식사 [메인, 사이드]. 준비 안 된 날은 null
-  const sectionsByDay = days.map((day) => {
+  // 하루의 이 식사 코너(차례 그대로). 준비 안 된 날은 null
+  const listByDay = days.map((day) => {
     if (!isReady(day)) return null;
-    const section = toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal);
-    return section ? [section.main, section.side] : [[], []];
+    return toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)?.all ?? [];
   });
-  // 그 주에 메뉴가 가장 많은 날보다 적은 날의 메인 구역 = 병합 표시
-  const maxMainCount = Math.max(0, ...sectionsByDay.map((s) => s?.[0].length ?? 0));
+  const maxMain = Math.max(0, ...listByDay.map((list) => list?.filter(isMainCorner).length ?? 0));
+  // 특식 병합은 모든 날이 메인을 위에 모아 둔 주에서만 한다(지금 화면과 같은 경우).
+  // 메인·사이드를 섞어 놓은 주는 합칠 줄이 메인 줄이 아니므로 병합하지 않고 차례대로 그린다
+  const mainsFirst = listByDay.every(
+    (list) =>
+      !list || list.every((d, i) => isMainCorner(d) === i < list.filter(isMainCorner).length),
+  );
+  const placedByDay = listByDay.map((list) =>
+    list ? placeCorners(list, maxMain, mainsFirst) : null,
+  );
+  // 줄 수: 가장 긴 날 (같은 위치끼리 높이를 맞춘다)
+  const rowCount = Math.max(
+    1,
+    ...placedByDay.map((placed) => (placed ?? []).reduce((n, p) => Math.max(n, p.row + p.span), 0)),
+  );
+  // 메인 칸 높이: 지금 한식/일품 높이. 그 주 메인이 1개뿐이면 지금처럼 전체
+  const mainHeight = (row: number, merged: boolean) =>
+    merged || maxMain <= 1
+      ? layout.main.total
+      : row === 0
+        ? layout.main.twoHeights[0]
+        : layout.main.twoHeights[1];
 
   return (
     <div
       css={css`
         display: grid;
         grid-template-columns: repeat(${days.length}, ${width}px);
-        grid-template-rows: 44px ${layout.rows};
+        grid-template-rows: 44px repeat(${rowCount}, auto);
         column-gap: 20px;
         justify-content: center;
         margin-top: 10px;
       `}
     >
       {days.map((day, dayIndex) => {
-        const sections = sectionsByDay[dayIndex];
-        const mealDetails = sections ? sections.flat() : [];
+        const placed = placedByDay[dayIndex];
         // 그날 이 식사가 없음: 등록한 날에 이 식사 칸이 없거나, 등록 전인데 템플릿상 운영하지 않음
-        const closed = sections
-          ? mealDetails.length === 0
+        const closed = placed
+          ? placed.length === 0
           : day.holidayFg !== 'Y' && day.meals !== undefined && !day.meals.includes(meal);
-        const sticker = mealDetails
+        const sticker = (placed ?? [])
+          .map(({ detail }) => detail)
           .find((d) => d.dailyMenuCategory?.trim())
           ?.dailyMenuCategory?.trim();
         return (
@@ -328,7 +363,7 @@ const WeekMenuBoard = ({
             css={css`
               position: relative;
               display: grid;
-              grid-row: 1 / span 3;
+              grid-row: 1 / span ${rowCount + 1};
               grid-template-rows: subgrid;
               grid-template-columns: minmax(
                 0,
@@ -358,41 +393,40 @@ const WeekMenuBoard = ({
                 `}
               >{`${day.dayWeek}(${day.day})`}</TextB16>
             </div>
-            {sections && !closed ? (
-              sections.map((rowDetails, rowIndex) => (
+            {placed && !closed ? (
+              placed.map(({ detail, main, row, span, merged }, index) => (
                 <div
-                  key={rowIndex}
+                  key={index}
                   css={css`
+                    grid-row: ${row + 2} / span ${span};
                     display: flex;
                     flex-direction: column;
-                    gap: ${rowIndex === 0 ? layout.main.gap : 0}px;
-                    padding: ${rowIndex === 0 ? layout.main.padding : layout.side.padding};
+                    align-items: center;
+                    padding: ${row === 0
+                      ? main
+                        ? layout.main.padding
+                        : layout.side.padding
+                      : `${main ? layout.main.gap : 10}px 0 0`};
                   `}
                 >
-                  {rowIndex === 0 ? (
-                    rowDetails.map((detail, blockIndex, blocks) => {
-                      const merged = blocks.length === 1 && maxMainCount > 1;
-                      return (
-                        <MainBlock
-                          key={blockIndex}
-                          height={mainHeights(blocks.length, layout.main)[blockIndex]}
-                          merged={merged}
-                          hrGap={layout.main.hrGap}
-                        >
-                          <MenuItems
-                            detail={detail}
-                            merged={merged}
-                            side={false}
-                            isFirstBlock={blockIndex === 0}
-                            isLastBlock={blockIndex === blocks.length - 1}
-                            firstItemGap={12}
-                            isToday={day.isToday}
-                            newTagIds={newTagIds}
-                            width={width}
-                          />
-                        </MainBlock>
-                      );
-                    })
+                  {main ? (
+                    <MainBlock
+                      height={mainHeight(row, merged)}
+                      merged={merged}
+                      hrGap={layout.main.hrGap}
+                    >
+                      <MenuItems
+                        detail={detail}
+                        merged={merged}
+                        side={false}
+                        isFirstBlock={index === 0}
+                        isLastBlock={index === placed.length - 1}
+                        firstItemGap={12}
+                        isToday={day.isToday}
+                        newTagIds={newTagIds}
+                        width={width}
+                      />
+                    </MainBlock>
                   ) : (
                     <div
                       css={css`
@@ -400,23 +434,21 @@ const WeekMenuBoard = ({
                         flex-direction: column;
                         justify-content: center;
                         align-items: center;
-                        ${layout.side.box}
+                        width: 100%;
+                        ${layoutName === 'dinner' ? 'min-height: 60px;' : ''}
                       `}
                     >
-                      {rowDetails.map((detail, blockIndex, blocks) => (
-                        <MenuItems
-                          key={blockIndex}
-                          detail={detail}
-                          merged={false}
-                          side
-                          isFirstBlock={blockIndex === 0}
-                          isLastBlock={blockIndex === blocks.length - 1}
-                          firstItemGap={layout.side.firstItemGap}
-                          isToday={day.isToday}
-                          newTagIds={[]}
-                          width={width}
-                        />
-                      ))}
+                      <MenuItems
+                        detail={detail}
+                        merged={false}
+                        side
+                        isFirstBlock
+                        isLastBlock={index === placed.length - 1}
+                        firstItemGap={layout.side.firstItemGap}
+                        isToday={day.isToday}
+                        newTagIds={[]}
+                        width={width}
+                      />
                     </div>
                   )}
                 </div>
@@ -424,10 +456,11 @@ const WeekMenuBoard = ({
             ) : (
               <div
                 css={css`
-                  grid-row: 2 / span 2;
+                  grid-row: 2 / span ${rowCount};
                   display: flex;
                   justify-content: center;
                   align-items: center;
+                  min-height: ${layoutName === 'lunch' ? 576 : 280}px;
                 `}
               >
                 <TextB20

@@ -46,6 +46,7 @@ import {
   toInputWeek,
   toUploadPayload,
   weekDates,
+  weekMealNames,
 } from '../../utils/menuWeek';
 import { addMeal, removeMealEverywhere } from '../../utils/template';
 
@@ -104,8 +105,10 @@ const MenuInput = ({
     refetchOnWindowFocus: false,
   });
 
+  // 그 주의 식사 이름: 등록한 날이 있으면 등록된 이름 (audit 81)
+  const mealNames = weekMealNames(saved.data ?? [], template.content.meals);
   const base = saved.data ? buildWeek(weekDate, saved.data, template) : null;
-  const baseWeek = base ? toInputWeek(base, template.content.meals) : null;
+  const baseWeek = base ? toInputWeek(base, mealNames) : null;
   const baseKey = JSON.stringify(base);
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
 
@@ -139,7 +142,7 @@ const MenuInput = ({
           ? (base.find((d) => d.menuDate === day.menuDate) ?? fromInputDay(day, prev.meals))
           : fromInputDay(day, prev.meals),
       );
-      return toInputWeek(days, template.content.meals);
+      return toInputWeek(days, mealNames);
     });
   }, [baseKey, resetTick]);
 
@@ -246,7 +249,7 @@ const MenuInput = ({
       const blank = templateDay(menuDate, template) ?? current.find((d) => d.menuDate === menuDate);
       if (!blank) return;
       const days = current.map((day) => (day.menuDate === menuDate ? blank : day));
-      setWeek(toInputWeek(days, template.content.meals));
+      setWeek(toInputWeek(days, mealNames));
       return;
     }
     const version = saved.data?.find((d) => d.menuDate === menuDate)?.version;
@@ -288,7 +291,7 @@ const MenuInput = ({
           current.find((d) => d.menuDate === menuDate);
         return day ? [day] : [];
       });
-      setWeek(toInputWeek(days, template.content.meals));
+      setWeek(toInputWeek(days, mealNames));
     } catch {
       setToast({ id: Date.now(), text: '파일 업로드 실패' });
     } finally {

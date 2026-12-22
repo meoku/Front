@@ -105,19 +105,54 @@ export const normalizeDay = (day: adminMenu): adminMenu =>
  * 화면에 깔 한 주. 템플릿의 운영 요일 + 운영 요일이 아니어도 등록한 날(BR-MENU-0013).
  * 등록한 날은 저장된 내용 그대로, 나머지는 템플릿의 빈칸.
  */
+/**
+ * 그 주의 식사 이름 (audit 81). 등록한 날이 있으면 등록된 식사 이름을 쓰고, 템플릿 식사와는 차례로 짝짓는다
+ * (템플릿 첫째 ↔ 등록 첫째). 템플릿 식사가 더 많으면 남는 것은 템플릿 이름 그대로, 등록된 식사가 더 많으면 뒤에 붙는다.
+ * 등록한 날이 없으면 템플릿 이름 그대로
+ */
+export const weekMealNames = (saved: adminMenu[], templateMeals: string[]): string[] => {
+  const order = new Map<string, number>();
+  saved.forEach(({ menuDetailsList }) =>
+    fillMeals(menuDetailsList ?? []).forEach(({ mealName, mealOrder }) => {
+      const name = mealName ?? '';
+      order.set(name, Math.min(order.get(name) ?? Infinity, mealOrder ?? Infinity));
+    }),
+  );
+  const registered = [...order.keys()].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  const names = templateMeals.map((name, i) => registered[i] ?? name);
+  registered.forEach((name) => !names.includes(name) && names.push(name));
+  return names;
+};
+
+/**
+ * 화면에 깔 한 주. 템플릿의 운영 요일 + 운영 요일이 아니어도 등록한 날(BR-MENU-0013).
+ * 등록한 날은 저장된 내용 그대로, 나머지는 템플릿의 빈칸(식사 이름은 그 주 이름으로 맞춘다).
+ */
 export const buildWeek = (
   date: Date,
   saved: adminMenu[],
   template: RestaurantTemplate,
-): adminMenu[] =>
-  weekDates(date).flatMap((menuDate) => {
+): adminMenu[] => {
+  const names = weekMealNames(saved, template.content.meals);
+  const rename = (name?: string | null) =>
+    names[template.content.meals.indexOf(name ?? '')] ?? name;
+  return weekDates(date).flatMap((menuDate) => {
     const registered = saved.find((day) => day.menuDate === menuDate);
     // 조회 캐시의 객체를 화면 상태로 넘기지 않는다. 화면에서 고쳐도 캐시와 비교 기준이 그대로 남게 복사한다
-    const day = registered
-      ? normalizeDay(structuredClone(registered))
-      : templateDay(menuDate, template);
-    return day ? [day] : [];
+    if (registered) return [normalizeDay(structuredClone(registered))];
+    const day = templateDay(menuDate, template);
+    if (!day) return [];
+    return [
+      {
+        ...day,
+        menuDetailsList: day.menuDetailsList?.map((detail) => ({
+          ...detail,
+          mealName: rename(detail.mealName),
+        })),
+      },
+    ];
   });
+};
 
 export interface DayMeal {
   name: string;

@@ -27,6 +27,8 @@ const isMain = (detail: BoardDetail) =>
     : !/plus|샐러드/i.test(detail.menuDetailsName ?? '');
 
 // 결과: 구역 4개, 각 구역에 menuDetailsList 의 인덱스 목록
+export const isMainCorner = (detail: BoardDetail) => isMain(detail);
+
 export const toSectionIndexes = (details: BoardDetail[]): number[][] => {
   const sections: number[][] = [[], [], [], []];
   if (details.length > 0 && details.every((detail) => detail.mealName)) {
@@ -60,6 +62,8 @@ export interface MealSection<T> {
   name: string;
   main: T[];
   side: T[];
+  /** 관리자가 놓은 차례 그대로 (메인·사이드를 섞을 수 있음, audit 77) */
+  all: T[];
 }
 
 /**
@@ -77,11 +81,12 @@ export const toMealSections = <T extends BoardDetail>(details: T[]): MealSection
       name,
       main: details.filter((d) => d.mealName === name && isMain(d)),
       side: details.filter((d) => d.mealName === name && !isMain(d)),
+      all: details.filter((d) => d.mealName === name),
     }));
   }
   const [lunchMain, lunchSide, dinnerMain, dinnerSide] = toSections(details);
   return [
-    { name: '점심', main: lunchMain, side: lunchSide },
-    { name: '저녁', main: dinnerMain, side: dinnerSide },
+    { name: '점심', main: lunchMain, side: lunchSide, all: [...lunchMain, ...lunchSide] },
+    { name: '저녁', main: dinnerMain, side: dinnerSide, all: [...dinnerMain, ...dinnerSide] },
   ];
 };

@@ -40,7 +40,8 @@ const MobileMealMenu = ({ day, meal, first }: MobileMealMenuProps) => {
   const section = isReady(day)
     ? toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)
     : undefined;
-  const details = section ? [...section.main, ...section.side] : [];
+  // 관리자가 놓은 코너 차례대로 쌓는다 (audit 77)
+  const details = section ? section.all : [];
   // 그날 이 식사가 없음: 등록한 날에 이 식사 칸이 없거나, 등록 전인데 템플릿상 운영하지 않음
   const closed = isReady(day)
     ? details.length === 0
