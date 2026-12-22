@@ -1,7 +1,8 @@
 import { css } from '@emotion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
 import {
   createTemplate,
@@ -15,10 +16,11 @@ import { RestaurantTemplate } from '../../type/restaurant';
 import { getErrorMessage } from '../../utils/apiError';
 import {
   addMeal,
+  DAY_NAMES,
   dayName,
   DraftDay,
+  mealCornersFrom,
   nextDayOfWeek,
-  removeMeal,
   sortDays,
   sortTemplates,
   TemplateDraft,
@@ -26,17 +28,18 @@ import {
   toDraft,
   validateTemplate,
 } from '../../utils/template';
-import Loading from '../common/Loading';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
-import { DANGER } from './CornerControls';
-import TemplateDayCard from './TemplateDayCard';
-import AdminGuide from './TemplateGuide';
-import TemplateMealBar from './TemplateMealBar';
+import { ConfirmBubble } from './CornerControls';
+import DayCard, { dayCardIconButtonCss } from './DayCard';
 import TemplateTabs from './TemplateTabs';
+import Toast from './Toast';
+import { ERROR } from './adminStyles';
 
 interface TemplateEditorProps {
   restaurantId: number;
+  /** [안내 다시 보기] */
+  onGuide: () => void;
   /** 1개 이상 */
   initialTemplates: RestaurantTemplate[];
   onUnsavedChange: (unsaved: boolean) => void;
@@ -54,16 +57,27 @@ const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
 const TemplateEditor = ({
   restaurantId,
+  onGuide,
   initialTemplates,
   onUnsavedChange,
 }: TemplateEditorProps) => {
+  const navigate = useNavigate();
   const [templates, setTemplates] = useState(() => sortTemplates(initialTemplates));
   const [selectedId, setSelectedId] = useState(templates[0].templateId);
   const template = templates.find(({ templateId }) => templateId === selectedId) ?? templates[0];
   const [draft, setDraft] = useState(() => toDraft(template.content));
   // 저장을 눌러 본 뒤부터 잘못된 곳을 표시하고, 고치면 바로 사라진다
   const [showErrors, setShowErrors] = useState(false);
-  const [focusDay, setFocusDay] = useState<number | null>(null);
+  const [editMealId, setEditMealId] = useState<number | null>(null);
+  const [removingDay, setRemovingDay] = useState<number | null>(null);
+  // 이 화면에서 저장에 성공한 시각 (템플릿 응답에는 시각이 없다)
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    id: number;
+    text: string;
+    go?: () => void;
+    goText?: string;
+  } | null>(null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
 
   const { meals, days } = draft;
@@ -92,6 +106,15 @@ const TemplateEditor = ({
     networkMode: 'always',
     mutationFn: () => saveTemplate(restaurantId, { ...template, content: toContent(draft) }),
     onSuccess: (saved) => {
+      const first = !templates.some((t) => t.savedYn === 'Y');
+      setSavedAt(new Date().toTimeString().slice(0, 5));
+      if (first)
+        setToast({
+          id: Date.now(),
+          text: '저장했어요. 이제 메뉴 등록을 할 수 있어요.',
+          goText: '메뉴 등록으로 가기',
+          go: () => navigate(`/admin${window.location.search}`),
+        });
       replaceTemplate(saved);
       setDraft(toDraft(saved.content));
       setShowErrors(false);
@@ -99,6 +122,7 @@ const TemplateEditor = ({
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
     },
+    onError: (err) => setToast({ id: Date.now(), text: getErrorMessage(err, SAVE_FAILED) }),
     onSettled: () => {
       inFlight.current = false;
     },
@@ -122,6 +146,7 @@ const TemplateEditor = ({
 
   const changeDraft = (next: TemplateDraft) => {
     setDraft(next);
+    setSavedAt(null);
     save.reset();
     action.reset();
   };
@@ -131,7 +156,7 @@ const TemplateEditor = ({
     setSelectedId(next.templateId);
     setDraft(toDraft(next.content));
     setShowErrors(false);
-    setFocusDay(null);
+    setSavedAt(null);
     save.reset();
   };
 
@@ -175,118 +200,116 @@ const TemplateEditor = ({
     if (busy) return;
     action.reset();
     setShowErrors(true);
-    if (validateTemplate(draft).length > 0 || inFlight.current) return;
+    const [first] = validateTemplate(draft);
+    if (first) {
+      const meal = meals.find(({ id }) => id === first.mealId)?.name.trim() ?? '';
+      const place = first.dayOfWeek ? `${dayName(first.dayOfWeek)} ${meal}`.trim() : meal;
+      setToast({
+        id: Date.now(),
+        text:
+          first.message === '메인 코너가 1개 이상 있어야 해요.'
+            ? `${place}에 메인 코너가 없어요. 1개 이상 넣어 주세요.`
+            : first.message,
+        goText: '그 자리 보기',
+        go: () => showPlace(first.dayOfWeek, first.mealId),
+      });
+      return;
+    }
+    if (inFlight.current) return;
     inFlight.current = true;
     save.mutate();
   };
 
   const actionError = action.isError ? getErrorMessage(action.error, SAVE_FAILED) : null;
-  const errorMessage =
-    errors.length > 0
-      ? '빨간색으로 표시한 곳을 고친 뒤 다시 저장해 주세요.'
-      : save.isError
-        ? getErrorMessage(save.error, SAVE_FAILED)
-        : dialog
-          ? null
-          : actionError;
+  const neverSaved = template.savedYn === 'N';
+  // 상태 글자는 문장으로 쓰지 않는다. 폭 96 고정
+  const status = save.isPending
+    ? { text: '저장 중', color: 'var(--color_05)', bold: false }
+    : save.isError
+      ? { text: '저장 실패', color: ERROR, bold: true }
+      : unsaved
+        ? { text: '고침', color: '#000', bold: true }
+        : savedAt
+          ? { text: `저장됨 ${savedAt}`, color: 'var(--color_05)', bold: false }
+          : neverSaved
+            ? { text: '저장 전', color: '#000', bold: true }
+            : { text: '저장됨', color: 'var(--color_05)', bold: false };
+  const canSave = !busy && (unsaved || neverSaved || save.isError);
+
+  function showPlace(dayOfWeek?: number, mealId?: number) {
+    const card = document.querySelector(`[data-template-day="${dayOfWeek ?? days[0].dayOfWeek}"]`);
+    const target = (mealId !== undefined && card?.querySelector(`[data-meal="${mealId}"]`)) || card;
+    target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    (target?.querySelector('input, button') as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+
+  const changeMeals = (next: TemplateDraft['meals']) => changeDraft({ meals: next, days });
 
   return (
     <div
       css={css`
         position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
       `}
     >
-      {busy && <Loading />}
       <div
         css={css`
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: var(--space_6);
-          margin: 0 10px 28px;
+          height: 48px;
         `}
       >
         <h1
           css={css`
-            margin: 0;
-            font-size: 30px;
+            margin-right: auto;
+            font-size: 28px;
             font-weight: var(--font_weight_bold);
             color: var(--color_06);
           `}
         >
           템플릿
         </h1>
-        <div
+        <AdminButton type="button" small onClick={onGuide}>
+          안내 다시 보기
+        </AdminButton>
+        <span
+          data-coach="save"
           css={css`
             display: flex;
             align-items: center;
-            gap: var(--space_4);
-            font-size: var(--font_size_14);
-            font-weight: var(--font_weight_bold);
+            justify-content: flex-end;
+            gap: 14px;
+            margin-left: 20px;
           `}
         >
-          {errorMessage && (
-            <span
-              role="alert"
-              css={css`
-                color: ${DANGER};
-              `}
-            >
-              {errorMessage}
-            </span>
-          )}
-          <span role="status">{save.isSuccess && '템플릿을 저장했어요.'}</span>
-          <Link
-            to={`/admin${window.location.search}`}
+          <span
+            role="status"
             css={css`
-              display: inline-flex;
-              align-items: center;
-              height: 44px;
-              padding: 0 var(--space_5);
-              border: var(--border_default);
-              border-radius: var(--radius_widget);
-              background: var(--background_color_02);
-              font-size: 15px;
-              color: var(--color_06);
+              width: 96px;
+              font-size: var(--font_size_14);
+              font-weight: ${status.bold
+                ? 'var(--font_weight_bold)'
+                : 'var(--font_weight_regular)'};
+              color: ${status.color};
+              text-align: right;
               white-space: nowrap;
             `}
           >
-            메뉴 등록으로
-          </Link>
+            {status.text}
+          </span>
           {/* disabled 로 막으면 키보드 포커스가 버튼을 떠난다 */}
           <AdminButton
             type="button"
             primary
-            data-guide="4"
-            aria-disabled={busy}
-            onClick={handleSave}
+            aria-disabled={!canSave}
+            onClick={() => canSave && handleSave()}
           >
-            {save.isPending ? '저장 중...' : '템플릿 저장'}
+            템플릿 저장
           </AdminButton>
-        </div>
+        </span>
       </div>
-      <AdminGuide
-        storageKey="templateGuideHidden"
-        label="템플릿 안내"
-        steps={[
-          { title: '식사를 정해요', text: '점심, 저녁처럼 하루에 나오는 식사예요.', target: '1' },
-          {
-            title: '요일 하나를 먼저 만들어요',
-            text: '코너 이름과 메인·사이드를 정해요.',
-            target: '2',
-            beside: true,
-          },
-          {
-            title: '[+]로 요일을 추가해요',
-            text: '앞 요일이 복사돼요.',
-            // 요일 7개가 다 있으면 [+]가 없으므로 요일 카드를 가리킨다
-            target: '3',
-            fallback: '2',
-            beside: true,
-          },
-          { title: '[템플릿 저장]을 눌러요', text: '', target: '4' },
-        ]}
-      />
       <TemplateTabs
         templates={templates}
         selected={template}
@@ -318,8 +341,7 @@ const TemplateEditor = ({
             title: '템플릿 이름 바꾸기',
             confirmText: '이름 저장',
             initialName: template.templateName,
-            // 이름만 바꾼다. 편집 중인 내용은 [템플릿 저장]을 눌러야 저장된다
-            // 그사이 다른 탭·관리자가 저장한 내용을 되돌리지 않게 서버의 최신 내용에 이름만 바꿔 보낸다
+            // 이름만 바꾼다. 그사이 다른 탭·관리자가 저장한 내용을 되돌리지 않게 서버의 최신 내용에 이름만 바꿔 보낸다
             run: async (templateName) => {
               const latest = (await fetchTemplates(restaurantId)).find(
                 ({ templateId }) => templateId === template.templateId,
@@ -354,117 +376,211 @@ const TemplateEditor = ({
           border: none;
         `}
       >
-        <TemplateMealBar
-          meals={meals}
-          errors={errors.filter(({ dayOfWeek }) => dayOfWeek === undefined)}
-          onChange={(next) => changeDraft({ meals: next, days })}
-          onAdd={() => changeDraft(addMeal(draft))}
-          onRemove={(meal) =>
-            openDialog({
-              title: `'${meal.name.trim() || '새 식사'}' 식사를 삭제할까요?`,
-              description: '모든 요일에서 이 식사와 코너가 빠져요.',
-              confirmText: '삭제',
-              run: () => changeDraft(removeMeal(draft, meal.id)),
-            })
-          }
-        />
         <div
           css={css`
             display: flex;
             align-items: stretch;
+            gap: 12px;
             overflow-x: auto;
             padding-bottom: var(--space_5);
           `}
         >
-          {days.map((day, index) => (
-            <TemplateDayCard
-              key={day.dayOfWeek}
-              day={day}
-              previousDay={days[index - 1]}
-              meals={meals}
-              usedDays={days.map(({ dayOfWeek }) => dayOfWeek)}
-              errors={errors.filter(({ dayOfWeek }) => dayOfWeek === day.dayOfWeek)}
-              focusOnMount={day.dayOfWeek === focusDay}
-              onCornersChange={(corners) =>
-                changeDays(days.map((other) => (other === day ? { ...day, corners } : other)))
-              }
-              onDayOfWeekChange={(dayOfWeek) => {
-                setFocusDay(dayOfWeek);
-                changeDays(days.map((other) => (other === day ? { ...day, dayOfWeek } : other)));
-              }}
-              onRemove={() => changeDays(days.filter((other) => other !== day))}
-            />
-          ))}
+          {days.map((day, index) => {
+            const label = dayName(day.dayOfWeek);
+            return (
+              <div
+                key={day.dayOfWeek}
+                data-template-day={day.dayOfWeek}
+                data-coach={index === 0 ? 'first-day' : undefined}
+              >
+                <DayCard
+                  mode="template"
+                  label={label}
+                  meals={meals}
+                  corners={day.corners}
+                  errors={errors.filter(
+                    ({ dayOfWeek }) => dayOfWeek === day.dayOfWeek || dayOfWeek === undefined,
+                  )}
+                  editMealId={editMealId}
+                  onEditMealDone={() => setEditMealId(null)}
+                  onCornersChange={(corners) =>
+                    changeDays(days.map((other) => (other === day ? { ...day, corners } : other)))
+                  }
+                  onMealsChange={changeMeals}
+                  onAddMeal={() => {
+                    const next = addMeal(draft);
+                    setEditMealId(next.meals[next.meals.length - 1].id);
+                    changeDraft(next);
+                  }}
+                  restoreCorners={(mealId) => mealCornersFrom(days, index, mealId)}
+                  head={
+                    <>
+                      <label
+                        css={css`
+                          position: relative;
+                          display: flex;
+                          align-items: center;
+                          gap: 4px;
+                          margin: 0 auto;
+                          cursor: pointer;
+                        `}
+                      >
+                        {label}
+                        <ChevronDown size={14} aria-hidden="true" />
+                        <select
+                          aria-label={`${label} 바꾸기`}
+                          value={day.dayOfWeek}
+                          onChange={(e) =>
+                            changeDays(
+                              days.map((other) =>
+                                other === day
+                                  ? { ...day, dayOfWeek: Number(e.target.value) }
+                                  : other,
+                              ),
+                            )
+                          }
+                          css={css`
+                            position: absolute;
+                            inset: 0;
+                            opacity: 0;
+                            cursor: pointer;
+                          `}
+                        >
+                          {DAY_NAMES.map((name, i) => (
+                            <option
+                              key={name}
+                              value={i + 1}
+                              disabled={
+                                i + 1 !== day.dayOfWeek && days.some((d) => d.dayOfWeek === i + 1)
+                              }
+                            >
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={days.length <= 1}
+                        aria-label={`${label} 빼기`}
+                        title={days.length <= 1 ? '요일이 1개 이상 있어야 해요' : undefined}
+                        onClick={() => setRemovingDay(day.dayOfWeek)}
+                        css={[
+                          dayCardIconButtonCss,
+                          css`
+                            position: absolute;
+                            top: 8px;
+                            right: 8px;
+                            width: 28px;
+                            height: 28px;
+                          `,
+                        ]}
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                      {removingDay === day.dayOfWeek && (
+                        <ConfirmBubble
+                          label={`${label} 빼기 확인`}
+                          title={`${label}을 뺄까요?`}
+                          description="이 요일의 코너가 모두 빠져요."
+                          confirmText="빼기"
+                          top={44}
+                          side="right"
+                          onCancel={() => setRemovingDay(null)}
+                          onConfirm={() => {
+                            setRemovingDay(null);
+                            changeDays(days.filter((other) => other !== day));
+                          }}
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </div>
+            );
+          })}
           {nextDay && (
             <button
               type="button"
-              data-guide="3"
-              title={`${dayName(lastDay.dayOfWeek)}을 복사해 ${dayName(nextDay)}을 만들어요`}
-              onClick={() => {
-                setFocusDay(nextDay);
-                changeDays([...days, { ...lastDay, dayOfWeek: nextDay }]);
-              }}
+              data-coach="add-day"
+              aria-label={`${dayName(lastDay.dayOfWeek)}을 복사해 ${dayName(nextDay)}을 만들어요`}
+              onClick={() =>
+                changeDays([
+                  ...days,
+                  {
+                    dayOfWeek: nextDay,
+                    corners: lastDay.corners.map((corner) => ({
+                      ...corner,
+                      lines: [...corner.lines],
+                    })),
+                  },
+                ])
+              }
               css={css`
                 flex: none;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                gap: var(--space_3);
+                gap: 8px;
                 box-sizing: border-box;
-                width: ${days.length === 1 ? 232 : 120}px;
-                margin: 0 10px;
-                border: 2px dashed var(--color_03);
+                width: ${days.length === 1 ? 252 : 40}px;
+                padding: 0;
+                border: 1px dashed var(--color_03);
                 border-radius: var(--radius_card);
-                background: transparent;
+                background: var(--background_color_01);
                 font-family: inherit;
-                font-size: 13px;
-                color: var(--color_05);
+                color: var(--color_06);
                 cursor: pointer;
-                &:hover {
-                  border-color: var(--color_05);
-                  background: var(--background_color_02);
-                }
               `}
             >
-              <span
-                css={css`
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  box-sizing: border-box;
-                  width: 56px;
-                  height: 56px;
-                  border: var(--border_default);
-                  border-radius: 50%;
-                  background: var(--background_color_02);
-                  box-shadow: var(--shadow_card);
-                `}
-              >
-                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-                  <path
-                    d="M12 5v14M5 12h14"
-                    stroke="var(--color_06)"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
               <b
                 css={css`
-                  font-size: 15px;
+                  font-size: ${days.length === 1 ? 14 : 12}px;
                   font-weight: var(--font_weight_bold);
-                  color: var(--color_06);
+                  word-break: keep-all;
                 `}
               >
                 요일 추가
               </b>
-              {days.length === 1 &&
-                `${dayName(lastDay.dayOfWeek)}을 복사해 ${dayName(nextDay)}을 만들어요`}
+              {days.length === 1 && (
+                <span
+                  css={css`
+                    font-size: 13px;
+                    color: var(--color_05);
+                  `}
+                >
+                  {dayName(lastDay.dayOfWeek)}을 복사해 {dayName(nextDay)}을 만들어요
+                </span>
+              )}
             </button>
           )}
         </div>
       </fieldset>
+      {toast && (
+        <Toast key={toast.id} onClose={() => setToast(null)}>
+          {toast.text}
+          {toast.go && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.go?.();
+                setToast(null);
+              }}
+            >
+              {toast.goText}
+            </button>
+          )}
+        </Toast>
+      )}
       {dialog && (
         <AdminDialog
           title={dialog.title}

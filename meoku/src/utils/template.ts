@@ -13,7 +13,14 @@ export interface DraftCorner {
   mealId: number;
   cornerName: string;
   mainMealYn: 'Y' | 'N';
+  /** 메뉴 줄. 템플릿은 빈 글자이고 줄 수가 메뉴 개수(menuCount)다 */
+  lines: string[];
 }
+
+export const MAX_LINES = 20;
+/** 서버와 같은 기본 줄 수 */
+export const defaultLines = (mainMealYn: 'Y' | 'N') =>
+  Array<string>(mainMealYn === 'Y' ? 5 : 2).fill('');
 
 export interface DraftDay {
   dayOfWeek: number;
@@ -50,23 +57,27 @@ export const toDraft = ({ meals, days }: TemplateContent): TemplateDraft => ({
   meals: meals.map((name, id) => ({ id, name })),
   days: sortDays(days).map(({ dayOfWeek, corners }) => ({
     dayOfWeek,
-    corners: corners.map(({ mealName, cornerName, mainMealYn }) => ({
+    corners: corners.map(({ mealName, cornerName, mainMealYn, menuCount }) => ({
       mealId: meals.indexOf(mealName),
       cornerName,
       mainMealYn,
+      lines: menuCount ? Array<string>(menuCount).fill('') : defaultLines(mainMealYn),
     })),
   })),
 });
 
-/** 서버에 보낼 모양. 이름 앞뒤 공백을 지운다 */
+/** 서버에 보낼 모양. 이름 앞뒤 공백을 지우고, 모든 요일에서 뺀 식사는 뺀다 */
 export const toContent = ({ meals, days }: TemplateDraft): TemplateContent => ({
-  meals: meals.map(({ name }) => name.trim()),
+  meals: meals
+    .filter(({ id }) => days.some(({ corners }) => corners.some(({ mealId }) => mealId === id)))
+    .map(({ name }) => name.trim()),
   days: days.map(({ dayOfWeek, corners }) => ({
     dayOfWeek,
-    corners: corners.map(({ mealId, cornerName, mainMealYn }) => ({
+    corners: corners.map(({ mealId, cornerName, mainMealYn, lines }) => ({
       mealName: meals.find(({ id }) => id === mealId)?.name.trim() ?? '',
       cornerName: cornerName.trim(),
       mainMealYn,
+      menuCount: lines.length,
     })),
   })),
 });
@@ -85,7 +96,25 @@ export const blankMainCorner = (mealId: number): DraftCorner => ({
   mealId,
   cornerName: '',
   mainMealYn: 'Y',
+  lines: defaultLines('Y'),
 });
+
+/** 화면 순서: 식사마다 메인 코너들 다음 사이드 코너들. 배열 안 차례는 그대로 */
+export const cornerOrder = (corners: DraftCorner[], mealId: number) =>
+  corners
+    .map((corner, index) => ({ corner, index }))
+    .filter(({ corner }) => corner.mealId === mealId)
+    .sort((a, b) => Number(b.corner.mainMealYn === 'Y') - Number(a.corner.mainMealYn === 'Y'));
+
+/** 식사를 다시 넣을 때: 그 식사가 있는 가장 가까운 앞 요일(없으면 뒤 요일)의 코너를 복사한다 */
+export const mealCornersFrom = (days: DraftDay[], dayIndex: number, mealId: number) => {
+  const order = [...days.slice(0, dayIndex).reverse(), ...days.slice(dayIndex + 1)];
+  const source = order.find(({ corners }) => corners.some((corner) => corner.mealId === mealId));
+  const copied = source?.corners.filter((corner) => corner.mealId === mealId) ?? [];
+  return copied.length > 0
+    ? copied.map((corner) => ({ ...corner, lines: [...corner.lines] }))
+    : [blankMainCorner(mealId)];
+};
 
 /** 새 식사는 모든 요일에 빈 메인 코너 1개로 들어간다 */
 export const addMeal = ({ meals, days }: TemplateDraft): TemplateDraft => {
@@ -110,7 +139,15 @@ export const moveItem = <T>(list: T[], from: number, to: number): T[] => {
 };
 
 /** 이 화면에서 만들 수 있는 잘못만 본다. 나머지 규칙은 서버가 검사한다 */
-export const validateTemplate = ({ meals, days }: TemplateDraft): TemplateError[] => [
+export const validateTemplate = ({ meals: allMeals, days }: TemplateDraft): TemplateError[] => {
+  // 모든 요일에서 뺀 식사는 저장할 때 빠지므로 보지 않는다
+  const meals = allMeals.filter(({ id }) =>
+    days.some(({ corners }) => corners.some(({ mealId }) => mealId === id)),
+  );
+  return validateUsed(meals, days);
+};
+
+const validateUsed = (meals: DraftMeal[], days: DraftDay[]): TemplateError[] => [
   ...meals.flatMap(({ id, name }, index): TemplateError[] => {
     if (!name.trim()) return [{ mealId: id, message: '식사 이름을 적어 주세요.' }];
     return meals.findIndex((meal) => meal.name.trim() === name.trim()) < index

@@ -14,9 +14,10 @@ import { useAdminRestaurant } from '../../hooks/useMyAccount';
 
 interface TemplateContentAreaProps {
   onUnsavedChange: (unsaved: boolean) => void;
+  onGuide: () => void;
 }
 
-const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
+const TemplateContentArea = ({ onUnsavedChange, onGuide }: TemplateContentAreaProps) => {
   const { ownId, restaurantId } = useAdminRestaurant();
 
   const { data, error, refetch } = useQuery({
@@ -38,6 +39,7 @@ const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
         key={restaurantId}
         restaurantId={restaurantId}
         initialTemplates={data}
+        onGuide={onGuide}
         onUnsavedChange={onUnsavedChange}
       />
     );
@@ -56,6 +58,8 @@ const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
 /** SCR-MENU-0006 템플릿: 템플릿 여러 개, 식사·요일·코너 편집 */
 const TemplatePage = () => {
   const [unsaved, setUnsaved] = useState(false);
+  // shortcut: 안내(F0020)를 붙이기 전까지 [안내 다시 보기]는 상태만 바꾼다
+  const [, setGuide] = useState(false);
   const blocker = useLeaveGuard(unsaved);
 
   return (
@@ -66,10 +70,10 @@ const TemplatePage = () => {
           max-width: 1600px;
           box-sizing: border-box;
           margin: 0 auto;
-          padding: 36px 70px 56px;
+          padding: 28px 40px 40px;
         `}
       >
-        <TemplateContentArea onUnsavedChange={setUnsaved} />
+        <TemplateContentArea onUnsavedChange={setUnsaved} onGuide={() => setGuide(true)} />
       </main>
       {blocker.state === 'blocked' && (
         <AdminDialog
