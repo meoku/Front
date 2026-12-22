@@ -69,13 +69,7 @@ const RestaurantSearch = ({ currentCode, autoFocus, onPick }: RestaurantSearchPr
 
   let result: JSX.Element;
   if (keyword === '') {
-    result = (
-      <p css={hintCss}>
-        식당 이름을 검색해 주세요.
-        <br />
-        식당에 붙은 QR로 들어와도 돼요.
-      </p>
-    );
+    result = <></>;
   } else if (data && data.length > 0) {
     result = (
       <ul aria-label="검색 결과">

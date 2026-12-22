@@ -1,8 +1,6 @@
 import { css } from '@emotion/react';
 import Navbar from '../../components/Navbar';
-import Weather from '../../components/Weather';
 import Day from '../../components/Day';
-import LunchTime from '../../components/LunchTime';
 import LunchBtn from '../../components/LunchBtn';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMenuTags } from '../../api/menuApi';
@@ -24,8 +22,6 @@ interface MainPageProps {
 
 const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
   const { boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
-  // 날씨·배식 안내는 첫 식당만 [확정]
-  const isFirst = restaurant.firstRestaurantYn === 'Y';
 
   // NEW 태그: 메인 코너마다 앞 2줄만 확인한다 (기존 화면과 같은 범위)
   const tagTargetIds = boardDays.flatMap((day) =>
@@ -53,7 +49,9 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
         min-width: 1240px;
       `}
     >
-      <Navbar />
+      <Navbar>
+        <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
+      </Navbar>
       <div
         css={css`
           display: flex;
@@ -68,43 +66,30 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
           margin: 1.25rem auto 10px;
         `}
       >
-        {isFirst && (
-          <div
-            css={css`
-              display: flex;
-              align-items: center;
-              position: absolute;
-              left: 10px;
-            `}
-          >
-            <Weather />
-          </div>
-        )}
-        <div
-          css={css`
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-          `}
-        >
-          <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
-          <Day time={'점심'} showLabel={false} />
-        </div>
+        <Day time={'점심'} showLabel={false} />
         <div
           css={css`
             display: flex;
             align-items: center;
             position: absolute;
             right: 10px;
-            /* 날씨(min-width: 428px)와 폭을 맞춰야 주차를 기준으로 좌우 안쪽 끝이
-               대칭이 된다. 배식순서 324px + 공유 104px = 428px 이라 지금은 빈틈
-               없이 맞고, min-width 는 둘 중 하나가 좁아질 때를 위한 하한이다. */
-            min-width: ${isFirst ? 428 : 0}px;
+            /* 왼쪽 날씨 자리(428)와 폭을 맞춰 주차가 가운데에 온다 */
+            min-width: 428px;
             justify-content: space-between;
           `}
         >
-          {isFirst && <LunchTime />}
+          {/* 식당 게시판 자리 (R-0104). 지금 배식 안내와 같은 자리·크기의 빈 상자 */}
+          <div
+            css={css`
+              box-sizing: border-box;
+              width: 285px;
+              height: 96px;
+              border: var(--border_default);
+              border-radius: var(--radius_widget);
+              background: var(--background_color_02);
+              box-shadow: var(--shadow_card);
+            `}
+          />
           <LunchBtn addressCode={restaurant.addressCode} />
         </div>
       </div>

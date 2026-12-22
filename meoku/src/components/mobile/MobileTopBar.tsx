@@ -1,6 +1,6 @@
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
@@ -46,7 +46,7 @@ interface NavigationMenuProps {
 }
 
 /** 모바일 맨 윗줄: 로고와 메뉴 */
-const MobileTopBar = () => {
+const MobileTopBar = ({ children }: { children?: ReactNode }) => {
   const [isHamOpen, setIsHamOpen] = useState(false);
   const toggleHamburger = () => {
     setIsHamOpen(!isHamOpen);
@@ -71,6 +71,16 @@ const MobileTopBar = () => {
             alt="image"
           />
         </Link>
+        {/* 로고 오른쪽 10에 식당 이름. 남는 폭만큼 쓴다 */}
+        <div
+          css={css`
+            flex: 1;
+            min-width: 0;
+            margin-left: 20px;
+          `}
+        >
+          {children}
+        </div>
         <img
           css={css`
             display: flex;

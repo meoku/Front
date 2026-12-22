@@ -6,16 +6,11 @@ import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
 import { TextB20 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
-import MobileModal from './MobileModal';
-import MobileTimeBanner from './MobileTimeBanner';
 import MobileTopBar from './MobileTopBar';
-import { useQuery } from '@tanstack/react-query';
 import { PublicRestaurant } from '../../api/publicApi';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
 import MobileMealMenu from './MobileMealMenu';
-import { fetchWeatherData } from '../../api/weatherApi';
-import { getWeatherImg } from '../../utils/weatherUtils';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
 
@@ -40,16 +35,6 @@ const MobileHeader = styled.div`
   align-items: center;
   width: 100vw;
   margin-top: 12px;
-`;
-const MobileWeather = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  width: 90px;
-  height: 44px;
-  background-color: var(--color_02);
-  border-radius: 6px;
 `;
 const MobileDay = styled.div`
   display: flex;
@@ -122,11 +107,8 @@ interface MobileAppProps {
 
 const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
-  // 날씨·배식 안내는 첫 식당만 [확정]
-  const isFirst = restaurant.firstRestaurantYn === 'Y';
   // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
   const [selectedIso, setSelectedIso] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const sliderRef = useRef<Slider | null>(null);
 
   const today = formatDate(new Date());
@@ -147,17 +129,6 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
     sliderRef?.current?.slickGoTo(index);
   };
 
-  const { data: weatherData } = useQuery({
-    queryKey: ['data'],
-    queryFn: () => fetchWeatherData(),
-  });
-  const openModal = () => {
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
   const settings = {
     dots: true,
     infinite: true,
@@ -171,117 +142,59 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   };
   return (
     <PageContainer>
-      <MobileTopBar />
+      <MobileTopBar>
+        <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
+      </MobileTopBar>
       <ContentWrapper>
         <MobileHeader>
-          {isFirst && (
-            <MobileWeather>
-              <img
-                src={`${
-                  weatherData?.data?.responseBody?.precipitationType == '0'
-                    ? getWeatherImg(false, weatherData?.data?.responseBody?.skyCondition)
-                    : getWeatherImg(true, weatherData?.data?.responseBody?.precipitationType)
-                }`}
+          {/* 날씨 자리는 비워 둔다 */}
+          <MobileSideBtn />
+          <MobileDay>
+            <img
+              src={leftarrow}
+              alt="arrowImg"
+              onClick={() => {
+                // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
+                setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
+                setSelectedIso(null);
+              }}
+            />
+            <div
+              onClick={() => {
+                setDate(new Date());
+                setSelectedIso(null);
+              }}
+            >
+              <TextB20
                 css={css`
-                  width: 25.626px; // 수정 요구 필요
-                  height: 27.222px;
-                  padding: 2.5px 3.258px 2.278px 3.116px;
-                `}
-              />
-              <div
-                css={css`
-                  display: flex;
-                  flex-direction: column;
-                  justify-content: center;
-                  align-items: center;
-                  margin-left: 1px;
+                  color: var(--color_01);
+                  cursor: pointer;
                 `}
               >
-                <h1
-                  css={css`
-                    color: var(--color_06);
-                    text-align: right;
-                    font-size: 23px;
-                    font-style: normal;
-                    font-weight: 400;
-                    line-height: normal;
-                    padding-left: 1px;
-                  `}
-                >
-                  {`${
-                    weatherData?.data?.responseBody?.temperature
-                      ? weatherData?.data?.responseBody?.temperature + '˚'
-                      : ''
-                  }`}
-                </h1>
-                <h1
-                  css={css`
-                    color: var(--color_06);
-                    text-align: right;
-                    font-size: 7px;
-                    font-style: normal;
-                    font-weight: 400;
-                    line-height: normal;
-                  `}
-                >
-                  서울특별시
-                </h1>
-              </div>
-            </MobileWeather>
-          )}
-          <div
-            css={css`
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              gap: 2px;
-            `}
-          >
-            <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
-            <MobileDay>
-              <img
-                src={leftarrow}
-                alt="arrowImg"
-                onClick={() => {
-                  // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
-                  setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
-                  setSelectedIso(null);
-                }}
-              />
-              <div
-                onClick={() => {
-                  setDate(new Date());
-                  setSelectedIso(null);
-                }}
-              >
-                <TextB20
-                  css={css`
-                    color: var(--color_01);
-                    cursor: pointer;
-                  `}
-                >
-                  {getWeekOfMonth(date)}
-                </TextB20>
-              </div>
-              <img
-                src={rightarrow}
-                alt="arrowImg"
-                onClick={() => {
-                  // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
-                  setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
-                  setSelectedIso(null);
-                }}
-              />
-            </MobileDay>
-          </div>
-          {isFirst && (
-            <MobileSideBtn>
-              {/* <img src={icMonth} alt="arrowImg" /> */}
-              {/* <img src={icShare} alt="arrowImg" /> */}
-              {isModalOpen && <MobileModal closeModal={closeModal} />}
-              <MobileTimeBanner onClick={openModal} />
-            </MobileSideBtn>
-          )}
+                {getWeekOfMonth(date)}
+              </TextB20>
+            </div>
+            <img
+              src={rightarrow}
+              alt="arrowImg"
+              onClick={() => {
+                // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
+                setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
+                setSelectedIso(null);
+              }}
+            />
+          </MobileDay>
+          <MobileSideBtn>
+            {/* 식당 게시판 자리 (R-0104). 지금 배식 띠와 같은 크기의 빈 상자 */}
+            <div
+              css={css`
+                width: 92px;
+                height: 48px;
+                border-radius: var(--radius_mobile_sm);
+                background: var(--color_02);
+              `}
+            />
+          </MobileSideBtn>
         </MobileHeader>
         <div>
           <MobileDays>

@@ -124,9 +124,9 @@ interface RestaurantNameProps {
   mobile?: boolean;
 }
 
-/** 주차 바로 위의 식당 이름. 누르면 그 자리에서 다른 식당을 찾는다 (design-spec.md 7절) */
+/** 맨 윗줄 로고 옆의 식당 이름. 누르면 그 자리에서 다른 식당을 찾는다 (design-spec.md 7절) */
 const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNameProps) => {
-  const { restaurantName, addressCode, firstRestaurantYn } = restaurant;
+  const { restaurantName, addressCode } = restaurant;
   const [open, setOpen] = useState(false);
   const areaRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -146,23 +146,19 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
     buttonRef.current?.focus();
   };
 
-  // 날씨·배식 안내가 있으면 그 사이에 들어가야 한다
-  const hasSides = firstRestaurantYn === 'Y';
-  const maxWidth = mobile ? (hasSides ? 180 : 290) : hasSides ? 300 : 760;
   const titleCss = css`
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 4px;
-    max-width: ${maxWidth}px;
-    height: ${mobile ? 22 : 26}px;
+    max-width: 100%;
+    height: ${mobile ? 22 : 28}px;
     padding: 0;
     border: 0;
     background: none;
     font-family: inherit;
-    font-size: ${mobile ? 15 : 20}px;
+    font-size: ${mobile ? 14 : 18}px;
     font-weight: var(--font_weight_bold);
-    line-height: ${mobile ? 22 : 26}px;
+    line-height: ${mobile ? 22 : 28}px;
     color: var(--color_06);
     span {
       overflow: hidden;
@@ -184,7 +180,10 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
       css={css`
         position: relative;
         display: flex;
-        justify-content: center;
+        min-width: 0;
+        h1 {
+          min-width: 0;
+        }
       `}
     >
       <h1>
@@ -224,9 +223,8 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
               css`
                 position: absolute;
                 z-index: 60;
-                top: 34px;
-                left: 50%;
-                transform: translateX(-50%);
+                top: 50px;
+                left: 0;
               `,
             ]}
           >

@@ -2,10 +2,11 @@ import { css } from '@emotion/react';
 import icNav from '../assets/icNav.svg';
 import { TextR20 } from './common/Text';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 
-const Navbar = () => {
+/** children: 로고 옆 식당 이름 칸 (식당 주소 화면에서만) */
+const Navbar = ({ children }: { children?: ReactNode }) => {
   // const Text = styled.h2`
   //   font-size: 16px;
   //   /* margin: 0 50px; */
@@ -49,12 +50,22 @@ const Navbar = () => {
           />
         </Link>
       </div>
+      {children && (
+        <div
+          css={css`
+            width: 300px;
+            margin-left: 14px;
+          `}
+        >
+          {children}
+        </div>
+      )}
       <div
         css={css`
           display: flex;
           align-items: center;
           /* min-width: 300px; */
-          margin-left: 510px;
+          margin-left: ${children ? 196 : 510}px;
         `}
       >
         <TextR20
