@@ -1,29 +1,19 @@
 // 비밀번호 변경 (SCR-AUTH-0004, BR-AUTH-0007). 임시 비밀번호로 로그인하면 바꾸기 전까지 이 화면으로만 온다.
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FormEvent, Fragment, ReactNode, useId, useState } from 'react';
+import { FormEvent, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changePassword } from '../../api/userApi';
 import AdminHeader from '../../components/admin/AdminHeader';
 import Toast from '../../components/admin/Toast';
-import {
-  bigButtonCss,
-  ERROR,
-  fieldCss,
-  inputCss,
-  msgCss,
-} from '../../components/admin/adminStyles';
+import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
 import PasswordInput from '../../components/common/PasswordInput';
 import { homePathOf, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
 
 // 회원가입과 같은 규칙 (서버도 같은 규칙으로 다시 검사한다)
-const RULES = [
-  { label: '8~64자', test: /^.{8,64}$/ },
-  { label: '영문', test: /[A-Za-z]/ },
-  { label: '숫자', test: /\d/ },
-  { label: '특수문자 @$!%*#?&', test: /[@$!%*#?&]/ },
-];
+const RULES = [/^.{8,64}$/, /[A-Za-z]/, /\d/, /[@$!%*#?&]/];
+const RULE_TEXT = '영문, 숫자, 특수문자(@$!%*#?&)를 포함해 8~64자로 입력해 주세요.';
 
 type Field = 'current' | 'next' | 'confirm';
 
@@ -42,7 +32,7 @@ const PasswordPage = () => {
   const [pending, setPending] = useState(false);
 
   const { current, next, confirm } = values;
-  const rulesMet = RULES.every(({ test }) => test.test(next));
+  const rulesMet = RULES.every((rule) => rule.test(next));
   const sameAsCurrent = rulesMet && next === current;
   const matches = next !== '' && next === confirm;
 
@@ -78,8 +68,8 @@ const PasswordPage = () => {
     name: Field,
     label: string,
     invalid: boolean,
-    message: ReactNode,
-    messageState?: 'err' | 'ok',
+    message: string | false,
+    messageState?: 'err' | 'good',
   ) => (
     <div css={fieldCss}>
       <label htmlFor={`${id}-${name}`}>{label}</label>
@@ -97,9 +87,12 @@ const PasswordPage = () => {
         onBlur={() => name === 'confirm' && setConfirmLeft(true)}
         css={inputCss(invalid ? 'err' : undefined)}
       />
-      <p id={`${id}-${name}-msg`} aria-live="polite" css={msgCss(messageState)}>
-        {message}
-      </p>
+      {/* 이 화면만 안내 줄은 문구가 있을 때만 생기고 아래가 밀린다 (BR-UX-0002 예외, audit 75) */}
+      {message && (
+        <p id={`${id}-${name}-msg`} aria-live="polite" css={msgCss(messageState)}>
+          {message}
+        </p>
+      )}
     </div>
   );
 
@@ -166,39 +159,20 @@ const PasswordPage = () => {
             'next',
             '새 비밀번호',
             nextInvalid,
-            tried && sameAsCurrent ? (
-              <span
-                css={css`
-                  color: ${ERROR};
-                `}
-              >
-                지금 비밀번호와 다른 비밀번호를 써 주세요.
-              </span>
-            ) : (
-              RULES.map(({ label, test }, i) => {
-                const met = test.test(next);
-                return (
-                  <Fragment key={label}>
-                    {i > 0 && ' \u00a0·\u00a0 '}
-                    <span
-                      css={css`
-                        color: ${met ? 'var(--color_06)' : tried ? ERROR : 'inherit'};
-                      `}
-                    >
-                      {label}
-                      {met ? ' ✓' : tried ? ' 필요' : ''}
-                    </span>
-                  </Fragment>
-                );
-              })
-            ),
+            // 새 비밀번호 칸은 늘 한 줄을 차지한다. 빨강은 [바꾸고 시작하기]를 누른 뒤부터(지금 동작 유지)
+            tried && sameAsCurrent
+              ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
+              : rulesMet
+                ? '사용할 수 있는 비밀번호입니다.'
+                : RULE_TEXT,
+            nextInvalid ? 'err' : rulesMet ? 'good' : undefined,
           )}
           {field(
             'confirm',
             '새 비밀번호 확인',
             confirmInvalid,
-            matches ? '두 비밀번호가 같아요.' : confirmInvalid && '두 비밀번호가 달라요.',
-            matches ? 'ok' : 'err',
+            matches ? '비밀번호가 일치합니다.' : confirmInvalid && '비밀번호가 일치하지 않습니다.',
+            matches ? 'good' : 'err',
           )}
           <button type="submit" aria-disabled={pending} css={bigButtonCss}>
             {forced ? '바꾸고 시작하기' : '비밀번호 바꾸기'}

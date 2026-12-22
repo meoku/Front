@@ -119,7 +119,7 @@ const AdminDialog = ({
           css={[
             msgCss('err'),
             css`
-              margin: var(--space_2) 0;
+              margin: 6px 0 10px;
             `,
           ]}
         >

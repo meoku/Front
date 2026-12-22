@@ -27,11 +27,14 @@ export const detailTitleCss = css`
   overflow-wrap: anywhere;
 `;
 
-/** 라벨 + 칸 + 안내 줄 한 묶음 */
+/** 라벨 → 8 → 칸 → 6 → 안내 줄 한 묶음 (design-spec.md 0절) */
 export const fieldCss = css`
   display: flex;
   flex-direction: column;
   gap: var(--space_2);
+  & > p {
+    margin-top: -2px;
+  }
   & > label {
     font-size: var(--font_size_14);
     font-weight: var(--font_weight_bold);
@@ -63,15 +66,29 @@ export const inputCss = (state?: 'err' | 'ok') => css`
   }
 `;
 
-/** 칸 아래 안내 줄. 글자가 없어도 자리를 차지해 상자 크기가 변하지 않는다 (BR-UX-0002) */
-export const msgCss = (state?: 'err' | 'ok') => css`
+/** 비밀번호 변경의 "맞음" 안내 글자 (design-spec.md 2절). 바탕·테두리에는 쓰지 않는다 */
+export const GOOD = '#1b7a43';
+
+/**
+ * 칸 아래 안내 줄. 글자가 없어도 자리를 차지해 상자 크기가 변하지 않는다 (BR-UX-0002).
+ * 왼쪽 시작은 칸 안 글자와 같다(칸 안쪽 여백 16, audit 75)
+ */
+export const msgCss = (state?: 'err' | 'ok' | 'good') => css`
+  box-sizing: border-box;
   height: 20px;
   margin: 0;
+  padding: 0 16px;
   overflow: hidden;
   font-size: 13px;
   line-height: 20px;
   white-space: nowrap;
-  color: ${state === 'err' ? ERROR : state === 'ok' ? 'var(--color_06)' : 'var(--color_05)'};
+  color: ${state === 'err'
+    ? ERROR
+    : state === 'ok'
+      ? 'var(--color_06)'
+      : state === 'good'
+        ? GOOD
+        : 'var(--color_05)'};
 `;
 
 /** 로그인·비밀번호 변경의 큰 버튼. 처리 중에도 모양은 그대로다 */
