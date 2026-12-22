@@ -70,35 +70,48 @@ const InputToolbar = ({
       >
         <ChevronLeft size={20} aria-hidden="true" />
       </button>
-      {/* 주 글자 자리 폭 172 고정 */}
-      <span
+      {/* 주 글자: 104×40 고정, 누르면 이번 주로 (audit 83) */}
+      <button
+        type="button"
+        aria-label={`${week} ${range}, 이번 주로`}
+        tabIndex={locked ? -1 : undefined}
+        onClick={onThisWeek}
         css={css`
           display: flex;
-          align-items: baseline;
+          flex-direction: column;
+          align-items: center;
           justify-content: center;
-          gap: 8px;
-          width: 172px;
+          width: 104px;
+          height: 40px;
+          padding: 0;
+          border: 0;
+          background: none;
+          font-family: inherit;
           white-space: nowrap;
+          cursor: pointer;
         `}
       >
         <b
           css={css`
-            font-size: var(--font_size_20);
+            font-size: 17px;
+            line-height: 20px;
             font-weight: var(--font_weight_bold);
-            color: var(--color_01);
+            color: #000;
           `}
         >
           {week}
         </b>
         <span
           css={css`
-            font-size: var(--font_size_14);
+            font-size: var(--font_size_12);
+            line-height: 16px;
             color: var(--color_05);
+            font-variant-numeric: tabular-nums;
           `}
         >
           {range}
         </span>
-      </span>
+      </button>
       <button
         type="button"
         aria-label="다음 주"
@@ -108,17 +121,9 @@ const InputToolbar = ({
       >
         <ChevronRight size={20} aria-hidden="true" />
       </button>
-      <AdminButton
-        type="button"
-        tabIndex={locked ? -1 : undefined}
-        onClick={onThisWeek}
-        css={toolButtonCss}
-      >
-        이번 주로
-      </AdminButton>
       <span
         css={css`
-          margin-left: 24px;
+          margin-left: 24px; /* 앞 묶음 간격 8 + 24 = 32 */
         `}
       >
         {template}

@@ -25,6 +25,7 @@ import Toast from '../../components/admin/Toast';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import InputToolbar from '../../components/admin/InputToolbar';
+import TemplateSelect from '../../components/admin/TemplateSelect';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import WeekMenu from '../../components/menu/WeekMenu';
 import { toBoardDays } from '../../components/menu/WeekMenuBoard';
@@ -52,6 +53,15 @@ import { addMeal, removeMealEverywhere } from '../../utils/template';
 
 const SHORT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const md = (menuDate: string) => `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
+
+/** 화면에 나온 날의 처음~끝: 12/21~25, 달이 바뀌면 12/28~1/2 */
+const weekRange = (menuDates: string[]) => {
+  if (menuDates.length === 0) return '';
+  const first = md(menuDates[0]);
+  const last = md(menuDates[menuDates.length - 1]);
+  if (first === last) return first;
+  return `${first}~${first.split('/')[0] === last.split('/')[0] ? last.split('/')[1] : last}`;
+};
 
 interface MenuInputProps {
   restaurantId: number;
@@ -346,18 +356,12 @@ const MenuInput = ({
       ),
   );
 
-  const shownDates = current.map(({ menuDate }) => md(menuDate));
-
   return (
     <>
       {(isLoading || saved.isFetching) && <Loading />}
       <InputToolbar
         week={getWeekOfMonth(weekDate)}
-        range={
-          shownDates.length > 0
-            ? `${shownDates[0]}~${shownDates[shownDates.length - 1].split('/').pop()}`
-            : ''
-        }
+        range={weekRange(current.map(({ menuDate }) => menuDate))}
         onPrev={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
         onNext={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
         onThisWeek={() => setDate(new Date())}
@@ -369,23 +373,15 @@ const MenuInput = ({
         registering={posting.current && isLoading}
         template={
           // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)
-          <select
-            aria-label="템플릿"
-            disabled={registered}
+          <TemplateSelect
+            locked={registered}
+            options={templates}
             value={template.templateId}
-            onChange={(e) => {
-              const id = Number(e.target.value);
+            onChange={(id) => {
               if (unsaved) setPendingTemplateId(id);
               else changeTemplate(id);
             }}
-            css={templateSelectCss}
-          >
-            {templates.map((t) => (
-              <option key={t.templateId} value={t.templateId}>
-                {t.templateName}
-              </option>
-            ))}
-          </select>
+          />
         }
       />
       {showPhotoUpload && (
@@ -785,25 +781,6 @@ const MenuInput = ({
   );
 };
 
-/** 템플릿 고르기 상자: 도구 줄 버튼과 같은 높이 40, 최소 폭 150 */
-const templateSelectCss = css`
-  min-width: 150px;
-  height: 40px;
-  padding: 0 14px;
-  border: var(--border_default);
-  border-radius: 10px;
-  background: var(--background_color_02);
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  font-weight: var(--font_weight_bold);
-  color: var(--color_06);
-  cursor: pointer;
-  &:disabled {
-    color: var(--color_04);
-    cursor: not-allowed;
-  }
-`;
-
 /** 템플릿을 한 번도 저장하지 않았을 때 (BR-MENU-0019, design-spec.md 6절) */
 const TemplateFirst = ({ search }: { search: string }) => {
   const navigate = useNavigate();
@@ -816,9 +793,7 @@ const TemplateFirst = ({ search }: { search: string }) => {
         range=""
         canRegister={false}
         template={
-          <select aria-label="템플릿" disabled css={templateSelectCss}>
-            <option>템플릿</option>
-          </select>
+          <TemplateSelect locked options={[{ templateId: 0, templateName: '템플릿' }]} value={0} />
         }
       />
       <div
