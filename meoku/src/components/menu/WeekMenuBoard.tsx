@@ -214,68 +214,6 @@ const MenuItems = ({
 };
 
 // 메인 메뉴 칸: 기존처럼 폭 242 상자 안에 [제목·메뉴·구분선]을 가운데 정렬.
-// 병합 칸은 구분선을 칸 맨 아래(옆 요일 일품 구분선과 같은 높이)에 두고 메뉴만 가운데 정렬한다.
-const MainBlock = ({
-  height,
-  merged,
-  hrGap,
-  children,
-}: {
-  height: number;
-  merged: boolean;
-  hrGap: number;
-  children: JSX.Element;
-}) => (
-  <div
-    css={css`
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      align-self: center;
-      width: 100%;
-      min-height: ${height}px;
-      flex: ${merged ? 1 : '0 0 auto'};
-    `}
-  >
-    {merged ? (
-      <>
-        <div
-          css={css`
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-          `}
-        >
-          {children}
-        </div>
-        <hr
-          css={css`
-            margin: ${hrGap}px 0 13px;
-            width: 88%;
-            border: none;
-            border-top: var(--border_default);
-          `}
-        />
-      </>
-    ) : (
-      <>
-        {children}
-        <hr
-          css={css`
-            margin-top: ${hrGap}px;
-            width: 88%;
-            border: none;
-            border-top: var(--border_default);
-          `}
-        />
-      </>
-    )}
-  </div>
-);
-
 interface Placed {
   detail: BoardDetail;
   main: boolean;
@@ -395,6 +333,8 @@ const WeekMenuBoard = ({
             </div>
             {placed && !closed ? (
               placed.map(({ detail, main, row, span, merged }, index) => (
+                // 칸은 그 줄 높이를 다 쓰고(같은 순번끼리 요일 높이가 같음) 메뉴는 칸 가운데,
+                // 코너 사이 구분선은 칸 맨 아래라 요일끼리 같은 높이에 그어진다
                 <div
                   key={index}
                   css={css`
@@ -402,54 +342,46 @@ const WeekMenuBoard = ({
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    padding: ${row === 0
-                      ? main
-                        ? layout.main.padding
-                        : layout.side.padding
-                      : `${main ? layout.main.gap : 10}px 0 0`};
+                    padding-top: ${row === 0 ? (main ? 20 : 10) : main ? layout.main.gap : 10}px;
+                    ${layoutName === 'dinner' && row === 0 && main ? 'padding-top: 0;' : ''}
                   `}
                 >
-                  {main ? (
-                    <MainBlock
-                      height={mainHeight(row, merged)}
+                  <div
+                    css={css`
+                      display: flex;
+                      flex: 1;
+                      flex-direction: column;
+                      justify-content: center;
+                      align-items: center;
+                      width: 100%;
+                      min-height: ${main
+                        ? mainHeight(row, merged)
+                        : layoutName === 'dinner'
+                          ? 60
+                          : 0}px;
+                    `}
+                  >
+                    <MenuItems
+                      detail={detail}
                       merged={merged}
-                      hrGap={layout.main.hrGap}
-                    >
-                      <MenuItems
-                        detail={detail}
-                        merged={merged}
-                        side={false}
-                        isFirstBlock={index === 0}
-                        isLastBlock={index === placed.length - 1}
-                        firstItemGap={12}
-                        isToday={day.isToday}
-                        newTagIds={newTagIds}
-                        width={width}
-                      />
-                    </MainBlock>
-                  ) : (
-                    <div
+                      side={!main}
+                      isFirstBlock
+                      isLastBlock={index === placed.length - 1}
+                      firstItemGap={main ? 12 : layout.side.firstItemGap}
+                      isToday={day.isToday}
+                      newTagIds={main ? newTagIds : []}
+                      width={width}
+                    />
+                  </div>
+                  {index < placed.length - 1 && (
+                    <hr
                       css={css`
-                        display: flex;
-                        flex-direction: column;
-                        justify-content: center;
-                        align-items: center;
-                        width: 100%;
-                        ${layoutName === 'dinner' ? 'min-height: 60px;' : ''}
+                        width: 88%;
+                        margin: ${main ? layout.main.hrGap : 10}px 0 0;
+                        border: none;
+                        border-top: var(--border_default);
                       `}
-                    >
-                      <MenuItems
-                        detail={detail}
-                        merged={false}
-                        side
-                        isFirstBlock
-                        isLastBlock={index === placed.length - 1}
-                        firstItemGap={layout.side.firstItemGap}
-                        isToday={day.isToday}
-                        newTagIds={[]}
-                        width={width}
-                      />
-                    </div>
+                    />
                   )}
                 </div>
               ))
