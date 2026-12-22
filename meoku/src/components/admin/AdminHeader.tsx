@@ -150,11 +150,44 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
       >
         <span
           css={css`
-            overflow: hidden;
-            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
           `}
         >
-          {[!passwordFirst && !onList && restaurantName, me?.id].filter(Boolean).join(' · ')}
+          <span
+            css={css`
+              overflow: hidden;
+              text-overflow: ellipsis;
+            `}
+          >
+            {!passwordFirst && !onList && restaurantName}
+          </span>
+          {/* 비공개 식당이면 이름 옆 작은 꼬리표 (audit 71).
+            shortcut: 식당 관리자는 공개 여부를 받는 API가 없어 최고 관리자에게만 보인다, 서버가 /user/me 에 주면 같이 쓴다 */}
+          {!passwordFirst && !onList && restaurant?.publicYn === 'N' && (
+            <span
+              css={css`
+                box-sizing: border-box;
+                display: inline-flex;
+                align-items: center;
+                height: 20px;
+                padding: 0 6px;
+                border: var(--border_default);
+                border-radius: 5px;
+                background: var(--background_color_02);
+                font-size: 11px;
+                font-weight: var(--font_weight_bold);
+                color: var(--color_05);
+              `}
+            >
+              비공개
+            </span>
+          )}
+          <span>
+            {[!passwordFirst && !onList && restaurantName && '·', me?.id].filter(Boolean).join(' ')}
+          </span>
         </span>
         <AdminButton type="button" small onClick={() => (unsaved ? setConfirming(true) : logout())}>
           로그아웃
