@@ -3,7 +3,7 @@
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
-import { SECTION, toSections } from '../../utils/menuSections';
+import { toMealSections } from '../../utils/menuSections';
 import { BoardDay, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
 
 const MobileMainDiv = styled.div`
@@ -27,22 +27,29 @@ const MobileMainMenuDiv = styled.div`
   padding: 1rem 0;
 `;
 
-const MEAL = {
-  lunch: { label: '점심', sections: [SECTION.LUNCH_MAIN, SECTION.LUNCH_SIDE] },
-  dinner: { label: '저녁', sections: [SECTION.DINNER_MAIN, SECTION.DINNER_SIDE] },
-};
-
 interface MobileMealMenuProps {
   day: BoardDay;
-  meal: 'lunch' | 'dinner';
+  /** 식사 이름 */
+  meal: string;
+  /** 그 주 식단표의 첫 식사인가 */
+  first: boolean;
 }
 
-const MobileMealMenu = ({ day, meal }: MobileMealMenuProps) => {
-  const { label, sections: mealSections } = MEAL[meal];
+const MobileMealMenu = ({ day, meal, first }: MobileMealMenuProps) => {
+  const label = meal;
+  const section = isReady(day)
+    ? toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)
+    : undefined;
+  // 관리자가 놓은 코너 차례대로 쌓는다 (audit 77)
+  const details = section ? section.all : [];
+  // 그날 이 식사가 없음: 등록한 날에 이 식사 칸이 없거나, 등록 전인데 템플릿상 운영하지 않음
+  const closed = isReady(day)
+    ? details.length === 0
+    : day.holidayFg !== 'Y' && day.meals !== undefined && !day.meals.includes(meal);
 
-  if (!isReady(day)) {
-    // 준비중/공휴일 카드는 점심 자리에만 하나 (기존과 같음)
-    if (meal === 'dinner') return null;
+  if (!isReady(day) && !closed) {
+    // 준비중/공휴일 카드는 첫 식사 자리에만 하나 (기존과 같음)
+    if (!first) return null;
     return (
       <MobileMainDiv>
         <div
@@ -85,8 +92,6 @@ const MobileMealMenu = ({ day, meal }: MobileMealMenuProps) => {
     );
   }
 
-  const sections = toSections(day.menuDetailsList ?? []);
-  const details = mealSections.flatMap((s) => sections[s]);
   const sticker = details.find((d) => d.dailyMenuCategory?.trim())?.dailyMenuCategory?.trim();
 
   return (
@@ -111,6 +116,25 @@ const MobileMealMenu = ({ day, meal }: MobileMealMenuProps) => {
           <TextB16>{label}</TextB16>
         </div>
       </MobileMainDiv>
+      {closed && (
+        <MobileMainDiv>
+          <div
+            css={css`
+              box-sizing: border-box;
+              width: 80%;
+              margin: 0.4rem auto;
+              padding: 14px 0;
+              border: 1px dashed var(--color_03);
+              border-radius: var(--radius_mobile);
+              background: var(--background_color_01);
+              text-align: center;
+              color: var(--color_04);
+            `}
+          >
+            <TextB16>운영 없음</TextB16>
+          </div>
+        </MobileMainDiv>
+      )}
       {details.map((detail, index) => {
         const items = (detail.subBridgeList ?? []).filter((item) =>
           showName(item.menuItemName).trim(),

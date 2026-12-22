@@ -1,8 +1,8 @@
 // 하루 식단(menuDetailsList)을 화면 구역으로 나눈다.
-// 저장 순서가 [점심 메인…, 점심 사이드…, 석식 메인…, 석식 사이드…] 이고
-// 메인은 mainMealYn='Y', 사이드는 'N' 이므로 Y/N 이 바뀌는 지점이 구역 경계다.
-// 메뉴 이름은 자유롭게 바뀌므로(특식 등) 이름으로 판단하지 않는다.
-// shortcut: 조회 쿼리에 ORDER BY 가 없어 저장 순서(PK)에 기댄다. 템플릿·DB 개편 때 구역 컬럼으로 바꾼다.
+// 코너마다 식사 이름(mealName)이 있으면 식사 순서(mealOrder)대로 첫 식사 = 점심, 둘째 = 저녁 구역이고
+// 그 안에서 mainMealYn 으로 메인·사이드를 나눈다.
+// 식사 이름이 없는 옛 데이터는 저장 순서 [점심 메인…, 점심 사이드…, 석식 메인…, 석식 사이드…] 에서
+// Y/N 이 바뀌는 지점을 구역 경계로 본다.
 
 export interface BoardItem {
   menuItemName?: string | null;
@@ -12,6 +12,8 @@ export interface BoardItem {
 export interface BoardDetail {
   menuDetailsName: string | null;
   mainMealYn?: string | null;
+  mealName?: string | null;
+  mealOrder?: number | null;
   dailyMenuCategory?: string | null; // 스티커 문구
   subBridgeList: BoardItem[];
 }
@@ -25,8 +27,23 @@ const isMain = (detail: BoardDetail) =>
     : !/plus|샐러드/i.test(detail.menuDetailsName ?? '');
 
 // 결과: 구역 4개, 각 구역에 menuDetailsList 의 인덱스 목록
+export const isMainCorner = (detail: BoardDetail) => isMain(detail);
+
 export const toSectionIndexes = (details: BoardDetail[]): number[][] => {
   const sections: number[][] = [[], [], [], []];
+  if (details.length > 0 && details.every((detail) => detail.mealName)) {
+    const orderOf = (name: string) =>
+      Math.min(...details.filter((d) => d.mealName === name).map((d) => d.mealOrder ?? 0));
+    const meals = [...new Set(details.map((detail) => detail.mealName as string))].sort(
+      (a, b) => orderOf(a) - orderOf(b),
+    );
+    details.forEach((detail, index) => {
+      // shortcut: 세 번째 식사부터는 저녁 구역에 같이 그린다. 식사 수만큼 행을 그리는 Slice 4 에서 바꾼다
+      const meal = Math.min(meals.indexOf(detail.mealName as string), 1);
+      sections[meal * 2 + (isMain(detail) ? 0 : 1)].push(index);
+    });
+    return sections;
+  }
   let section = 0;
   details.forEach((detail, index) => {
     // 짝수 구역 = 메인, 홀수 구역 = 사이드. 종류가 바뀌면 다음 구역으로 넘어간다
@@ -40,3 +57,36 @@ export const toSectionIndexes = (details: BoardDetail[]): number[][] => {
 
 export const toSections = <T extends BoardDetail>(details: T[]): T[][] =>
   toSectionIndexes(details).map((indexes) => indexes.map((i) => details[i]));
+
+export interface MealSection<T> {
+  name: string;
+  main: T[];
+  side: T[];
+  /** 관리자가 놓은 차례 그대로 (메인·사이드를 섞을 수 있음, audit 77) */
+  all: T[];
+}
+
+/**
+ * 하루 식단을 식사별 [메인, 사이드]로 나눈다. 식사 순서(mealOrder)대로.
+ * 식사 이름이 없는 옛 데이터는 위 구역 규칙으로 점심·저녁에 나눈다.
+ */
+export const toMealSections = <T extends BoardDetail>(details: T[]): MealSection<T>[] => {
+  if (details.length > 0 && details.every((detail) => detail.mealName)) {
+    const orderOf = (name: string) =>
+      Math.min(...details.filter((d) => d.mealName === name).map((d) => d.mealOrder ?? 0));
+    const names = [...new Set(details.map((detail) => detail.mealName as string))].sort(
+      (a, b) => orderOf(a) - orderOf(b),
+    );
+    return names.map((name) => ({
+      name,
+      main: details.filter((d) => d.mealName === name && isMain(d)),
+      side: details.filter((d) => d.mealName === name && !isMain(d)),
+      all: details.filter((d) => d.mealName === name),
+    }));
+  }
+  const [lunchMain, lunchSide, dinnerMain, dinnerSide] = toSections(details);
+  return [
+    { name: '점심', main: lunchMain, side: lunchSide, all: [...lunchMain, ...lunchSide] },
+    { name: '저녁', main: dinnerMain, side: dinnerSide, all: [...dinnerMain, ...dinnerSide] },
+  ];
+};

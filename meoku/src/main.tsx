@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.tsx';
+import RestaurantGate, { HomeRedirect } from './pages/Restaurant/RestaurantGate.tsx';
+import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import NotFoundPage from './pages/common/NotFoundPage.tsx';
 import Admin from './pages/admin/Admin.tsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,8 +12,11 @@ import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import { RecoilRoot } from 'recoil';
 import LoginPage from './pages/Login/LoginPage.tsx';
-import { isAdminCheckApi } from './api/userApi.ts';
-import Loading from './components/common/Loading.tsx';
+import ProtectedRoute from './components/admin/ProtectedRoute.tsx';
+import TemplatePage from './pages/admin/TemplatePage.tsx';
+import RestaurantManagePage from './pages/admin/RestaurantManagePage.tsx';
+import PasswordPage from './pages/admin/PasswordPage.tsx';
+import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
 import { registerSW } from 'virtual:pwa-register';
@@ -32,57 +36,57 @@ registerSW({
   },
 });
 
-function ProtectedRoute({ children }: { children: React.ReactElement }) {
-  const token = sessionStorage.getItem('access_token');
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const checkAdmin = async () => {
-      try {
-        const response = await isAdminCheckApi();
-        if (response === 200) {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-      } catch (err) {
-        alert('관리자가 아닙니다.!');
-        window.location.href = '/login';
-        console.error('관리자 여부 확인 실패:', err);
-        setIsAdmin(false);
-      }
-    };
-    if (token) {
-      checkAdmin();
-    }
-  }, [token]);
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (isAdmin === null) {
-    return <Loading />;
-  }
-
-  if (!isAdmin) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-}
-
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <App />,
+    element: <HomeRedirect />,
     errorElement: <NotFoundPage />,
+  },
+  {
+    path: '/restaurants/:addressCode',
+    element: <RestaurantGate />,
+  },
+  {
+    path: '/restaurants',
+    element: <RestaurantSearchPage />,
   },
   {
     path: '/admin',
     element: (
       <ProtectedRoute>
         <Admin />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/restaurants',
+    element: (
+      <ProtectedRoute adminOnly>
+        <RestaurantManagePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/password',
+    element: (
+      <ProtectedRoute>
+        <PasswordPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/info',
+    element: (
+      <ProtectedRoute>
+        <RestaurantInfoPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/template',
+    element: (
+      <ProtectedRoute>
+        <TemplatePage />
       </ProtectedRoute>
     ),
   },
