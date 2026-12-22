@@ -36,7 +36,7 @@ import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
 import TemplateTabs from './TemplateTabs';
 import Toast from './Toast';
-import { ERROR } from './adminStyles';
+import { toolButtonCss, toolPrimaryCss } from './adminStyles';
 
 interface TemplateEditorProps {
   restaurantId: number;
@@ -75,8 +75,6 @@ const TemplateEditor = ({
   const [showErrors, setShowErrors] = useState(false);
   const [editMealId, setEditMealId] = useState<number | null>(null);
   const [removingDay, setRemovingDay] = useState<number | null>(null);
-  // 이 화면에서 저장에 성공한 시각 (템플릿 응답에는 시각이 없다)
-  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     id: number;
     text: string;
@@ -112,7 +110,6 @@ const TemplateEditor = ({
     mutationFn: () => saveTemplate(restaurantId, { ...template, content: toContent(draft) }),
     onSuccess: (saved) => {
       const first = !templates.some((t) => t.savedYn === 'Y');
-      setSavedAt(new Date().toTimeString().slice(0, 5));
       if (first)
         setToast({
           id: Date.now(),
@@ -151,7 +148,6 @@ const TemplateEditor = ({
 
   const changeDraft = (next: TemplateDraft) => {
     setDraft(next);
-    setSavedAt(null);
     save.reset();
     action.reset();
   };
@@ -161,7 +157,6 @@ const TemplateEditor = ({
     setSelectedId(next.templateId);
     setDraft(filled(toDraft(next.content)));
     setShowErrors(false);
-    setSavedAt(null);
     save.reset();
   };
 
@@ -227,18 +222,6 @@ const TemplateEditor = ({
 
   const actionError = action.isError ? getErrorMessage(action.error, SAVE_FAILED) : null;
   const neverSaved = template.savedYn === 'N';
-  // 상태 글자는 문장으로 쓰지 않는다. 폭 96 고정
-  const status = save.isPending
-    ? { text: '저장 중', color: 'var(--color_05)', bold: false }
-    : save.isError
-      ? { text: '저장 실패', color: ERROR, bold: true }
-      : unsaved
-        ? { text: '고침', color: '#000', bold: true }
-        : savedAt
-          ? { text: `저장됨 ${savedAt}`, color: 'var(--color_05)', bold: false }
-          : neverSaved
-            ? { text: '저장 전', color: '#000', bold: true }
-            : { text: '저장됨', color: 'var(--color_05)', bold: false };
   const canSave = !busy && (unsaved || neverSaved || save.isError);
 
   function showPlace(dayOfWeek?: number, mealId?: number) {
@@ -381,67 +364,8 @@ const TemplateEditor = ({
     <div
       css={css`
         position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
       `}
     >
-      <div
-        css={css`
-          display: flex;
-          align-items: center;
-          height: 48px;
-        `}
-      >
-        <h1
-          css={css`
-            margin-right: auto;
-            font-size: 28px;
-            font-weight: var(--font_weight_bold);
-            color: var(--color_06);
-          `}
-        >
-          템플릿
-        </h1>
-        <AdminButton type="button" small onClick={coach.start}>
-          안내 다시 보기
-        </AdminButton>
-        <span
-          data-coach="save"
-          css={css`
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 14px;
-            margin-left: 20px;
-          `}
-        >
-          <span
-            role="status"
-            css={css`
-              width: 96px;
-              font-size: var(--font_size_14);
-              font-weight: ${status.bold
-                ? 'var(--font_weight_bold)'
-                : 'var(--font_weight_regular)'};
-              color: ${status.color};
-              text-align: right;
-              white-space: nowrap;
-            `}
-          >
-            {status.text}
-          </span>
-          {/* disabled 로 막으면 키보드 포커스가 버튼을 떠난다 */}
-          <AdminButton
-            type="button"
-            primary
-            aria-disabled={!canSave}
-            onClick={() => canSave && handleSave()}
-          >
-            템플릿 저장
-          </AdminButton>
-        </span>
-      </div>
       <TemplateTabs
         templates={templates}
         selected={template}
@@ -483,6 +407,24 @@ const TemplateEditor = ({
             },
           })
         }
+        right={
+          <>
+            <AdminButton type="button" onClick={coach.start} css={toolButtonCss}>
+              안내 다시 보기
+            </AdminButton>
+            {/* 상태 글자는 없다. 저장할 것이 없으면 흐리다. disabled 로 막으면 키보드 포커스가 버튼을 떠난다 */}
+            <AdminButton
+              type="button"
+              primary
+              data-coach="save"
+              aria-disabled={!canSave}
+              onClick={() => canSave && handleSave()}
+              css={toolPrimaryCss}
+            >
+              {save.isPending ? '저장 중' : '템플릿 저장'}
+            </AdminButton>
+          </>
+        }
         onDelete={() =>
           openDialog({
             title: `'${template.templateName}' 템플릿을 삭제할까요?`,
@@ -499,14 +441,14 @@ const TemplateEditor = ({
       />
       {/* 저장하는 동안 고친 내용이 응답으로 덮이지 않게 입력을 막는다 */}
       <fieldset
-        key={template.templateId}
-        disabled={busy}
         css={css`
           min-width: 0;
           margin: 0;
-          padding: 0;
+          padding: 28px 40px 40px;
           border: none;
         `}
+        key={template.templateId}
+        disabled={busy}
       >
         <div
           css={css`

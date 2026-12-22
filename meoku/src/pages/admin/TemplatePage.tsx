@@ -63,10 +63,7 @@ const TemplatePage = () => {
       <AdminHeader unsaved={unsaved} />
       <main
         css={css`
-          max-width: 1600px;
           box-sizing: border-box;
-          margin: 0 auto;
-          padding: 28px 40px 40px;
         `}
       >
         <TemplateContentArea onUnsavedChange={setUnsaved} />

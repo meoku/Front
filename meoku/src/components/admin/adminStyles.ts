@@ -66,6 +66,29 @@ export const inputCss = (state?: 'err' | 'ok') => css`
   }
 `;
 
+/** 도구 줄 (design-spec.md 0절 "도구 줄"): 흰 띠, 높이 68, 아래 1px #ccc */
+export const toolbarCss = css`
+  border-bottom: var(--border_default);
+  background: var(--background_color_02);
+`;
+
+/** 도구 줄 안 버튼·선택 상자: 높이 40, 둥글기 10, 좌우 14, 글자 14 굵게 */
+export const toolButtonCss = css`
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: var(--font_size_14);
+`;
+
+/** 도구 줄의 주요 버튼: 폭 116 고정. 글자가 바뀌어도 폭이 같다 */
+export const toolPrimaryCss = css`
+  width: 116px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: var(--font_size_14);
+`;
+
 /** 비밀번호 변경의 "맞음" 안내 글자 (design-spec.md 2절). 바탕·테두리에는 쓰지 않는다 */
 export const GOOD = '#1b7a43';
 

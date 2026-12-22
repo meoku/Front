@@ -1,7 +1,7 @@
 // Admin.tsx — SCR-MENU-0007 메뉴 등록. 템플릿과 같은 날 카드에 등록 안 한 날은 템플릿 빈칸, 등록한 날은 저장된 내용을 깐다.
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useRecoilState } from 'recoil';
@@ -22,9 +22,9 @@ import DayCard, { dayCardIconButtonCss } from '../../components/admin/DayCard';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import StickerPopover from '../../components/admin/StickerPopover';
 import Toast from '../../components/admin/Toast';
-import { ERROR } from '../../components/admin/adminStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
+import InputToolbar from '../../components/admin/InputToolbar';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import WeekMenu from '../../components/menu/WeekMenu';
 import { toBoardDays } from '../../components/menu/WeekMenuBoard';
@@ -336,91 +336,29 @@ const MenuInput = ({
       ),
   );
 
-  // 상태 글자: 문장으로 쓰지 않는다. 폭 96 고정
-  const status = failed
-    ? { text: '등록 실패', color: ERROR, bold: true }
-    : registered && unsaved
-      ? { text: `고침 ${changedDates.length}일`, color: '#000', bold: true }
-      : registered
-        ? { text: '등록됨', color: 'var(--color_05)', bold: false }
-        : { text: '등록 전', color: 'var(--color_05)', bold: false };
   const shownDates = current.map(({ menuDate }) => md(menuDate));
 
   return (
     <>
       {(isLoading || saved.isFetching) && <Loading />}
-      <div
-        data-coach="input-toolbar"
-        css={css`
-          border-bottom: var(--border_default);
-          background: var(--background_color_02);
-        `}
-      >
-        <div
-          css={css`
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            width: 1200px;
-            max-width: calc(100% - 40px);
-            height: 68px;
-            margin: 0 auto;
-          `}
-        >
-          <button
-            type="button"
-            aria-label="이전 주"
-            onClick={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
-            css={[
-              dayCardIconButtonCss,
-              css`
-                width: 44px;
-                height: 44px;
-                border-radius: 10px;
-              `,
-            ]}
-          >
-            <ChevronLeft size={22} aria-hidden="true" />
-          </button>
-          <b
-            css={css`
-              font-size: 26px;
-              font-weight: var(--font_weight_bold);
-              color: var(--color_01);
-              white-space: nowrap;
-            `}
-          >
-            {getWeekOfMonth(weekDate)}
-          </b>
-          <span
-            css={css`
-              font-size: var(--font_size_14);
-              color: var(--color_05);
-              white-space: nowrap;
-            `}
-          >
-            {shownDates.length > 0 &&
-              `${shownDates[0]}~${shownDates[shownDates.length - 1].split('/').pop()}`}
-          </span>
-          <button
-            type="button"
-            aria-label="다음 주"
-            onClick={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
-            css={[
-              dayCardIconButtonCss,
-              css`
-                width: 44px;
-                height: 44px;
-                border-radius: 10px;
-              `,
-            ]}
-          >
-            <ChevronRight size={22} aria-hidden="true" />
-          </button>
-          <AdminButton type="button" small onClick={() => setDate(new Date())}>
-            이번 주로
-          </AdminButton>
-          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016) */}
+      <InputToolbar
+        week={getWeekOfMonth(weekDate)}
+        range={
+          shownDates.length > 0
+            ? `${shownDates[0]}~${shownDates[shownDates.length - 1].split('/').pop()}`
+            : ''
+        }
+        onPrev={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
+        onNext={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
+        onThisWeek={() => setDate(new Date())}
+        onGuide={coach.start}
+        onPreview={() => setIsPreviewOpen(true)}
+        onRegister={() => setConfirmUpload(true)}
+        // 등록할 것이 있으면(등록 전·고침·실패 뒤) 켜진다
+        canRegister={!isLoading && (unsaved || failed)}
+        registering={posting.current && isLoading}
+        template={
+          // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)
           <select
             aria-label="템플릿"
             disabled={registered}
@@ -430,24 +368,7 @@ const MenuInput = ({
               if (unsaved) setPendingTemplateId(id);
               else changeTemplate(id);
             }}
-            css={css`
-              min-width: 150px;
-              height: 44px;
-              margin-left: 28px;
-              padding: 0 14px;
-              border: var(--border_default);
-              border-radius: var(--radius_widget);
-              background: var(--background_color_02);
-              font-family: inherit;
-              font-size: 15px;
-              font-weight: var(--font_weight_bold);
-              color: var(--color_06);
-              cursor: pointer;
-              &:disabled {
-                color: var(--color_04);
-                cursor: not-allowed;
-              }
-            `}
+            css={templateSelectCss}
           >
             {templates.map((t) => (
               <option key={t.templateId} value={t.templateId}>
@@ -455,44 +376,8 @@ const MenuInput = ({
               </option>
             ))}
           </select>
-          <AdminButton
-            type="button"
-            small
-            onClick={coach.start}
-            css={css`
-              margin-left: auto;
-            `}
-          >
-            안내 다시 보기
-          </AdminButton>
-          <span
-            role="status"
-            css={css`
-              width: 96px;
-              font-size: var(--font_size_14);
-              font-weight: ${status.bold
-                ? 'var(--font_weight_bold)'
-                : 'var(--font_weight_regular)'};
-              color: ${status.color};
-              text-align: right;
-              white-space: nowrap;
-            `}
-          >
-            {status.text}
-          </span>
-          <AdminButton type="button" onClick={() => setIsPreviewOpen(true)}>
-            미리보기
-          </AdminButton>
-          <AdminButton
-            type="button"
-            primary
-            aria-disabled={isLoading}
-            onClick={() => !isLoading && setConfirmUpload(true)}
-          >
-            등록하기
-          </AdminButton>
-        </div>
-      </div>
+        }
+      />
       {showPhotoUpload && (
         <div
           css={css`
@@ -890,10 +775,23 @@ const MenuInput = ({
   );
 };
 
-const lockedArrowCss = css`
-  width: 44px;
-  height: 44px;
+/** 템플릿 고르기 상자: 도구 줄 버튼과 같은 높이 40, 최소 폭 150 */
+const templateSelectCss = css`
+  min-width: 150px;
+  height: 40px;
+  padding: 0 14px;
+  border: var(--border_default);
   border-radius: 10px;
+  background: var(--background_color_02);
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  color: var(--color_06);
+  cursor: pointer;
+  &:disabled {
+    color: var(--color_04);
+    cursor: not-allowed;
+  }
 `;
 
 /** 템플릿을 한 번도 저장하지 않았을 때 (BR-MENU-0019, design-spec.md 6절) */
@@ -902,68 +800,17 @@ const TemplateFirst = ({ search }: { search: string }) => {
   return (
     <>
       {/* 도구 줄은 같은 자리에 흐리게 잠가 둔다 */}
-      <div
-        aria-hidden="true"
-        css={css`
-          border-bottom: var(--border_default);
-          background: var(--background_color_02);
-        `}
-      >
-        <div
-          css={css`
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            width: 1200px;
-            max-width: calc(100% - 40px);
-            height: 68px;
-            margin: 0 auto;
-            opacity: 0.4;
-            pointer-events: none;
-          `}
-        >
-          <span css={[dayCardIconButtonCss, lockedArrowCss]}>
-            <ChevronLeft size={22} />
-          </span>
-          <b
-            css={css`
-              font-size: 26px;
-              font-weight: var(--font_weight_bold);
-              color: var(--color_01);
-            `}
-          >
-            {getWeekOfMonth(new Date())}
-          </b>
-          <span css={[dayCardIconButtonCss, lockedArrowCss]}>
-            <ChevronRight size={22} />
-          </span>
-          <AdminButton type="button" tabIndex={-1} small>
-            이번 주로
-          </AdminButton>
-          <AdminButton
-            type="button"
-            tabIndex={-1}
-            css={css`
-              min-width: 150px;
-              margin-left: 28px;
-            `}
-          >
-            템플릿
-          </AdminButton>
-          <AdminButton
-            type="button"
-            tabIndex={-1}
-            css={css`
-              margin-left: auto;
-            `}
-          >
-            미리보기
-          </AdminButton>
-          <AdminButton type="button" tabIndex={-1} primary>
-            등록하기
-          </AdminButton>
-        </div>
-      </div>
+      <InputToolbar
+        locked
+        week={getWeekOfMonth(new Date())}
+        range=""
+        canRegister={false}
+        template={
+          <select aria-label="템플릿" disabled css={templateSelectCss}>
+            <option>템플릿</option>
+          </select>
+        }
+      />
       <div
         css={css`
           display: flex;
