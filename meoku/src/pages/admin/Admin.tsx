@@ -47,7 +47,7 @@ import {
   toUploadPayload,
   weekDates,
 } from '../../utils/menuWeek';
-import { addMeal, mealCornersFrom } from '../../utils/template';
+import { addMeal, removeMealEverywhere } from '../../utils/template';
 
 const SHORT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const md = (menuDate: string) => `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
@@ -572,27 +572,20 @@ const MenuInput = ({
                       setWeek((prev) => ({ ...prev, meals }));
                     }}
                     onAddMeal={() => {
-                      const next = addMeal({
-                        meals: week.meals,
-                        days: week.days.map((d) => ({ dayOfWeek: 0, corners: d.corners })),
-                      });
+                      const next = addMeal(week);
                       setEditMealId(next.meals[next.meals.length - 1].id);
-                      setWeek((prev) => ({
-                        meals: next.meals,
-                        days: prev.days.map((d, i) => ({ ...d, corners: next.days[i].corners })),
-                      }));
+                      setWeek(next);
                     }}
-                    restoreCorners={(mealId) =>
-                      mealCornersFrom(
-                        week.days.map((d) => ({ dayOfWeek: 0, corners: d.corners })),
-                        index,
-                        mealId,
-                      ).map((corner) => ({
-                        ...corner,
-                        lines: corner.lines.map(() => ''),
-                        lineData: undefined,
-                        detail: undefined,
-                      }))
+                    onRemoveMeal={(mealId) => {
+                      setFailed(false);
+                      setWeek((prev) => removeMealEverywhere(prev, mealId));
+                    }}
+                    mealHasText={(mealId) =>
+                      week.days.some((d) =>
+                        d.corners.some(
+                          (c) => c.mealId === mealId && c.lines.some((line) => line.trim()),
+                        ),
+                      )
                     }
                     cornerExtra={(cornerIndex) => {
                       const detail = day.corners[cornerIndex].detail;

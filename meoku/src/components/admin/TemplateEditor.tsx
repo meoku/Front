@@ -19,7 +19,8 @@ import {
   DAY_NAMES,
   dayName,
   DraftDay,
-  mealCornersFrom,
+  fillMissingMeals,
+  removeMealEverywhere,
   nextDayOfWeek,
   sortDays,
   sortTemplates,
@@ -52,6 +53,12 @@ interface DialogState {
   run: (name: string) => Promise<void> | void;
 }
 
+/** 요일마다 식사가 다른 예전 템플릿은 빠진 요일을 채워 연다. 저장하면 모든 요일이 같아진다 */
+const filled = (draft: TemplateDraft): TemplateDraft => ({
+  meals: draft.meals,
+  days: fillMissingMeals(draft.meals, draft.days),
+});
+
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
 const TemplateEditor = ({
@@ -63,7 +70,7 @@ const TemplateEditor = ({
   const [templates, setTemplates] = useState(() => sortTemplates(initialTemplates));
   const [selectedId, setSelectedId] = useState(templates[0].templateId);
   const template = templates.find(({ templateId }) => templateId === selectedId) ?? templates[0];
-  const [draft, setDraft] = useState(() => toDraft(template.content));
+  const [draft, setDraft] = useState(() => filled(toDraft(template.content)));
   // 저장을 눌러 본 뒤부터 잘못된 곳을 표시하고, 고치면 바로 사라진다
   const [showErrors, setShowErrors] = useState(false);
   const [editMealId, setEditMealId] = useState<number | null>(null);
@@ -114,7 +121,7 @@ const TemplateEditor = ({
           go: () => navigate(`/admin${window.location.search}`),
         });
       replaceTemplate(saved);
-      setDraft(toDraft(saved.content));
+      setDraft(filled(toDraft(saved.content)));
       setShowErrors(false);
       // 처음 저장하면 머리의 메뉴 등록 자물쇠가 풀린다
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
@@ -152,7 +159,7 @@ const TemplateEditor = ({
 
   const openTemplate = (next: RestaurantTemplate) => {
     setSelectedId(next.templateId);
-    setDraft(toDraft(next.content));
+    setDraft(filled(toDraft(next.content)));
     setShowErrors(false);
     setSavedAt(null);
     save.reset();
@@ -537,7 +544,7 @@ const TemplateEditor = ({
                     setEditMealId(next.meals[next.meals.length - 1].id);
                     changeDraft(next);
                   }}
-                  restoreCorners={(mealId) => mealCornersFrom(days, index, mealId)}
+                  onRemoveMeal={(mealId) => changeDraft(removeMealEverywhere(draft, mealId))}
                   head={
                     <>
                       <label

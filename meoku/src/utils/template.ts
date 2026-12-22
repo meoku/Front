@@ -101,31 +101,70 @@ export const blankMainCorner = (mealId: number): DraftCorner => ({
   lines: defaultLines('Y'),
 });
 
-/** 화면 순서: 식사마다 메인 코너들 다음 사이드 코너들. 배열 안 차례는 그대로 */
+/** 한 식사의 코너. 관리자가 놓은 배열 차례 그대로다(메인·사이드를 다시 정렬하지 않음, audit 77) */
 export const cornerOrder = <T extends DraftCorner>(corners: T[], mealId: number) =>
   corners
     .map((corner, index) => ({ corner, index }))
-    .filter(({ corner }) => corner.mealId === mealId)
-    .sort((a, b) => Number(b.corner.mainMealYn === 'Y') - Number(a.corner.mainMealYn === 'Y'));
+    .filter(({ corner }) => corner.mealId === mealId);
 
-/** 식사를 다시 넣을 때: 그 식사가 있는 가장 가까운 앞 요일(없으면 뒤 요일)의 코너를 복사한다 */
-export const mealCornersFrom = (days: DraftDay[], dayIndex: number, mealId: number) => {
+/** 그 식사가 있는 가장 가까운 앞 요일(없으면 뒤 요일)의 코너를 빈 줄로 복사한다 */
+const mealCornersFrom = (days: { corners: DraftCorner[] }[], dayIndex: number, mealId: number) => {
   const order = [...days.slice(0, dayIndex).reverse(), ...days.slice(dayIndex + 1)];
   const source = order.find(({ corners }) => corners.some((corner) => corner.mealId === mealId));
   const copied = source?.corners.filter((corner) => corner.mealId === mealId) ?? [];
   return copied.length > 0
-    ? copied.map((corner) => ({ ...corner, lines: [...corner.lines] }))
+    ? copied.map(({ mealId: id, cornerName, mainMealYn, lines }) => ({
+        mealId: id,
+        cornerName,
+        mainMealYn,
+        lines: lines.map(() => ''),
+      }))
     : [blankMainCorner(mealId)];
 };
 
+/**
+ * 식사는 모든 요일이 같이 쓴다(audit 77). 요일마다 식사가 다른 예전 데이터를 불러오면
+ * 빠진 요일에 가까운 요일의 그 식사 코너를 빈 줄로 채운다
+ */
+export const fillMissingMeals = <D extends { corners: DraftCorner[] }>(
+  meals: DraftMeal[],
+  days: D[],
+): D[] =>
+  days.map((day, i) => {
+    const missing = meals.filter(({ id }) => !day.corners.some(({ mealId }) => mealId === id));
+    if (missing.length === 0) return day;
+    return {
+      ...day,
+      corners: [...day.corners, ...missing.flatMap(({ id }) => mealCornersFrom(days, i, id))],
+    };
+  });
+
 /** 새 식사는 모든 요일에 빈 메인 코너 1개로 들어간다 */
-export const addMeal = ({ meals, days }: TemplateDraft): TemplateDraft => {
+export const addMeal = <D extends { corners: DraftCorner[] }>({
+  meals,
+  days,
+}: {
+  meals: DraftMeal[];
+  days: D[];
+}): { meals: DraftMeal[]; days: D[] } => {
   const id = Math.max(-1, ...meals.map((meal) => meal.id)) + 1;
   return {
     meals: [...meals, { id, name: '' }],
     days: days.map((day) => ({ ...day, corners: [...day.corners, blankMainCorner(id)] })),
   };
 };
+
+/** 식사는 모든 요일에서 같이 빠진다 (audit 77) */
+export const removeMealEverywhere = <D extends { corners: DraftCorner[] }>(
+  { meals, days }: { meals: DraftMeal[]; days: D[] },
+  mealId: number,
+): { meals: DraftMeal[]; days: D[] } => ({
+  meals: meals.filter(({ id }) => id !== mealId),
+  days: days.map((day) => ({
+    ...day,
+    corners: day.corners.filter((corner) => corner.mealId !== mealId),
+  })),
+});
 
 export const removeMeal = ({ meals, days }: TemplateDraft, mealId: number): TemplateDraft => ({
   meals: meals.filter(({ id }) => id !== mealId),

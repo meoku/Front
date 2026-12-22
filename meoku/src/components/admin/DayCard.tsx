@@ -1,17 +1,28 @@
 // 템플릿과 메뉴 등록이 같이 쓰는 날 카드 (캔버스 7-2 모양, design-spec.md 4절)
-// 식사 띠 · 뺀 식사 상자 · 코너 상자 · 메뉴 줄을 카드 안에서 바로 고친다. 고치기 창은 없다
+// 식사 띠 · 코너 상자 · 메뉴 줄을 카드 안에서 바로 고친다. 고치기 창은 없다
 import { css } from '@emotion/react';
 import { GripVertical, Plus, Trash2, X } from 'lucide-react';
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  DragEvent,
+  KeyboardEvent,
+  ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   cornerOrder,
+  defaultLines,
   DraftCorner,
   DraftMeal,
   MAX_LINES,
-  defaultLines,
   moveItem,
   TemplateError,
 } from '../../utils/template';
+import AdminButton from './AdminButton';
+import { objectJosa } from '../../utils/josa';
 import { ConfirmBubble } from './CornerControls';
 import { ERROR } from './adminStyles';
 
@@ -57,7 +68,108 @@ const handleCss = (light: boolean) => css`
   background: none;
   color: ${light ? 'rgba(255, 255, 255, 0.8)' : 'var(--color_04)'};
   cursor: grab;
+  &:active {
+    cursor: grabbing;
+  }
 `;
+
+/** 놓을 자리 가로선. 간격 10 안에 겹쳐 그려 아래 내용을 밀지 않는다 (design-spec.md 4절 "끌기 효과") */
+const dropLineCss = (side: 'before' | 'after') => css`
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  ${side === 'before' ? 'top: -7px;' : 'bottom: -7px;'}
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color_01);
+  pointer-events: none;
+`;
+
+/** 식사 빼기 확인 창 (360×139, design-spec.md 4절 "식사 빼기") */
+const MealRemoveDialog = ({
+  title,
+  description,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  description?: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={`${id}-title`}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+      css={css`
+        box-sizing: border-box;
+        width: 360px;
+        padding: 24px;
+        border: var(--border_default);
+        border-radius: var(--radius_widget);
+        background: var(--background_color_02);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        &::backdrop {
+          background: rgba(17, 17, 17, 0.5);
+        }
+      `}
+    >
+      <h2
+        id={`${id}-title`}
+        css={css`
+          font-size: var(--font_size_18);
+          font-weight: var(--font_weight_bold);
+          line-height: 25px;
+          color: var(--color_06);
+          word-break: keep-all;
+        `}
+      >
+        {title}
+      </h2>
+      {description && (
+        <p
+          css={css`
+            margin-top: 6px;
+            font-size: var(--font_size_14);
+            color: var(--color_05);
+          `}
+        >
+          {description}
+        </p>
+      )}
+      <div
+        css={css`
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+          margin-top: 20px;
+        `}
+      >
+        <AdminButton type="button" onClick={onCancel}>
+          취소
+        </AdminButton>
+        <AdminButton type="button" dark onClick={onConfirm}>
+          빼기
+        </AdminButton>
+      </div>
+    </dialog>
+  );
+};
+
+type Drag = { kind: 'meal'; index: number } | { kind: 'corner'; index: number };
+type Drop = { kind: 'meal' | 'corner'; index: number; side: 'before' | 'after' };
 
 export interface DayCardProps {
   /** template: 메뉴 줄은 회색 글자 "메뉴 N". input: 메뉴 줄이 입력칸 */
@@ -76,8 +188,10 @@ export interface DayCardProps {
   /** 식사 이름·순서는 모든 날이 같이 쓴다 */
   onMealsChange: (meals: DraftMeal[]) => void;
   onAddMeal: () => void;
-  /** 뺀 식사를 다시 넣을 때 깔 코너 */
-  restoreCorners: (mealId: number) => DraftCorner[];
+  /** 식사는 모든 날에서 같이 빠진다 (audit 77) */
+  onRemoveMeal: (mealId: number) => void;
+  /** 빼려는 식사에 적어 둔 메뉴가 있는가 (메뉴 등록) */
+  mealHasText?: (mealId: number) => boolean;
   /** 코너 줄 맨 아래 [코너 삭제] 앞에 붙는 것 (메뉴 등록의 [스티커]) */
   cornerExtra?: (cornerIndex: number) => ReactNode;
   /** 있으면 카드 몸 대신 그린다 (공휴일) */
@@ -96,19 +210,29 @@ const DayCard = ({
   onCornersChange,
   onMealsChange,
   onAddMeal,
-  restoreCorners,
+  onRemoveMeal,
+  mealHasText,
   cornerExtra,
   bodyOverride,
 }: DayCardProps) => {
   const input = mode === 'input';
-  const [confirm, setConfirm] = useState<
-    { kind: 'meal'; mealId: number } | { kind: 'corner'; index: number } | null
-  >(null);
+  const [confirm, setConfirm] = useState<number | null>(null);
+  const [removingMeal, setRemovingMeal] = useState<DraftMeal | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [focusCorner, setFocusCorner] = useState<number | null>(null);
-  const drag = useRef<{ kind: 'meal' | 'corner'; index: number } | null>(null);
-  const presentMeals = new Set(corners.map(({ mealId }) => mealId));
-  const canRemoveMeal = presentMeals.size > 1;
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drop, setDrop] = useState<Drop | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  // 끄는 동안 카드 밖으로 나가면 선을 지운다. 거기서 놓으면 제자리
+  useEffect(() => {
+    if (!drag) return;
+    const onOver = (e: globalThis.DragEvent) => {
+      if (!cardRef.current?.contains(e.target as Node)) setDrop(null);
+    };
+    document.addEventListener('dragover', onOver);
+    return () => document.removeEventListener('dragover', onOver);
+  }, [drag]);
+  const shown = meals.filter(({ id }) => corners.some(({ mealId }) => mealId === id));
 
   useEffect(() => {
     if (editMealId !== undefined && editMealId !== null) setEditing(editMealId);
@@ -120,25 +244,80 @@ const DayCard = ({
   const hasError = (mealId?: number, cornerIndex?: number) =>
     errors.some((e) => e.mealId === mealId && e.cornerIndex === cornerIndex);
 
-  // 같은 식사·같은 종류 안에서만 옮긴다 (BR-MENU-0017)
-  const moveCorner = (from: number, to: number) => {
-    if (from === to) return;
-    const a = corners[from];
-    const b = corners[to];
-    if (a.mealId !== b.mealId || a.mainMealYn !== b.mainMealYn) return;
-    onCornersChange(moveItem(corners, from, to));
+  // 코너를 to 번 코너 앞(before)·뒤(after)로 옮긴 결과. 같은 식사 안이면 어디든 놓는다 (audit 77).
+  // 자기 자리나 결과가 같은 자리면 null (선도 그리지 않고, 놓아도 그대로)
+  const cornerResult = (from: number, to: number, side: 'before' | 'after') => {
+    if (from === to || corners[from].mealId !== corners[to].mealId) return null;
+    const rest = corners.filter((_, i) => i !== from);
+    const target = rest.indexOf(corners[to]);
+    const at = side === 'before' ? target : target + 1;
+    const next = [...rest.slice(0, at), corners[from], ...rest.slice(at)];
+    return next.some((corner, i) => corner !== corners[i]) ? next : null;
+  };
+
+  const mealResult = (from: number, to: number, side: 'before' | 'after') => {
+    if (from === to) return null;
+    const at = side === 'before' ? to : to + 1;
+    const next = moveItem(meals, from, at > from ? at - 1 : at);
+    return next.some((meal, i) => meal !== meals[i]) ? next : null;
+  };
+
+  const placeCorner = (from: number, to: number, side: 'before' | 'after') => {
+    const next = cornerResult(from, to, side);
+    if (next) onCornersChange(next);
+  };
+
+  const endDrag = () => {
+    setDrag(null);
+    setDrop(null);
+  };
+
+  // 끄는 중 놓을 자리를 정한다. 놓을 수 없거나 그대로인 자리면 선을 지운다
+  const showDrop = (next: Drop | null) => {
+    if (next?.kind !== drop?.kind || next?.index !== drop?.index || next?.side !== drop?.side)
+      setDrop(next);
+  };
+
+  const overCorner = (e: DragEvent, index: number) => {
+    // 식사를 끄는 중이면 식사 묶음이 처리한다
+    if (drag?.kind === 'meal') return;
+    if (drag?.kind !== 'corner') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const box = e.currentTarget.getBoundingClientRect();
+    const side = e.clientY < box.top + box.height / 2 ? 'before' : 'after';
+    showDrop(cornerResult(drag.index, index, side) ? { kind: 'corner', index, side } : null);
+  };
+
+  const overMeal = (e: DragEvent, index: number) => {
+    if (drag?.kind !== 'meal') return;
+    e.preventDefault();
+    const box = e.currentTarget.getBoundingClientRect();
+    const side = e.clientY < box.top + box.height / 2 ? 'before' : 'after';
+    showDrop(mealResult(drag.index, index, side) ? { kind: 'meal', index, side } : null);
+  };
+
+  // 놓으면 마지막으로 보였던 선의 자리로 간다. 선이 없으면 제자리
+  const dropHere = () => {
+    if (drag && drop && drag.kind === drop.kind) {
+      const next =
+        drag.kind === 'corner'
+          ? cornerResult(drag.index, drop.index, drop.side)
+          : mealResult(drag.index, drop.index, drop.side);
+      if (next && drag.kind === 'corner') onCornersChange(next as DraftCorner[]);
+      if (next && drag.kind === 'meal') onMealsChange(next as DraftMeal[]);
+    }
+    endDrag();
   };
 
   const cornerKeys = (e: KeyboardEvent, index: number) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
-    const group = cornerOrder(corners, corners[index].mealId).filter(
-      ({ corner }) => corner.mainMealYn === corners[index].mainMealYn,
-    );
+    const group = cornerOrder(corners, corners[index].mealId);
     const at = group.findIndex((item) => item.index === index);
     const target = group[at + (e.key === 'ArrowUp' ? -1 : 1)];
     if (!target) return;
-    moveCorner(index, target.index);
+    placeCorner(index, target.index, e.key === 'ArrowUp' ? 'before' : 'after');
     setFocusCorner(target.index);
   };
 
@@ -150,12 +329,10 @@ const DayCard = ({
     onMealsChange(moveItem(meals, index, to));
   };
 
+  // 새 코너는 그 식사 맨 아래에 메인, 빈 줄 5개 (audit 77)
   const addCorner = (mealId: number) => {
-    // 새 코너는 늘 메인, 빈 줄 5개로 시작하고 그 식사의 메인 코너들 맨 뒤에 놓인다 (audit 73)
     const group = cornerOrder(corners, mealId);
-    const mains = group.filter(({ corner }) => corner.mainMealYn === 'Y');
-    const anchor = mains[mains.length - 1] ?? group[group.length - 1];
-    const after = anchor ? anchor.index : corners.length - 1;
+    const after = group.length > 0 ? group[group.length - 1].index : corners.length - 1;
     const next = [...corners];
     next.splice(after + 1, 0, {
       mealId,
@@ -170,6 +347,7 @@ const DayCard = ({
   return (
     <section
       aria-label={label}
+      ref={cardRef}
       css={css`
         position: relative;
         flex: none;
@@ -197,6 +375,8 @@ const DayCard = ({
       </div>
       {bodyOverride ?? (
         <div
+          onDrop={dropHere}
+          onDragOver={(e) => drag && e.preventDefault()}
           css={css`
             display: flex;
             flex-direction: column;
@@ -204,72 +384,28 @@ const DayCard = ({
             padding: 14px;
           `}
         >
-          {meals.map((meal, mealIndex) => {
-            const present = presentMeals.has(meal.id);
+          {shown.map((meal) => {
+            const mealIndex = meals.indexOf(meal);
             const mealLabel = meal.name.trim() || '새 식사';
-            if (!present) {
-              return (
-                <div
-                  key={meal.id}
-                  css={css`
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    box-sizing: border-box;
-                    height: 32px;
-                    padding: 0 4px 0 10px;
-                    border: 1px dashed var(--color_03);
-                    border-radius: 8px;
-                    background: var(--background_color_01);
-                    font-size: var(--font_size_14);
-                    font-weight: var(--font_weight_bold);
-                    color: var(--color_05);
-                  `}
-                >
-                  <span>
-                    {mealLabel} {input ? '(오늘 없음)' : '(이 요일 없음)'}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`${label} ${mealLabel} 넣기`}
-                    onClick={() => onCornersChange([...corners, ...restoreCorners(meal.id)])}
-                    css={css`
-                      height: 28px;
-                      padding: 0 10px;
-                      border: 0;
-                      border-radius: 6px;
-                      background: var(--color_06);
-                      font-family: inherit;
-                      font-size: 12px;
-                      font-weight: var(--font_weight_bold);
-                      color: var(--background_color_02);
-                      cursor: pointer;
-                    `}
-                  >
-                    넣기
-                  </button>
-                </div>
-              );
-            }
             const group = cornerOrder(corners, meal.id);
+            const draggingMeal = drag?.kind === 'meal' && drag.index === mealIndex;
             return (
               <div
                 key={meal.id}
                 data-meal={meal.id}
+                onDragOver={(e) => overMeal(e, mealIndex)}
                 css={css`
                   position: relative;
                   display: flex;
                   flex-direction: column;
                   gap: 10px;
+                  opacity: ${draggingMeal ? 0.35 : 1};
                 `}
               >
+                {drop?.kind === 'meal' && drop.index === mealIndex && (
+                  <div aria-hidden="true" css={dropLineCss(drop.side)} />
+                )}
                 <div
-                  onDragOver={(e) => drag.current?.kind === 'meal' && e.preventDefault()}
-                  onDrop={() => {
-                    if (drag.current?.kind === 'meal')
-                      onMealsChange(moveItem(meals, drag.current.index, mealIndex));
-                    drag.current = null;
-                  }}
                   css={css`
                     display: flex;
                     align-items: center;
@@ -289,7 +425,14 @@ const DayCard = ({
                     type="button"
                     draggable
                     aria-label={`${mealLabel} 순서 바꾸기`}
-                    onDragStart={() => (drag.current = { kind: 'meal', index: mealIndex })}
+                    onDragStart={(e) => {
+                      // 띠와 그 안 코너 전체가 끌린다
+                      const block = e.currentTarget.closest('[data-meal]');
+                      if (block) e.dataTransfer.setDragImage(block, 20, 16);
+                      e.dataTransfer.effectAllowed = 'move';
+                      setDrag({ kind: 'meal', index: mealIndex });
+                    }}
+                    onDragEnd={endDrag}
                     onKeyDown={(e) => mealKeys(e, mealIndex)}
                     css={handleCss(true)}
                   >
@@ -350,68 +493,39 @@ const DayCard = ({
                       {meal.name}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    disabled={!canRemoveMeal}
-                    aria-label={`${label} ${mealLabel} 빼기`}
-                    title={canRemoveMeal ? undefined : '식사가 1개 이상 있어야 해요'}
-                    onClick={() => setConfirm({ kind: 'meal', mealId: meal.id })}
-                    css={css`
-                      flex: none;
-                      height: 28px;
-                      margin-left: auto;
-                      padding: 0 10px;
-                      border: 0;
-                      border-radius: 6px;
-                      background: rgba(255, 255, 255, 0.16);
-                      font-family: inherit;
-                      font-size: 12px;
-                      font-weight: var(--font_weight_bold);
-                      color: var(--background_color_02);
-                      cursor: pointer;
-                      &:disabled {
-                        color: rgba(255, 255, 255, 0.4);
-                        cursor: not-allowed;
-                      }
-                    `}
-                  >
-                    빼기
-                  </button>
+                  {/* 마지막 식사는 뺄 수 없어 [빼기]를 그리지 않는다. 띠 크기는 그대로 */}
+                  {shown.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`${mealLabel} 빼기`}
+                      onClick={() => setRemovingMeal(meal)}
+                      css={css`
+                        flex: none;
+                        height: 28px;
+                        margin-left: auto;
+                        padding: 0 10px;
+                        border: 0;
+                        border-radius: 6px;
+                        background: rgba(255, 255, 255, 0.16);
+                        font-family: inherit;
+                        font-size: 12px;
+                        font-weight: var(--font_weight_bold);
+                        color: var(--background_color_02);
+                        cursor: pointer;
+                      `}
+                    >
+                      빼기
+                    </button>
+                  )}
                 </div>
-                {confirm?.kind === 'meal' && confirm.mealId === meal.id && (
-                  <ConfirmBubble
-                    label={`${label} ${mealLabel} 빼기 확인`}
-                    title={`${label}에서 ${mealLabel}을(를) 뺄까요?`}
-                    description="이 식사의 코너가 모두 빠져요."
-                    confirmText="빼기"
-                    top={38}
-                    side="right"
-                    onCancel={() => setConfirm(null)}
-                    onConfirm={() => {
-                      setConfirm(null);
-                      onCornersChange(corners.filter((corner) => corner.mealId !== meal.id));
-                    }}
-                  />
-                )}
                 {group.map(({ corner, index }) => {
                   const name = corner.cornerName.trim() || '새 코너';
                   const isMain = corner.mainMealYn === 'Y';
+                  const draggingCorner = drag?.kind === 'corner' && drag.index === index;
                   return (
                     <div
                       key={index}
-                      onDragOver={(e) => {
-                        const from = drag.current;
-                        if (
-                          from?.kind === 'corner' &&
-                          corners[from.index].mealId === corner.mealId &&
-                          corners[from.index].mainMealYn === corner.mainMealYn
-                        )
-                          e.preventDefault();
-                      }}
-                      onDrop={() => {
-                        if (drag.current?.kind === 'corner') moveCorner(drag.current.index, index);
-                        drag.current = null;
-                      }}
+                      onDragOver={(e) => overCorner(e, index)}
                       css={css`
                         position: relative;
                         box-sizing: border-box;
@@ -419,8 +533,13 @@ const DayCard = ({
                         border: 1px solid
                           ${hasError(corner.mealId, index) ? ERROR : 'var(--color_03)'};
                         border-radius: 12px;
+                        background: var(--background_color_02);
+                        opacity: ${draggingCorner ? 0.35 : 1};
                       `}
                     >
+                      {drop?.kind === 'corner' && drop.index === index && (
+                        <div aria-hidden="true" css={dropLineCss(drop.side)} />
+                      )}
                       <div
                         css={css`
                           display: flex;
@@ -438,7 +557,15 @@ const DayCard = ({
                               setFocusCorner(null);
                             }
                           }}
-                          onDragStart={() => (drag.current = { kind: 'corner', index })}
+                          onDragStart={(e) => {
+                            const box = e.currentTarget.closest(
+                              '[data-meal] > div:not(:first-child)',
+                            );
+                            if (box) e.dataTransfer.setDragImage(box, 20, 16);
+                            e.dataTransfer.effectAllowed = 'move';
+                            setDrag({ kind: 'corner', index });
+                          }}
+                          onDragEnd={endDrag}
                           onKeyDown={(e) => cornerKeys(e, index)}
                           css={handleCss(false)}
                         >
@@ -633,7 +760,7 @@ const DayCard = ({
                           disabled={group.length <= 1}
                           aria-label={`${name} 코너 삭제`}
                           title={group.length <= 1 ? '코너가 1개 이상 있어야 해요' : undefined}
-                          onClick={() => setConfirm({ kind: 'corner', index })}
+                          onClick={() => setConfirm(index)}
                           css={[
                             iconButtonCss,
                             css`
@@ -645,7 +772,7 @@ const DayCard = ({
                           <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
-                      {confirm?.kind === 'corner' && confirm.index === index && (
+                      {confirm === index && (
                         <ConfirmBubble
                           label={`${name} 코너 삭제 확인`}
                           title={`${name} 코너를 삭제할까요?`}
@@ -690,6 +817,18 @@ const DayCard = ({
             + 식사 추가
           </button>
         </div>
+      )}
+      {removingMeal && (
+        <MealRemoveDialog
+          title={`${removingMeal.name.trim() || '새 식사'}${objectJosa(removingMeal.name.trim() || '새 식사')} 모든 요일에서 뺄까요?`}
+          description={mealHasText?.(removingMeal.id) ? '적어 둔 메뉴도 지워져요.' : undefined}
+          onCancel={() => setRemovingMeal(null)}
+          onConfirm={() => {
+            const id = removingMeal.id;
+            setRemovingMeal(null);
+            onRemoveMeal(id);
+          }}
+        />
       )}
     </section>
   );

@@ -3,7 +3,14 @@ import type { adminMenu, adminMenuDetails, bridgeData } from '../type/type';
 import type { RestaurantTemplate } from '../type/restaurant';
 import { toSectionIndexes } from './menuSections';
 import { formatDate } from './dateUtils';
-import { cornerOrder, dayName, defaultLines, DraftCorner, DraftMeal } from './template';
+import {
+  cornerOrder,
+  dayName,
+  defaultLines,
+  DraftCorner,
+  DraftMeal,
+  fillMissingMeals,
+} from './template';
 
 /** date 가 속한 주의 월~일 'YYYY-MM-DD' 7개 */
 export const weekDates = (date: Date): string[] => {
@@ -164,7 +171,15 @@ export const toUploadPayload = (
       }
       continue;
     }
-    for (const detail of details) {
+    // 식사 하나를 통째로 비운 날은 그 식사를 빼고 보낸다 (F0029). 적은 식사 안의 빈 코너는 막는다
+    const written = details.filter((detail) =>
+      details.some(
+        (other) =>
+          (other.mealName ?? '') === (detail.mealName ?? '') &&
+          other.subBridgeList.some((row) => hasText(row.menuItemName)),
+      ),
+    );
+    for (const detail of written) {
       if (!hasText(detail.menuDetailsName)) {
         return {
           payload: [],
@@ -180,22 +195,16 @@ export const toUploadPayload = (
         };
       }
     }
-    const order = dayMeals(details, []).present.map((meal) => meal.name);
     payload.push({
       ...day,
-      // 화면에 보이는 식사 순서대로 다시 번호를 매기고, 빈 줄은 빼고 이름·스티커 앞뒤 공백을 정리한다
-      menuDetailsList: order.flatMap((mealName, i) =>
-        details
-          .filter((detail) => (detail.mealName ?? '') === mealName)
-          .map((detail) => ({
-            ...detail,
-            mealName: mealName.trim(),
-            mealOrder: i + 1,
-            menuDetailsName: detail.menuDetailsName?.trim() ?? '',
-            dailyMenuCategory: detail.dailyMenuCategory?.trim() || null,
-            subBridgeList: detail.subBridgeList.filter((row) => hasText(row.menuItemName)),
-          })),
-      ),
+      // 식사 번호(mealOrder)는 그 주 식사 목록의 번호 그대로 둔다. 빈 줄은 빼고 이름·스티커 앞뒤 공백을 정리한다
+      menuDetailsList: written.map((detail) => ({
+        ...detail,
+        mealName: (detail.mealName ?? '').trim(),
+        menuDetailsName: detail.menuDetailsName?.trim() ?? '',
+        dailyMenuCategory: detail.dailyMenuCategory?.trim() || null,
+        subBridgeList: detail.subBridgeList.filter((row) => hasText(row.menuItemName)),
+      })),
     });
   }
   return { payload, error: null };
@@ -216,27 +225,32 @@ export interface InputWeek {
 
 /** 식사는 템플릿 차례 다음 그 주에만 있는 식사. 이름·순서는 그 주 모든 날이 같이 쓴다 */
 export const toInputWeek = (days: adminMenu[], templateMeals: string[]): InputWeek => {
-  const names = [...templateMeals];
-  days.forEach(({ menuDetailsList }) =>
-    dayMeals(menuDetailsList ?? [], []).present.forEach(({ name }) => {
-      if (!names.includes(name)) names.push(name);
-    }),
+  const present = days.flatMap(({ menuDetailsList }) =>
+    dayMeals(menuDetailsList ?? [], []).present.map(({ name }) => name),
   );
+  // 그 주에 쓰는 식사만: 템플릿 차례 다음 그 주에만 있는 식사
+  const names = templateMeals.filter((name) => present.includes(name));
+  present.forEach((name) => !names.includes(name) && names.push(name));
+  const meals = names.map((name, id) => ({ id, name }));
   return {
-    meals: names.map((name, id) => ({ id, name })),
-    days: days.map((day) => ({
-      menuDate: day.menuDate,
-      holiday: day.holidayFg === 'Y',
-      source: day,
-      corners: (day.menuDetailsList ?? []).map((detail) => ({
-        mealId: names.indexOf(detail.mealName ?? ''),
-        cornerName: detail.menuDetailsName ?? '',
-        mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
-        lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
-        lineData: detail.subBridgeList,
-        detail,
+    meals,
+    // 식사는 그 주 모든 날이 같이 쓴다. 그날 없는 식사는 가까운 날의 코너를 빈 줄로 채운다 (audit 77)
+    days: fillMissingMeals(
+      meals,
+      days.map((day) => ({
+        menuDate: day.menuDate,
+        holiday: day.holidayFg === 'Y',
+        source: day,
+        corners: (day.menuDetailsList ?? []).map((detail) => ({
+          mealId: names.indexOf(detail.mealName ?? ''),
+          cornerName: detail.menuDetailsName ?? '',
+          mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
+          lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
+          lineData: detail.subBridgeList,
+          detail,
+        })),
       })),
-    })),
+    ),
   };
 };
 
@@ -246,8 +260,10 @@ export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
   return {
     ...day.source,
     holidayFg: day.holiday ? 'Y' : 'N',
-    menuDetailsList: used.flatMap((meal, i) =>
-      cornerOrder(day.corners, meal.id).map(({ corner }) => {
+    // 식사 번호는 그 주 식사 목록의 번호 그대로 보낸다 (F0029, 서버 확인 중)
+    menuDetailsList: used.flatMap((meal) => {
+      const i = meals.indexOf(meal);
+      return cornerOrder(day.corners, meal.id).map(({ corner }) => {
         const base =
           corner.detail ?? blankCorner(meal.name, i + 1, '', corner.mainMealYn === 'Y', 0);
         return {
@@ -262,7 +278,7 @@ export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
             menuItemName,
           })),
         };
-      }),
-    ),
+      });
+    }),
   };
 };
