@@ -84,9 +84,18 @@ const MenuInput = ({
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   const [sticker, setSticker] = useState<{ day: string; index: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [toast, setToast] = useState<{ id: number; text: string; go?: () => void } | null>(null);
-  // 다른 사람이 먼저 고쳤을 때의 알림. 저절로 사라지지 않는다
-  const [conflict, setConflict] = useState<string | null>(null);
+  // 알림은 한 번에 하나. 나중 것이 앞의 것을 바꾼다.
+  // reload: 다른 사람이 먼저 고쳤을 때의 알림. 도구 줄 아래에 뜨고 저절로 사라지지 않는다
+  const [toast, setToast] = useState<{
+    id: number;
+    text: string;
+    go?: () => void;
+    reload?: boolean;
+  } | null>(null);
+  const setConflict = (text: string | null) =>
+    text
+      ? setToast({ id: Date.now(), text, reload: true })
+      : setToast((prev) => (prev?.reload ? null : prev));
   const resetMode = useRef<ResetMode>('all');
   const [resetTick, setResetTick] = useState(0);
 
@@ -185,12 +194,12 @@ const MenuInput = ({
     setConfirmUpload(false);
     if (posting.current) return;
     // 고친 날만 그날 내용 전체(version 포함)를 보낸다. 서버가 바뀐 줄만 고친다
-    const { payload, error } = toUploadPayload(
+    const { payload, error, menuDate } = toUploadPayload(
       current.filter(({ menuDate }) => changedDates.includes(menuDate)),
+      (saved.data ?? []).map(({ menuDate }) => menuDate),
     );
     if (error) {
-      const at = current.find((day) => error.startsWith(dayLabelOf(day.menuDate)[0]));
-      setToast({ id: Date.now(), text: error, go: at && (() => showDay(at.menuDate)) });
+      setToast({ id: Date.now(), text: error, go: menuDate ? () => showDay(menuDate) : undefined });
       return;
     }
     if (payload.length === 0) {
@@ -582,6 +591,7 @@ const MenuInput = ({
                       ).map((corner) => ({
                         ...corner,
                         lines: corner.lines.map(() => ''),
+                        lineData: undefined,
                         detail: undefined,
                       }))
                     }
@@ -766,23 +776,22 @@ const MenuInput = ({
           ]}
         />
       )}
-      {conflict && (
+      {toast && (
         <Toast
-          persist
-          onClose={() => setConflict(null)}
+          key={toast.id}
+          persist={toast.reload}
+          onClose={() => setToast(null)}
+          // 도구 줄을 가리지 않게 그 아래에 뜬다
           css={css`
-            top: 142px;
+            top: 152px;
           `}
         >
-          {conflict}
-          <button type="button" onClick={() => setConfirmReload(true)}>
-            새로 불러오기
-          </button>
-        </Toast>
-      )}
-      {toast && (
-        <Toast key={toast.id} onClose={() => setToast(null)}>
           {toast.text}
+          {toast.reload && (
+            <button type="button" onClick={() => setConfirmReload(true)}>
+              새로 불러오기
+            </button>
+          )}
           {toast.go && (
             <button
               type="button"

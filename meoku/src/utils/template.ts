@@ -15,6 +15,8 @@ export interface DraftCorner {
   mainMealYn: 'Y' | 'N';
   /** 메뉴 줄. 템플릿은 빈 글자이고 줄 수가 메뉴 개수(menuCount)다 */
   lines: string[];
+  /** 줄마다 붙은 원래 정보(메뉴 등록의 저장된 줄). 줄을 빼고 더할 때 같이 따라간다 */
+  lineData?: unknown[];
 }
 
 export const MAX_LINES = 20;

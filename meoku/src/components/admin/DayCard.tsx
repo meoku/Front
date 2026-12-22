@@ -151,17 +151,17 @@ const DayCard = ({
   };
 
   const addCorner = (mealId: number) => {
+    // 새 코너는 늘 메인, 빈 줄 5개로 시작하고 그 식사의 메인 코너들 맨 뒤에 놓인다 (audit 73)
     const group = cornerOrder(corners, mealId);
-    const last = group[group.length - 1]?.corner;
-    const kind = last?.mainMealYn ?? 'Y';
-    // 같은 종류의 마지막 코너 바로 뒤에 넣는다
-    const after = group.length > 0 ? group[group.length - 1].index : corners.length - 1;
+    const mains = group.filter(({ corner }) => corner.mainMealYn === 'Y');
+    const anchor = mains[mains.length - 1] ?? group[group.length - 1];
+    const after = anchor ? anchor.index : corners.length - 1;
     const next = [...corners];
     next.splice(after + 1, 0, {
       mealId,
       cornerName: '',
-      mainMealYn: kind,
-      lines: defaultLines(kind),
+      mainMealYn: 'Y',
+      lines: defaultLines('Y'),
     });
     onCornersChange(next);
     setFocusCorner(after + 1);
@@ -562,6 +562,7 @@ const DayCard = ({
                             onClick={() =>
                               update(index, {
                                 lines: corner.lines.filter((_, i) => i !== lineIndex),
+                                lineData: corner.lineData?.filter((_, i) => i !== lineIndex),
                               })
                             }
                             css={css`
@@ -599,7 +600,12 @@ const DayCard = ({
                         <button
                           type="button"
                           disabled={corner.lines.length >= MAX_LINES}
-                          onClick={() => update(index, { lines: [...corner.lines, ''] })}
+                          onClick={() =>
+                            update(index, {
+                              lines: [...corner.lines, ''],
+                              lineData: corner.lineData && [...corner.lineData, undefined],
+                            })
+                          }
                           css={css`
                             display: flex;
                             align-items: center;

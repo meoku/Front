@@ -692,7 +692,14 @@ const TemplateEditor = ({
       </fieldset>
       {coach.open && <Coach steps={coachSteps} onClose={coach.finish} />}
       {toast && (
-        <Toast key={toast.id} onClose={() => setToast(null)}>
+        <Toast
+          key={toast.id}
+          onClose={() => setToast(null)}
+          // 머리 줄(상태 글자·저장 버튼)을 가리지 않게 그 아래에 뜬다
+          css={css`
+            top: 156px;
+          `}
+        >
           {toast.text}
           {toast.go && (
             <button

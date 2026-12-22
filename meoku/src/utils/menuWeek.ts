@@ -141,7 +141,8 @@ const hasText = (value?: string | null) => Boolean(value?.trim());
  */
 export const toUploadPayload = (
   week: adminMenu[],
-): { payload: adminMenu[]; error: string | null } => {
+  registeredDates: string[] = [],
+): { payload: adminMenu[]; error: string | null; menuDate?: string } => {
   const payload: adminMenu[] = [];
   for (const day of week) {
     const [name, dayNum] = dayLabelOf(day.menuDate);
@@ -152,14 +153,31 @@ export const toUploadPayload = (
     }
     const details = day.menuDetailsList ?? [];
     if (!details.some((detail) => detail.subBridgeList.some((row) => hasText(row.menuItemName)))) {
+      // 등록한 날을 비우면 조용히 빠지거나 되돌아가지 않게 막는다 (audit 73)
+      if (registeredDates.includes(day.menuDate)) {
+        const [, m, d] = day.menuDate.split('-').map(Number);
+        return {
+          payload: [],
+          error: `${m}월 ${d}일 식단을 지우려면 [이 날 식단 삭제]를 눌러 주세요.`,
+          menuDate: day.menuDate,
+        };
+      }
       continue;
     }
     for (const detail of details) {
       if (!hasText(detail.menuDetailsName)) {
-        return { payload: [], error: `${label}에 이름이 없는 메뉴 칸이 있습니다.` };
+        return {
+          payload: [],
+          error: `${label}에 이름이 없는 메뉴 칸이 있습니다.`,
+          menuDate: day.menuDate,
+        };
       }
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
-        return { payload: [], error: `${label} '${detail.menuDetailsName}' 메뉴가 비어 있습니다.` };
+        return {
+          payload: [],
+          error: `${label} '${detail.menuDetailsName}' 메뉴가 비어 있습니다.`,
+          menuDate: day.menuDate,
+        };
       }
     }
     const order = dayMeals(details, []).present.map((meal) => meal.name);
@@ -215,6 +233,7 @@ export const toInputWeek = (days: adminMenu[], templateMeals: string[]): InputWe
         cornerName: detail.menuDetailsName ?? '',
         mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
         lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
+        lineData: detail.subBridgeList,
         detail,
       })),
     })),
@@ -237,8 +256,9 @@ export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
           mealOrder: i + 1,
           menuDetailsName: corner.cornerName,
           mainMealYn: corner.mainMealYn,
+          // 줄의 번호·태그는 줄을 따라간다. 새 줄은 빈 정보로 시작한다
           subBridgeList: corner.lines.map((menuItemName, k) => ({
-            ...(base.subBridgeList[k] ?? blankRow(k)),
+            ...((corner.lineData?.[k] as bridgeData | undefined) ?? blankRow(k)),
             menuItemName,
           })),
         };
