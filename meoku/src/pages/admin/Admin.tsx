@@ -127,6 +127,16 @@ const MenuInput = ({
           .map(({ menuDate }) => menuDate)
       : [];
   const unsaved = changedDates.length > 0;
+  // 등록할 것: 고친 등록한 날, 또는 메뉴를 적었거나 공휴일로 정한 빈 날. 빈 주에서 식사 이름·차례만 바꾼 것은 아니다
+  const hasWork = current.some(
+    (day) =>
+      changedDates.includes(day.menuDate) &&
+      (isRegistered(day.menuDate) ||
+        day.holidayFg === 'Y' ||
+        (day.menuDetailsList ?? []).some((detail) =>
+          detail.subBridgeList.some((row) => row.menuItemName?.trim()),
+        )),
+  );
   const registered = (saved.data ?? []).length > 0;
 
   useEffect(() => {
@@ -355,7 +365,7 @@ const MenuInput = ({
         onPreview={() => setIsPreviewOpen(true)}
         onRegister={() => setConfirmUpload(true)}
         // 등록할 것이 있으면(등록 전·고침·실패 뒤) 켜진다
-        canRegister={!isLoading && (unsaved || failed)}
+        canRegister={!isLoading && (hasWork || failed)}
         registering={posting.current && isLoading}
         template={
           // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)

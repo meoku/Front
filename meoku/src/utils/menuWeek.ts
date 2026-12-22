@@ -119,9 +119,30 @@ export const weekMealNames = (saved: adminMenu[], templateMeals: string[]): stri
     }),
   );
   const registered = [...order.keys()].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-  const names = templateMeals.map((name, i) => registered[i] ?? name);
-  registered.forEach((name) => !names.includes(name) && names.push(name));
-  return names;
+  const names = [...templateMeals];
+  const taken = new Set<number>();
+  // 1. 같은 이름끼리 먼저 짝짓는다 (저녁만 등록한 날의 저녁은 템플릿 저녁 자리)
+  const rest = registered.filter((name) => {
+    const at = templateMeals.indexOf(name);
+    if (at < 0 || taken.has(at)) return true;
+    taken.add(at);
+    return false;
+  });
+  // 2. 남은 것은 등록된 식사 번호(mealOrder = 그 주 식사 번호)의 자리, 그 자리도 차 있으면 빈 자리 차례로
+  rest.forEach((name) => {
+    const byOrder = (order.get(name) ?? 0) - 1;
+    const at =
+      byOrder >= 0 && byOrder < names.length && !taken.has(byOrder)
+        ? byOrder
+        : names.findIndex((_, i) => !taken.has(i));
+    if (at < 0) names.push(name);
+    else {
+      names[at] = name;
+      taken.add(at);
+    }
+  });
+  // 3. 한 주 안에서 식사 이름이 겹치지 않게 한다
+  return [...new Set(names)];
 };
 
 /**
