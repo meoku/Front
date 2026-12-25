@@ -211,9 +211,7 @@ const AdminComments = ({
                   onHide={() =>
                     change(comment, () => setCommentHidden(restaurantId, commentId, true))
                   }
-                  onClear={() =>
-                    change(comment, () => clearCommentReports(restaurantId, commentId))
-                  }
+                  onClear={() => change(comment, () => clearCommentReports(restaurantId, comment))}
                 />
               )}
               {!reply && !hiddenBy && !isOpen('edit') && (

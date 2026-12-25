@@ -38,16 +38,19 @@ export interface Report {
 export const fetchReports = async (restaurantId: number): Promise<Report[]> =>
   (await axiosInstance.get<Report[]>(`${path(restaurantId)}/reports`)).data;
 
-/** [문제없음]: 다시 보이고, 고치기 전에는 더 신고해도 숨지 않는다 */
-export const clearPostReports = async (restaurantId: number, postId: number): Promise<void> => {
-  await axiosInstance.put(`${path(restaurantId)}/posts/${postId}/cleared`);
+/** [문제없음]: 다시 보이고, 고치기 전에는 더 신고해도 숨지 않는다. 읽은 내용을 보내 그사이 고친 글이면 409 */
+export const clearPostReports = async (
+  restaurantId: number,
+  { postId, title, content }: AdminPost,
+): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/posts/${postId}/cleared`, { title, content });
 };
 
 export const clearCommentReports = async (
   restaurantId: number,
-  commentId: number,
+  { commentId, content }: AdminComment,
 ): Promise<void> => {
-  await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}/cleared`);
+  await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}/cleared`, { content });
 };
 
 /** 관리 화면의 글. locked 면 최고 관리자가 숨긴 것이라 title·content·nickname 이 null 이다 */

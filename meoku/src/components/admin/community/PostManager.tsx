@@ -1,7 +1,8 @@
 // 관리 화면의 글과 메뉴 제안: 왼쪽 목록, 오른쪽 고른 글. 숨긴 것도 모두 보인다 (BR-COMMUNITY-0006)
 import { css } from '@emotion/react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AdminPost,
   clearPostReports,
@@ -194,6 +195,8 @@ interface PostDetailProps {
   focusId: number | null;
   /** 신고를 처리했다 */
   onHandled: () => void;
+  /** 처음부터 없는 글이다 */
+  onMissing: () => void;
 }
 
 const PostDetail = ({
@@ -205,6 +208,7 @@ const PostDetail = ({
   writer,
   focusId,
   onHandled,
+  onMissing,
 }: PostDetailProps) => {
   const what = kind === 'BOARD' ? '글' : '제안';
   const queryClient = useQueryClient();
@@ -222,6 +226,11 @@ const PostDetail = ({
     queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'posts'] });
     queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'reports'] });
   }, [lost, queryClient, restaurantId]);
+
+  const missing = !post && getErrorStatus(error) === 404;
+  useEffect(() => {
+    if (missing) onMissing();
+  }, [missing, onMissing]);
 
   if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 {what}이에요</p>;
   if (!post) return error ? <ErrorNotice onRetry={() => refetch()} /> : <Loading />;
@@ -309,7 +318,7 @@ const PostDetail = ({
           hidden={post.hiddenBy !== null}
           pending={pending}
           onHide={() => change(() => setPostHidden(restaurantId, postId, true))}
-          onClear={() => change(() => clearPostReports(restaurantId, postId))}
+          onClear={() => change(() => clearPostReports(restaurantId, post))}
         />
       )}
       {post.kind === 'SUGGESTION' ? (
@@ -356,14 +365,24 @@ interface PostManagerProps {
   switches: ReactNode;
 }
 
-type Tab = 'report' | 'board' | 'suggestion';
+const TABS = ['report', 'board', 'suggestion'] as const;
+type Tab = (typeof TABS)[number];
 
 const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
 
 const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostManagerProps) => {
-  const [tab, setTab] = useState<Tab | null>(null);
+  // 새로고침해도 보던 탭과 글이 그대로 열리게 주소에 적는다
+  const [params, setParams] = useSearchParams();
+  const [opened] = useState(() => ({
+    tab: TABS.find((key) => key === params.get('tab')) ?? null,
+    postId: Number(params.get('post')) || undefined,
+    commentId: Number(params.get('comment')) || null,
+  }));
+  const [tab, setTab] = useState<Tab | null>(opened.tab);
   const kind: PostKind = tab === 'suggestion' ? 'SUGGESTION' : 'BOARD';
-  const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>({});
+  const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>(
+    opened.postId && opened.tab !== 'report' ? { [kind]: opened.postId } : {},
+  );
   const [pickedReport, setPickedReport] = useState<Report | null>(null);
   const {
     data: reports,
@@ -378,8 +397,12 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
     if (reports || reportsFailed) setTab((prev) => prev ?? (reports?.length ? 'report' : 'board'));
   }, [reports, reportsFailed]);
   useEffect(() => {
-    if (reports) setPickedReport((prev) => prev ?? reports[0] ?? null);
-  }, [reports]);
+    if (!reports) return;
+    const last = reports.find(
+      ({ postId, commentId }) => postId === opened.postId && commentId === opened.commentId,
+    );
+    setPickedReport((prev) => prev ?? last ?? reports[0] ?? null);
+  }, [reports, opened]);
   /** 보던 신고를 처리했으면 다음 신고를 연다. 아직 목록에 있으면(그사이 다른 것을 골랐거나 같은 글의 다른 신고) 그대로 둔다 */
   const openNext = async () => {
     const left = (await refetchReports()).data;
@@ -410,8 +433,17 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
   // 처음에는 볼 수 있는 첫 글을 연다. 새 글이 올라와도 보던 글이 바뀌지 않게 한 번만 고른다
   const first = posts?.find(({ locked }) => !locked)?.postId;
   useEffect(() => {
-    if (first !== undefined) setPicked((prev) => ({ [kind]: first, ...prev }));
+    if (first !== undefined) setPicked((prev) => ({ ...prev, [kind]: prev[kind] ?? first }));
   }, [first, kind]);
+
+  // 주소에 적힌 글이 지워졌거나 다른 식당의 글이면 첫 글을 연다
+  const dropOpened = useCallback(
+    () =>
+      setPicked((prev) =>
+        opened.postId && prev[kind] === opened.postId ? { ...prev, [kind]: first } : prev,
+      ),
+    [opened, kind, first],
+  );
 
   const reportList = !reports ? (
     reportsFailed ? (
@@ -475,6 +507,22 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
   );
 
   const shownId = tab === 'report' ? pickedReport?.postId : picked[kind];
+  const commentId = tab === 'report' ? pickedReport?.commentId : null;
+  useEffect(() => {
+    if (tab === null) return;
+    setParams(
+      (prev) => {
+        // 최고 관리자가 고른 식당(restaurantId)은 그대로 둔다
+        prev.set('tab', tab);
+        if (shownId) prev.set('post', String(shownId));
+        else prev.delete('post');
+        if (commentId) prev.set('comment', String(commentId));
+        else prev.delete('comment');
+        return prev;
+      },
+      { replace: true },
+    );
+  }, [tab, shownId, commentId, setParams]);
   const shownKind = (tab === 'report' && pickedReport?.kind) || kind;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'report', label: reports ? `신고 ${reports.length}` : '신고' },
@@ -548,6 +596,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
               notify={(text) => setNotice({ id: Date.now(), text })}
               focusId={tab === 'report' ? (pickedReport?.commentId ?? null) : null}
               onHandled={openNext}
+              onMissing={dropOpened}
             />
           </section>
         )}

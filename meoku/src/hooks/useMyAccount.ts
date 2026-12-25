@@ -33,6 +33,6 @@ export const useAdminRestaurant = () => {
     me,
     ownId,
     restaurantId,
-    search: searchParams.get('restaurantId') ? `?${searchParams}` : '',
+    search: searchParams.get('restaurantId') ? `?restaurantId=${restaurantId}` : '',
   };
 };
