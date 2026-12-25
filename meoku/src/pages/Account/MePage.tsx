@@ -26,7 +26,7 @@ import { useMember } from '../../hooks/useMember';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
 import { getFieldError } from '../../utils/apiError';
-import { showFlash } from '../../utils/flash';
+import { showPopup } from '../../utils/flash';
 import { rememberReturnTo, returnPath } from '../../utils/returnTo';
 import WithdrawDialog from './WithdrawDialog';
 
@@ -136,7 +136,10 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           >
             {PROVIDERS[me.provider]}
             {me.provider === 'local' && (
-              <small>{[me.id, me.email].filter(Boolean).join(' · ')}</small>
+              <>
+                <small>{me.id}</small>
+                {me.email && <small>{me.email}</small>}
+              </>
             )}
           </p>
           {me.provider === 'local' && (
@@ -212,7 +215,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           needsPassword={me.provider === 'local'}
           onClose={() => setWithdrawing(false)}
           onDone={() => {
-            showFlash('탈퇴했어요');
+            showPopup({ kind: 'goodbye' });
             onLeave();
           }}
         />

@@ -1,9 +1,9 @@
 // 새 비밀번호 (SCR-AUTH-0014). 메일의 링크로 오거나, 로그인한 회원이 내 정보에서 온다
 import { css } from '@emotion/react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { changePassword, logout, resetPassword } from '../../api/authApi';
+import { changePassword, checkResetLink, logout, resetPassword } from '../../api/authApi';
 import { clearSession, useHasSession } from '../../api/session';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
@@ -27,7 +27,6 @@ const NewPasswordPage = () => {
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [currentWrong, setCurrentWrong] = useState(false);
-  const [sameAsCurrent, setSameAsCurrent] = useState(false);
   const [badLink, setBadLink] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
@@ -37,8 +36,10 @@ const NewPasswordPage = () => {
   const fromMe = Boolean(useLocation().state?.fromMe);
   const fromMail = token !== null && !fromMe;
   const ruleMet = isPassword(next);
+  const sameAsCurrent = !fromMail && ruleMet && next === current;
+  const usable = ruleMet && !sameAsCurrent;
   const matches = next !== '' && next === confirm;
-  const ready = ruleMet && matches && !sameAsCurrent && (fromMail || current !== '');
+  const ready = usable && matches && (fromMail || current !== '');
 
   const leave = () => {
     // 먼저 이 화면을 치운다. 그냥 로그아웃하면 아래에서 로그인이나 찾기 화면으로 보낸다
@@ -47,7 +48,20 @@ const NewPasswordPage = () => {
     logout();
   };
 
-  if (leaving) return <Loading />;
+  // 쓴 링크면 다 적기 전에 알린다. 확인하지 못했으면(인터넷 끊김 등) 적게 두고 [바꾸기]에서 거른다
+  const [checking, setChecking] = useState(fromMail);
+  useEffect(() => {
+    if (!fromMail) return;
+    checkResetLink(token)
+      .catch((err) => {
+        if (getErrorStatus(err) !== 400) return;
+        sessionStorage.removeItem(TOKEN_KEY);
+        setBadLink(true);
+      })
+      .finally(() => setChecking(false));
+  }, []);
+
+  if (leaving || checking) return <Loading />;
   if (!fromMail && !hasSession) {
     return <Navigate to={fromMe ? '/login' : '/find'} replace />;
   }
@@ -55,7 +69,6 @@ const NewPasswordPage = () => {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready || pending) return;
-    if (!fromMail && next === current) return setSameAsCurrent(true);
     setPending(true);
     try {
       if (fromMail) {
@@ -124,7 +137,7 @@ const NewPasswordPage = () => {
     <TextField
       label={label}
       type="password"
-      hint={name === 'next' ? '영문·숫자·특수문자 8~64자' : undefined}
+      hint={name === 'next' ? PASSWORD_RULE_SHORT : undefined}
       autoComplete={name === 'current' ? 'current-password' : 'new-password'}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -154,7 +167,6 @@ const NewPasswordPage = () => {
             (value) => {
               setCurrent(value);
               setCurrentWrong(false);
-              setSameAsCurrent(false);
             },
             currentWrong ? 'err' : undefined,
             currentWrong ? '지금 비밀번호를 확인해 주세요.' : '',
@@ -163,10 +175,7 @@ const NewPasswordPage = () => {
           'next',
           '새 비밀번호',
           next,
-          (value) => {
-            setNext(value);
-            setSameAsCurrent(false);
-          },
+          setNext,
           sameAsCurrent || (next && !ruleMet) ? 'err' : ruleMet ? 'good' : undefined,
           sameAsCurrent
             ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
@@ -181,9 +190,9 @@ const NewPasswordPage = () => {
           '새 비밀번호 확인',
           confirm,
           setConfirm,
-          !confirm || !ruleMet ? undefined : matches ? 'good' : 'err',
+          !confirm || !usable ? undefined : matches ? 'good' : 'err',
           // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
-          !confirm || !ruleMet
+          !confirm || !usable
             ? ''
             : matches
               ? '비밀번호가 일치합니다.'

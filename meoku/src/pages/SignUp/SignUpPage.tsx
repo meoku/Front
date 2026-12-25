@@ -8,7 +8,7 @@ import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { getFieldError } from '../../utils/apiError';
-import { showWelcome } from '../../utils/flash';
+import { showPopup } from '../../utils/flash';
 import { isPassword } from '../../utils/passwordRule';
 import { returnPath } from '../../utils/returnTo';
 import { clearSocialSignup, getSocialSignup, isExpired } from '../../utils/social';
@@ -45,7 +45,8 @@ const SignUpPage = () => {
   const { mutate, isPending } = useMutation({
     networkMode: 'always',
     mutationFn: () => {
-      queryClient.clear();
+      // 닉네임을 확인한 결과는 남긴다. 가입에 실패하면 바로 다시 누를 수 있어야 한다
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'availability' });
       const { id, password, emailToken, nickname, restaurant, ageRange, sex } = values;
       const { optionalConsent, overseasConsent } = values;
       return signUp(
@@ -62,7 +63,7 @@ const SignUpPage = () => {
       } catch {
         navigate(returnPath(), { replace: true });
       }
-      showWelcome(values.nickname);
+      showPopup({ kind: 'welcome', nickname: values.nickname });
     },
     onError: (err) => {
       const error = getFieldError(err);
@@ -91,6 +92,7 @@ const SignUpPage = () => {
   // 첫 화면을 건너뛰어 주소로 들어오면 처음부터 한다. 이메일 확인이 만료돼 돌아가는 중에는 막지 않는다
   const accountReady =
     values.emailToken &&
+    values.codeSentTo === values.email &&
     isPassword(values.password) &&
     values.password === values.passwordConfirm &&
     values.termsAgreed &&

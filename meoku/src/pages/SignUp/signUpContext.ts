@@ -12,7 +12,7 @@ export interface SignUpValues extends Profile {
   codeSentTo: string;
   /** 적은 인증번호. 확인된 뒤에도 그대로 보인다 */
   code: string;
-  /** 인증번호를 확인하고 받은 것. 이메일을 고치면 지운다 */
+  /** 인증번호를 확인하고 받은 것. `codeSentTo` 가 지금 이메일과 같을 때만 쓴다 */
   emailToken: string;
   termsAgreed: boolean;
   over14: boolean;

@@ -37,13 +37,20 @@ const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice | 
 
 const AccountStep = () => {
   const { values, errors, change, notice, toInfo } = useSignUp();
-  const { id, password, passwordConfirm, email, code, emailToken, codeSentTo: sentTo } = values;
+  const { id, password, passwordConfirm, email } = values;
+  // 이메일을 고치면 확인이 풀리고, 확인한 주소로 되돌리면 다시 살아난다
+  const sent = values.codeSentTo !== '' && values.codeSentTo === email;
+  const sentTo = sent ? values.codeSentTo : '';
+  const code = sent ? values.code : '';
+  const emailToken = sent ? values.emailToken : '';
   const { status: idStatus, recheck } = useAvailability(id, isId(id), 'memberId', (value) =>
     checkAvailable('id', value),
   );
 
   const [sending, setSending] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  // 1분 제한은 이메일마다 따로다
+  const [waitingFor, setWaitingFor] = useState('');
+  const waiting = waitingFor !== '' && waitingFor === email;
   const [emailNotice, setEmailNotice] = useState<Notice | null>(null);
   const [codeNotice, setCodeNotice] = useState<Notice | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -51,6 +58,9 @@ const AccountStep = () => {
   // 늦게 온 응답이 그사이 고친 이메일을 확인된 것으로 만들지 않게 한다
   const latestEmail = useRef(email);
   latestEmail.current = email;
+  // 늦게 온 확인을 그사이 다른 주소로 보낸 번호에 붙이지 않는다
+  const latestSentTo = useRef(values.codeSentTo);
+  latestSentTo.current = values.codeSentTo;
   const latestCode = useRef(code);
   latestCode.current = code;
 
@@ -76,19 +86,16 @@ const AccountStep = () => {
       return;
     }
     setSending(true);
-    change({ emailToken: '' }); // 가입할 때 서버가 알려 준 이유를 지운다
+    change({ email }); // 가입할 때 서버가 알려 준 이유를 지운다. 앞 주소의 확인은 보낸 뒤에 지운다
     try {
       await sendEmailCode(email);
       if (latestEmail.current === email) {
         change({ codeSentTo: email, code: '', emailToken: '' });
         setCodeNotice(null);
-        setEmailNotice({ text: '메일을 보냈어요. 1분 뒤에 다시 받을 수 있어요.' });
-        setWaiting(true);
+        setEmailNotice(null);
+        setWaitingFor(email);
         clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          setWaiting(false);
-          setEmailNotice(null);
-        }, RESEND_MS);
+        timer.current = setTimeout(() => setWaitingFor(''), RESEND_MS);
       }
     } catch (err) {
       const text = getErrorMessage(err, '지금 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.');
@@ -108,7 +115,7 @@ const AccountStep = () => {
     setCodeNotice({ text: '확인하고 있어요...' });
     try {
       const token = await checkEmailCode(sentTo, digits);
-      if (latestEmail.current === sentTo) change({ emailToken: token, code: digits });
+      if (latestSentTo.current === sentTo) change({ emailToken: token, code: digits });
     } catch (err) {
       if (latestEmail.current !== sentTo || latestCode.current !== digits) return;
       const text = getErrorMessage(err, '확인하지 못했어요. 다시 적어 주세요.');
@@ -147,7 +154,9 @@ const AccountStep = () => {
     ? { state: 'err', text: errors.email }
     : emailToken
       ? null
-      : emailNotice;
+      : waiting
+        ? { text: '메일을 보냈어요. 1분 뒤에 다시 받을 수 있어요.' }
+        : emailNotice;
   const shownCodeNotice: Notice | null = emailToken
     ? { state: 'good', text: '이메일이 확인됐습니다.' }
     : codeNotice;
@@ -218,7 +227,7 @@ const AccountStep = () => {
         <TextField
           label="비밀번호"
           type="password"
-          hint="영문·숫자·특수문자 8~64자"
+          hint={PASSWORD_RULE_SHORT}
           autoComplete="new-password"
           value={password}
           onChange={(e) => change({ password: e.target.value })}
@@ -241,10 +250,7 @@ const AccountStep = () => {
           maxLength={100}
           value={email}
           onChange={(e) => {
-            change({ email: e.target.value, emailToken: '', codeSentTo: '', code: '' });
-            // 1분 제한은 이메일마다 따로다. 같은 이메일이면 서버가 막는다
-            setWaiting(false);
-            clearTimeout(timer.current);
+            change({ email: e.target.value });
             setCodeNotice(null);
             setEmailNotice(null);
           }}

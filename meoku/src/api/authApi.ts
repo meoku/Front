@@ -114,6 +114,10 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
 /** 가입된 이메일이면 아이디와 링크를 보낸다. 아니어도 똑같이 성공한다 */
 export const sendFindMail = (email: string) => axiosInstance.post('/auth/find', { email });
 
+/** 메일의 링크를 아직 쓸 수 있는지. 쓰지는 않는다 */
+export const checkResetLink = (token: string) =>
+  axiosInstance.post('/auth/password-reset-check', { token });
+
 export const resetPassword = (token: string, newPassword: string) =>
   axiosInstance.post('/auth/password-reset', { token, newPassword });
 
