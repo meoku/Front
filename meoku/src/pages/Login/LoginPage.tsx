@@ -10,7 +10,6 @@ import { myAccountQuery } from '../../hooks/useMyAccount';
 import { FormEvent, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Loading from '../../components/common/Loading';
-import ServicePrepareModal from '../../components/modal/ServicePrepareModal';
 import PasswordInput from '../../components/common/PasswordInput';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
@@ -60,7 +59,6 @@ const LoginPage = () => {
   const [notice, setNotice] = useState<{ state: 'err' | 'ok'; text: string } | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
   const sending = useRef(false);
@@ -144,12 +142,11 @@ const LoginPage = () => {
         <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
           {isPending ? '로그인하는 중...' : '로그인'}
         </button>
-        {/* 찾기는 Slice 3에서 화면을 만들면 잇는다 */}
         <SubMenu>
-          <button type="button" onClick={() => setIsModalOpen(true)}>
+          <button type="button" onClick={() => navigate('/find')}>
             아이디 찾기
           </button>
-          <button type="button" onClick={() => setIsModalOpen(true)}>
+          <button type="button" onClick={() => navigate('/find')}>
             비밀번호 찾기
           </button>
           <button type="button" onClick={() => navigate('/signup')}>
@@ -162,7 +159,6 @@ const LoginPage = () => {
           margin-top: 40px;
         `}
       />
-      <ServicePrepareModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </AuthLayout>
   );
 };

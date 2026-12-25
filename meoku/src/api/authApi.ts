@@ -1,5 +1,6 @@
 import { Available } from './adminApi';
 import axiosInstance from './axiosConfig';
+import { MyAccount } from '../type/restaurant';
 import { RestaurantSearchItem } from './publicApi';
 import { clearSession, inAuthOrder, setAccessToken, startSession } from './session';
 
@@ -71,6 +72,20 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
     });
     setAccessToken(data.access_token);
   });
+
+/** 가입된 이메일이면 아이디와 링크를 보낸다. 아니어도 똑같이 성공한다 */
+export const sendFindMail = (email: string) => axiosInstance.post('/auth/find', { email });
+
+export const resetPassword = (token: string, newPassword: string) =>
+  axiosInstance.post('/auth/password-reset', { token, newPassword });
+
+/** 바뀐 내 정보를 돌려준다 */
+export const updateProfile = async (profile: Profile) =>
+  (await axiosInstance.put<MyAccount>('/user/me', toProfileRequest(profile))).data;
+
+/** 이어서 logout 을 부른다 */
+export const withdraw = (password?: string) =>
+  axiosInstance.delete('/user/me', { data: { password } });
 
 /** 화면은 바로 로그아웃하고, 쿠키는 뒤에서 지운다 */
 export const logout = () => {

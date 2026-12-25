@@ -4,6 +4,8 @@ import { MyAccount } from '../type/restaurant';
 // 로그인·가입을 마치면 돌아갈 곳 (BR-AUTH-0022). 소셜 로그인으로 다른 사이트에 다녀와도 남게 탭에 보관한다
 const KEY = 'returnTo';
 const AUTH_PATHS = ['/login', '/signup', '/find', '/password', '/admin/password'];
+/** 로그인해야 보이는 곳. 로그아웃한 뒤에는 돌아갈 수 없다 */
+const MEMBER_PATHS = ['/admin', '/me'];
 
 /** 우리 사이트 안의 주소만 돌려준다. `//evil.com` 같은 값은 다른 사이트로 풀리므로 걸러진다 */
 const parse = (path: string | null) => {
@@ -28,7 +30,9 @@ export const rememberReturnTo = (
 /** 로그인하지 않고 돌아갈 곳. 로고를 누르거나 가입을 그만둘 때 */
 export const returnPath = () => {
   const url = parse(sessionStorage.getItem(KEY));
-  return url && !url.pathname.startsWith('/admin') ? url.pathname + url.search + url.hash : '/';
+  return url && !MEMBER_PATHS.some((p) => url.pathname.startsWith(p))
+    ? url.pathname + url.search + url.hash
+    : '/';
 };
 
 const canSeeAdminPage = (me: MyAccount, url: URL) => {

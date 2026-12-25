@@ -8,7 +8,7 @@ import { myAccountQuery } from './useMyAccount';
  */
 export const useMember = () => {
   const hasSession = useHasSession();
-  const { data, isError } = useQuery({ ...myAccountQuery, enabled: hasSession });
+  const { data, isError, refetch } = useQuery({ ...myAccountQuery, enabled: hasSession });
   const me = hasSession ? data : undefined;
 
   const status = !hasSession
@@ -24,6 +24,9 @@ export const useMember = () => {
   return {
     status: status as 'loading' | 'guest' | 'member' | 'admin',
     me,
+    /** 로그인했는데 서버 문제로 확인하지 못했다 */
+    isError: hasSession && isError && !me,
+    refetch,
     /** 공개된 내 식당인지. 회원이 글을 쓸 수 있는 곳이다 (BR-AUTH-0017, BR-AUTH-0018) */
     isMyRestaurant: (addressCode: string) =>
       status === 'member' &&

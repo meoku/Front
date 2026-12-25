@@ -21,7 +21,11 @@ const isNickname = (value: string) => /^[가-힣A-Za-z0-9]{2,12}$/.test(value);
 
 /** savedNickname: 이미 내가 쓰는 닉네임. 겹치는지 묻지 않는다 */
 export const useNicknameStatus = (nickname: string, savedNickname?: string) => {
-  const mine = nickname !== '' && nickname === savedNickname;
+  // 대소문자만 바꾼 것도 나와 겹치는 것이라 괜찮다
+  const mine =
+    nickname !== '' &&
+    (nickname === savedNickname ||
+      (isNickname(nickname) && nickname.toLowerCase() === savedNickname?.toLowerCase()));
   const { status, recheck } = useAvailability(
     nickname,
     isNickname(nickname) && !mine,

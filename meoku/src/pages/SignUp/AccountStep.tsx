@@ -8,6 +8,7 @@ import { inputRowCss, secondaryCss, titleCss } from '../../components/auth/authS
 import PasswordInput from '../../components/common/PasswordInput';
 import { useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
+import { isEmail } from '../../utils/email';
 import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 import { useSignUp } from './signUpContext';
 import StepActions from './StepActions';
@@ -17,7 +18,6 @@ type Notice = { state?: 'err' | 'good'; text: ReactNode };
 const CODE_HINT: Notice = { text: '메일로 받은 6자리 숫자를 적어 주세요.' };
 const RESEND_MS = 60 * 1000;
 const isId = (id: string) => /^[A-Za-z0-9]{5,20}$/.test(id);
-const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
 const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice> = {
   idle: { text: '5~20자 영문과 숫자로 적어 주세요.' },

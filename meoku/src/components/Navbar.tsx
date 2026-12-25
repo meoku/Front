@@ -182,15 +182,14 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
                     </button>
                   </>
                 )}
-                {/* 내 정보 화면을 만들면 잇는다 (R-023 Slice 3) */}
                 {account === 'member' && (
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
+                  <Link
+                    to="/me"
+                    onClick={() => rememberReturnTo()}
                     css={[menuItemCss, menuButtonCss, accountCss]}
                   >
                     {me?.nickname}
-                  </button>
+                  </Link>
                 )}
                 {account === 'admin' && me && (
                   <Link to={homePathOf(me)} css={[menuItemCss, menuButtonCss, accountCss]}>

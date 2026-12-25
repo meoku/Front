@@ -25,6 +25,10 @@ import TermsStep from './pages/SignUp/TermsStep.tsx';
 import AccountStep from './pages/SignUp/AccountStep.tsx';
 import InfoStep from './pages/SignUp/InfoStep.tsx';
 import DoneStep from './pages/SignUp/DoneStep.tsx';
+import FindPage from './pages/Account/FindPage.tsx';
+import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
+import MePage from './pages/Account/MePage.tsx';
+import FlashToast from './components/common/FlashToast.tsx';
 import LegalPage from './pages/Legal/LegalPage.tsx';
 import { terms } from './legal/terms.ts';
 import { privacy } from './legal/privacy.ts';
@@ -125,6 +129,18 @@ const router = createBrowserRouter([
     ],
   },
   {
+    path: '/find',
+    element: <FindPage />,
+  },
+  {
+    path: '/password',
+    element: <NewPasswordPage />,
+  },
+  {
+    path: '/me',
+    element: <MePage />,
+  },
+  {
     path: '/terms',
     element: <LegalPage key="terms" document={terms} />,
   },
@@ -172,6 +188,7 @@ enableMocking().then(() => {
         <RecoilRoot>
           <RouterProvider router={router} />
           <RequestLoading />
+          <FlashToast />
         </RecoilRoot>
       </QueryClientProvider>
     </React.StrictMode>,

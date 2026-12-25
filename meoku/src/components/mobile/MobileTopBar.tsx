@@ -36,6 +36,12 @@ const accountButtonCss = css`
   text-decoration: none;
 `;
 
+const accountLinkCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
 const loginButtonCss = css`
   border-color: var(--color_01);
   background: var(--color_01);
@@ -163,24 +169,17 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
                   </button>
                 </>
               )}
-              {/* 내 정보 화면을 만들면 잇는다 (R-023 Slice 3) */}
               {status === 'member' && (
-                <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                <Link
+                  to="/me"
+                  onClick={() => rememberReturnTo()}
+                  css={[accountButtonCss, accountLinkCss]}
+                >
                   {me?.nickname}
-                </button>
+                </Link>
               )}
               {status === 'admin' && me && (
-                <Link
-                  to={homePathOf(me)}
-                  css={[
-                    accountButtonCss,
-                    css`
-                      display: flex;
-                      align-items: center;
-                      justify-content: center;
-                    `,
-                  ]}
-                >
+                <Link to={homePathOf(me)} css={[accountButtonCss, accountLinkCss]}>
                   관리 화면
                 </Link>
               )}
