@@ -5,7 +5,6 @@ import { FormEvent, useEffect, useId, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { editPost, Post, writePost } from '../../api/communityApi';
-import { ConfirmDialog } from '../../components/community/CommunityDialog';
 import CommunityLayout from '../../components/community/CommunityLayout';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import {
@@ -20,7 +19,6 @@ import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import { isNotFound, useMemberAction, usePost } from '../../hooks/useCommunity';
 import { useDraft } from '../../hooks/useDraft';
-import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { useMember } from '../../hooks/useMember';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
@@ -68,33 +66,14 @@ const PostForm = ({ writer, post }: PostFormProps) => {
   const [pending, setPending] = useState(false);
   const [loginNeeded, setLoginNeeded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [savedId, setSavedId] = useState<number | null>(null);
-  const changed = title !== (post?.title ?? '') || content !== (post?.content ?? '');
   const ready = title.trim() !== '' && content.trim() !== '' && !pending;
-  // 쓰던 글은 useDraft 가 지키므로 새로고침은 막지 않는다
-  const blocker = useLeaveGuard(changed && savedId === null, { warnUnload: false });
-  const clear = () => {
-    clearTitle();
-    clearContent();
-  };
-
-  // 떠나기 막기가 풀린 다음에 옮긴다
-  useEffect(() => {
-    if (savedId === null) return;
-    if (post && state?.fromPost) navigate(-1);
-    else {
-      navigate(`/restaurants/${addressCode}/board/${savedId}`, {
-        replace: true,
-        state: { fromList: state?.fromList },
-      });
-    }
-  }, [savedId]);
 
   // 401 이 아닌 답으로 로그인이 풀려도 로그인 안내를 띄운다
   useEffect(() => {
     if (failed && status === 'guest') setLoginNeeded(true);
   }, [failed, status]);
 
+  // 적던 글은 useDraft 가 지키므로 묻지 않고 나간다. 다시 오면 이어 쓴다
   const leave = () => {
     if (state?.fromPost || state?.fromList) navigate(-1);
     else {
@@ -117,11 +96,17 @@ const PostForm = ({ writer, post }: PostFormProps) => {
       const saved = post
         ? await editPost(addressCode, post.postId, text)
         : await writePost(addressCode, 'BOARD', text);
-      clear();
+      clearTitle();
+      clearContent();
       queryClient.setQueryData(['community', addressCode, 'post', saved.postId, writer], saved);
       queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'posts'] });
-      notify(post ? '수정했어요' : '등록했어요', true);
-      setSavedId(saved.postId);
+      if (post && state?.fromPost) navigate(-1);
+      else {
+        navigate(`/restaurants/${addressCode}/board/${saved.postId}`, {
+          replace: true,
+          state: { fromList: state?.fromList },
+        });
+      }
     } catch (error) {
       setPending(false);
       // 쓰는 사이에 로그인이 풀렸다. 적은 내용은 그대로 두고 로그인하게 한다
@@ -213,19 +198,6 @@ const PostForm = ({ writer, post }: PostFormProps) => {
         </div>
       </form>
       {loginNeeded && <LoginPrompt replace onClose={() => setLoginNeeded(false)} />}
-      {blocker.state === 'blocked' && (
-        <ConfirmDialog
-          title="쓰던 글이 사라져요"
-          description="저장하지 않고 나갈까요?"
-          cancelText="계속 쓰기"
-          confirmText="나가기"
-          onCancel={() => blocker.reset()}
-          onConfirm={() => {
-            clear();
-            blocker.proceed();
-          }}
-        />
-      )}
     </>
   );
 };
@@ -272,7 +244,7 @@ const FormGate = () => {
   if (writer) {
     // 내 식당이 아니어도 전에 쓴 글은 고칠 수 있다 (BR-COMMUNITY-0010)
     if (postId !== undefined) {
-      return <EditForm key={writer} writer={writer} postId={Number(postId)} />;
+      return <EditForm key={`${writer}:${postId}`} writer={writer} postId={Number(postId)} />;
     }
     if (status === 'guest' || isMyRestaurant(addressCode)) {
       return <PostForm key={writer} writer={writer} />;

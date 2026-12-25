@@ -8,6 +8,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { deletePost } from '../../api/communityApi';
 import { ConfirmDialog } from '../../components/community/CommunityDialog';
 import CommunityLayout from '../../components/community/CommunityLayout';
+import CommentSection from '../../components/community/CommentSection';
+import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import {
   buttonCss,
@@ -19,11 +21,12 @@ import {
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import { isNotFound, usePost } from '../../hooks/useCommunity';
-import { getErrorMessage } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
-const PostView = () => {
+/** onExpired: 쓰거나 지우는 사이에 로그인이 풀렸다 */
+const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
   const navigate = useNavigate();
@@ -50,94 +53,97 @@ const PostView = () => {
     setPending(true);
     try {
       await deletePost(addressCode, postId);
-      notify('삭제했어요', true);
       if (state?.fromList) navigate(-1);
       else navigate(board, { replace: true });
       queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'posts'] });
     } catch (err) {
-      notify(getErrorMessage(err, '삭제하지 못했어요. 다시 시도해 주세요.'));
+      if (getErrorStatus(err) === 401) onExpired();
+      else notify(getErrorMessage(err, '삭제하지 못했어요. 다시 시도해 주세요.'));
       setPending(false);
       setDeleting(false);
     }
   };
 
   return (
-    <article
-      css={[
-        panelCss,
-        css`
-          padding: ${isMobile ? '20px 16px 16px' : '32px 40px 24px'};
-        `,
-      ]}
-    >
-      <h1
-        css={css`
-          font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_24)'};
-          font-weight: var(--font_weight_bold);
-          line-height: 1.4;
-          color: #000;
-        `}
+    <>
+      <article
+        css={[
+          panelCss,
+          css`
+            padding: ${isMobile ? '20px 16px 16px' : '32px 40px 24px'};
+          `,
+        ]}
       >
-        {post.title}
-      </h1>
-      <div css={metaCss}>
-        <b>{writerName(post.nickname)}</b>
-        <span>{postTime(post.createdDate)}</span>
-        {post.edited && <span>수정됨</span>}
-        {post.mine && (
-          <MoreMenu
-            items={[
-              // 숨겨진 글은 고칠 수 없고 지울 수만 있다
-              ...(post.hidden
-                ? []
-                : [
-                    {
-                      label: '수정',
-                      onClick: () =>
-                        navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
-                    },
-                  ]),
-              { label: '삭제', onClick: () => setDeleting(true) },
-            ]}
-          />
-        )}
-      </div>
-      {post.hidden && (
-        <p
+        <h1
           css={css`
-            margin-top: 12px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            background: var(--background_color_01);
-            font-size: var(--font_size_14);
+            font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_24)'};
+            font-weight: var(--font_weight_bold);
+            line-height: 1.4;
+            color: #000;
           `}
         >
-          {hiddenNotice(post.hidden, '글')}
+          {post.title}
+        </h1>
+        <div css={metaCss}>
+          <b>{writerName(post.nickname)}</b>
+          <span>{postTime(post.createdDate)}</span>
+          {post.edited && <span>수정됨</span>}
+          {post.mine && (
+            <MoreMenu
+              items={[
+                // 숨겨진 글은 고칠 수 없고 지울 수만 있다
+                ...(post.hidden
+                  ? []
+                  : [
+                      {
+                        label: '수정',
+                        onClick: () =>
+                          navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
+                      },
+                    ]),
+                { label: '삭제', onClick: () => setDeleting(true) },
+              ]}
+            />
+          )}
+        </div>
+        {post.hidden && (
+          <p
+            css={css`
+              margin-top: 12px;
+              padding: 12px 14px;
+              border-radius: 10px;
+              background: var(--background_color_01);
+              font-size: var(--font_size_14);
+            `}
+          >
+            {hiddenNotice(post.hidden, '글')}
+          </p>
+        )}
+        <p
+          css={css`
+            max-width: 820px;
+            margin-top: ${isMobile ? 4 : 20}px;
+            font-size: var(--font_size_16);
+            line-height: 1.75;
+            color: #000;
+            white-space: pre-line;
+          `}
+        >
+          {post.content}
         </p>
-      )}
-      <p
-        css={css`
-          max-width: 820px;
-          margin-top: ${isMobile ? 4 : 20}px;
-          font-size: var(--font_size_16);
-          line-height: 1.75;
-          color: #000;
-          white-space: pre-line;
-        `}
-      >
-        {post.content}
-      </p>
-      {deleting && (
-        <ConfirmDialog
-          title="글을 삭제할까요?"
-          description="댓글도 함께 지워져요."
-          confirmText="삭제"
-          pending={pending}
-          onCancel={() => setDeleting(false)}
-          onConfirm={remove}
-        />
-      )}
-    </article>
+        {deleting && (
+          <ConfirmDialog
+            title="글을 삭제할까요?"
+            description="댓글도 함께 지워져요."
+            confirmText="삭제"
+            pending={pending}
+            onCancel={() => setDeleting(false)}
+            onConfirm={remove}
+          />
+        )}
+      </article>
+      <CommentSection postId={postId} count={post.commentCount} onExpired={onExpired} />
+    </>
   );
 };
 
@@ -145,6 +151,8 @@ const PostPage = () => {
   const { restaurant } = useRestaurant();
   const navigate = useNavigate();
   const { state } = useLocation();
+  // 로그인이 풀리면 글을 비로그인으로 다시 읽어 PostView 가 새로 그려지므로 안내는 여기서 띄운다
+  const [expired, setExpired] = useState(false);
 
   return (
     <CommunityLayout tab="board">
@@ -168,7 +176,8 @@ const PostPage = () => {
           목록
         </button>
       </div>
-      <PostView />
+      <PostView onExpired={() => setExpired(true)} />
+      {expired && <LoginPrompt onClose={() => setExpired(false)} />}
     </CommunityLayout>
   );
 };

@@ -6,9 +6,8 @@ import { isLoggedIn } from '../api/session';
  * 저장 안 한 내용이 있을 때 화면을 떠나지 않게 막는다.
  * 새로고침·창 닫기는 브라우저 기본 경고가 뜨고, 앱 안의 이동(뒤로 가기 포함)은
  * 돌려준 blocker 가 'blocked' 일 때 화면이 확인 창을 띄운다.
- * 쓰던 글을 따로 지켜 두는 화면은 warnUnload 를 꺼서 새로고침을 막지 않는다.
  */
-export const useLeaveGuard = (unsaved: boolean, { warnUnload = true } = {}) => {
+export const useLeaveGuard = (unsaved: boolean) => {
   // 개발 중 코드가 바뀌면 라우터에 옛 막기 함수가 남는다. 화면을 떠난 뒤에는 남은 것도 막지 않게 지금 값을 본다
   const blocking = useRef(false);
   useEffect(() => {
@@ -22,7 +21,7 @@ export const useLeaveGuard = (unsaved: boolean, { warnUnload = true } = {}) => {
   const shouldBlock = useCallback(() => blocking.current && isLoggedIn(), []);
 
   useEffect(() => {
-    if (!unsaved || !warnUnload) return;
+    if (!unsaved) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!isLoggedIn()) return;
       e.preventDefault();
@@ -30,7 +29,7 @@ export const useLeaveGuard = (unsaved: boolean, { warnUnload = true } = {}) => {
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [unsaved, warnUnload]);
+  }, [unsaved]);
 
   return useBlocker(shouldBlock);
 };

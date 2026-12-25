@@ -8,6 +8,7 @@ export const pageCss = css`
   max-width: 1200px;
   margin: 0 auto;
   padding: ${isMobile ? '12px 16px 40px' : '20px 10px 0'};
+  line-height: 1.5;
   color: var(--color_06);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -112,6 +113,7 @@ export const panelCss = css`
 `;
 
 export const tagCss = css`
+  box-sizing: border-box;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -146,6 +148,54 @@ export const metaCss = css`
     font-size: var(--font_size_14);
     font-weight: var(--font_weight_bold);
     color: var(--color_06);
+  }
+`;
+
+/** 볼 수 없는 댓글의 자리 */
+export const goneCss = css`
+  padding: ${isMobile ? '8px 0 10px' : 0};
+  font-size: var(--font_size_14);
+  color: var(--color_05);
+`;
+
+/** 댓글 하나. 대댓글은 들여 쓴다 */
+export const commentCss = (reply: boolean) => css`
+  margin-left: ${reply ? (isMobile ? 20 : 36) : 0}px;
+  padding: ${isMobile ? `6px 0 ${reply ? 14 : 4}px` : '14px 0 10px'};
+  border-bottom: 1px solid var(--color_02);
+`;
+
+export const commentTextCss = css`
+  max-width: 820px;
+  margin-top: ${isMobile ? 0 : 2}px;
+  font-size: var(--font_size_14);
+  line-height: 1.7;
+  color: #000;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+`;
+
+/** [답글]처럼 글자만 있는 버튼 */
+export const textButtonCss = css`
+  display: inline-flex;
+  align-items: center;
+  height: ${isMobile ? 44 : 32}px;
+  margin: 2px 0 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  color: var(--color_05);
+  cursor: pointer;
+  &:hover {
+    background: var(--color_02);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 1px;
   }
 `;
 

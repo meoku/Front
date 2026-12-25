@@ -16,6 +16,7 @@ import { darkTagCss, emptyCss, metaCss, tagCss } from '../../community/community
 import AdminButton from '../AdminButton';
 import Toast from '../Toast';
 import { panelCss } from '../adminStyles';
+import AdminComments from './AdminComments';
 
 const listItemCss = css`
   display: block;
@@ -30,6 +31,9 @@ const listItemCss = css`
   text-align: left;
   color: #000;
   cursor: pointer;
+  &:last-child {
+    border-bottom: 0;
+  }
   &:hover {
     background: var(--background_color_01);
   }
@@ -104,11 +108,14 @@ const ListItem = ({ post, selected, onSelect }: ListItemProps) => (
 
 interface PostDetailProps {
   restaurantId: number;
+  restaurantName: string;
+  writer: string;
   postId: number;
-  notify: (text: string, done?: boolean) => void;
+  /** 실패한 이유 */
+  notify: (text: string) => void;
 }
 
-const PostDetail = ({ restaurantId, postId, notify }: PostDetailProps) => {
+const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: PostDetailProps) => {
   const queryClient = useQueryClient();
   const queryKey = ['adminCommunity', restaurantId, 'post', postId];
   const {
@@ -137,7 +144,6 @@ const PostDetail = ({ restaurantId, postId, notify }: PostDetailProps) => {
       await queryClient.cancelQueries({ queryKey });
       const saved = await setPostHidden(restaurantId, postId, !post.hiddenBy);
       queryClient.setQueryData(queryKey, saved);
-      notify(saved.hiddenBy ? '숨겼어요' : '되돌렸어요', true);
     } catch (err) {
       notify(getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'));
       refetch();
@@ -200,13 +206,27 @@ const PostDetail = ({ restaurantId, postId, notify }: PostDetailProps) => {
       >
         {post.content}
       </p>
+      <AdminComments
+        restaurantId={restaurantId}
+        restaurantName={restaurantName}
+        writer={writer}
+        postId={postId}
+        notify={notify}
+      />
     </>
   );
 };
 
-const PostManager = ({ restaurantId }: { restaurantId: number }) => {
+interface PostManagerProps {
+  restaurantId: number;
+  restaurantName: string;
+  /** 쓰는 관리자의 아이디 */
+  writer: string;
+}
+
+const PostManager = ({ restaurantId, restaurantName, writer }: PostManagerProps) => {
   const [picked, setPicked] = useState<number | null>(null);
-  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const {
     data,
     refetch,
@@ -302,15 +322,17 @@ const PostManager = ({ restaurantId }: { restaurantId: number }) => {
               <PostDetail
                 key={picked}
                 restaurantId={restaurantId}
+                restaurantName={restaurantName}
+                writer={writer}
                 postId={picked}
-                notify={(text, done = false) => setNotice({ id: Date.now(), text, done })}
+                notify={(text) => setNotice({ id: Date.now(), text })}
               />
             </section>
           )}
         </>
       )}
       {notice && (
-        <Toast key={notice.id} done={notice.done} onClose={() => setNotice(null)}>
+        <Toast key={notice.id} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}

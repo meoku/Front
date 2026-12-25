@@ -1,4 +1,4 @@
-// 게시판을 켜고 끈다. 메뉴 제안은 이용자 화면을 만들 때 넣는다. 누르면 바로 저장하고, 끌 때는 한 번 묻는다 (BR-COMMUNITY-0002)
+// 게시판을 켜고 끈다. 메뉴 제안은 이용자 화면을 만들 때 넣는다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,7 +8,6 @@ import {
   saveCommunitySettings,
 } from '../../../api/communityAdminApi';
 import { getErrorMessage } from '../../../utils/apiError';
-import AdminDialog from '../AdminDialog';
 import Toast from '../Toast';
 
 const SWITCHES: { key: keyof CommunitySettings; name: string }[] = [
@@ -67,11 +66,10 @@ interface CommunitySwitchesProps {
 
 const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) => {
   const queryClient = useQueryClient();
-  const [turningOff, setTurningOff] = useState<(typeof SWITCHES)[number] | null>(null);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
 
-  const save = async ({ key, name }: (typeof SWITCHES)[number], value: 'Y' | 'N') => {
+  const save = async ({ key }: (typeof SWITCHES)[number], value: 'Y' | 'N') => {
     if (pending) return;
     setPending(true);
     try {
@@ -81,20 +79,13 @@ const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) =
       queryClient.setQueryData(['communitySettings', restaurantId], saved);
       // 이용자 화면의 탭도 새 값으로
       queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });
-      setNotice({
-        id: Date.now(),
-        text: value === 'Y' ? `${name}을 켰어요` : `${name}을 껐어요`,
-        done: true,
-      });
     } catch (error) {
       setNotice({
         id: Date.now(),
         text: getErrorMessage(error, '저장하지 못했어요. 다시 시도해 주세요.'),
-        done: false,
       });
     } finally {
       setPending(false);
-      setTurningOff(null);
     }
   };
 
@@ -113,7 +104,7 @@ const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) =
             type="button"
             role="switch"
             aria-checked={on}
-            onClick={() => (on ? setTurningOff(item) : save(item, 'Y'))}
+            onClick={() => save(item, on ? 'N' : 'Y')}
             css={switchCss}
           >
             {item.name}
@@ -121,18 +112,8 @@ const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) =
           </button>
         );
       })}
-      {turningOff && (
-        <AdminDialog
-          title={`${turningOff.name}을 끌까요?`}
-          description="이용자에게 탭이 보이지 않아요. 쓴 글은 지워지지 않아요."
-          confirmText="끄기"
-          pending={pending}
-          onCancel={() => setTurningOff(null)}
-          onConfirm={() => save(turningOff, 'N')}
-        />
-      )}
       {notice && (
-        <Toast key={notice.id} done={notice.done} onClose={() => setNotice(null)}>
+        <Toast key={notice.id} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}

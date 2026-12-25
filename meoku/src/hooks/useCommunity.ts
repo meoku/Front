@@ -1,7 +1,7 @@
 // 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { fetchPost, fetchPosts, PostKind } from '../api/communityApi';
+import { fetchComments, fetchPost, fetchPosts, PostKind } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorStatus } from '../utils/apiError';
 import { useMember } from './useMember';
@@ -53,6 +53,19 @@ export const usePost = (addressCode: string, postId: number) => {
   return query;
 };
 
+export const useComments = (addressCode: string, postId: number) => {
+  const { ready, member, viewer } = useViewer();
+  return useInfiniteQuery({
+    queryKey: ['community', addressCode, 'comments', postId, viewer],
+    queryFn: ({ pageParam }) => fetchComments(addressCode, member, postId, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: ({ items, hasMore }) =>
+      hasMore ? items[items.length - 1]?.commentId : undefined,
+    enabled: ready,
+    retry,
+  });
+};
+
 /**
  * 이 식당에서 쓰기·좋아요·신고를 할 수 있는지 (BR-COMMUNITY-0001).
  * canTry 면 버튼을 보인다. check() 는 바로 할 수 있으면 true, 아니면 이유를 화면에 띄우고 false 를 준다.
@@ -67,6 +80,10 @@ export const useMemberAction = () => {
 
   return {
     status,
+    /** 바로 쓸 수 있는 내 식당 회원의 아이디 */
+    writer: mine ? me?.id : undefined,
+    /** 내 식당이 아니어도 전에 쓴 것은 고칠 수 있다 (BR-COMMUNITY-0010) */
+    memberId: status === 'member' ? me?.id : undefined,
     canTry: status === 'guest' || mine || noRestaurant,
     check: () => {
       if (mine) return true;

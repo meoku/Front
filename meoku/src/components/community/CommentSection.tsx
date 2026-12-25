@@ -1,0 +1,369 @@
+// 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004)
+import { css } from '@emotion/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { Comment, deleteComment, editComment, writeComment } from '../../api/communityApi';
+import { useComments, useMemberAction } from '../../hooks/useCommunity';
+import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { hiddenNotice, postTime, writerName } from '../../utils/postText';
+import ErrorNotice from '../common/ErrorNotice';
+import Loading from '../common/Loading';
+import CommentForm from './CommentForm';
+import { ConfirmDialog } from './CommunityDialog';
+import LoginPrompt from './LoginPrompt';
+import MoreMenu from './MoreMenu';
+import {
+  buttonCss,
+  commentCss,
+  commentTextCss,
+  darkTagCss,
+  goneCss,
+  metaCss,
+  panelCss,
+  textareaCss,
+  textButtonCss,
+} from './communityStyles';
+
+/** 화면 아래에 붙은 칸의 높이. 맨 아래 댓글이 가리지 않게 그만큼 비운다 */
+const BAR_HEIGHT = 69;
+
+/** 쓰는 칸은 한 번에 하나만 연다 */
+type Open = { kind: 'reply' | 'edit'; commentId: number } | null;
+
+interface CommentSectionProps {
+  postId: number;
+  count: number;
+  /** 쓰는 사이에 로그인이 풀렸다 */
+  onExpired: () => void;
+}
+
+const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
+  const { restaurant, notify } = useRestaurant();
+  const { addressCode } = restaurant;
+  const queryClient = useQueryClient();
+  const { writer, memberId, canTry, check, loginNeeded, closeLogin } = useMemberAction();
+  const {
+    data,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    isPending,
+  } = useComments(addressCode, postId);
+  const [open, setOpen] = useState<Open>(null);
+  const [deleting, setDeleting] = useState<Comment | null>(null);
+  const [pending, setPending] = useState(false);
+  // 새로 단 댓글은 맨 끝에 있다. 붙은 칸이나 화면 밖에 가려지지 않게 그 자리를 보인다
+  const endRef = useRef<HTMLDivElement>(null);
+  const [written, setWritten] = useState(0);
+  useEffect(() => {
+    if (written) endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [written]);
+  const comments = data?.pages.flatMap(({ items }) => items) ?? [];
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'post', postId] });
+    queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'posts'] });
+  };
+
+  /** 저장하고 성공했는지 돌려준다. 결과는 화면에 바로 보이므로 실패만 알린다 */
+  const run = async (task: () => Promise<void>, failed: string) => {
+    try {
+      await task();
+    } catch (error) {
+      // 쓰는 사이에 로그인이 풀렸다. 적은 내용은 지켜 두므로 로그인하면 이어 쓴다
+      if (getErrorStatus(error) === 401) onExpired();
+      else {
+        notify(getErrorMessage(error, failed));
+        // 그사이 지워졌거나 숨은 것이 있으면 지금 모습으로
+        refresh();
+        refetch();
+      }
+      return false;
+    }
+    refresh();
+    return true;
+  };
+  const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
+
+  /** 새 댓글은 맨 끝에 달리므로 끝까지 불러와 보인다 */
+  const showNewest = async () => {
+    let more = (await refetch()).data?.pages.at(-1)?.hasMore;
+    while (more) {
+      // 이어서 두 개를 쓰면 이 반복이 둘이 된다. 서로 취소하며 끝없이 요청하지 않게 도는 조회를 기다린다
+      const next = await fetchNextPage({ cancelRefetch: false });
+      more = !next.isError && next.hasNextPage;
+    }
+    setWritten((n) => n + 1);
+  };
+
+  const write = async (content: string, parentId?: number) => {
+    const saved = await run(
+      () => writeComment(addressCode, postId, content, parentId),
+      SAVE_FAILED,
+    );
+    if (!saved) return false;
+    // 불러오기를 기다리지 않는다. 쓰는 칸을 바로 비워야 그사이 적은 다음 댓글이 지워지지 않는다
+    if (parentId !== undefined) {
+      setOpen(null);
+      refetch();
+    } else showNewest();
+    return true;
+  };
+
+  const remove = async () => {
+    if (!deleting) return;
+    setPending(true);
+    const deleted = await run(
+      () => deleteComment(addressCode, deleting.commentId),
+      '삭제하지 못했어요. 다시 시도해 주세요.',
+    );
+    if (deleted) await refetch();
+    setPending(false);
+    setDeleting(null);
+  };
+
+  const slot = `${memberId}:${addressCode}:${postId}:comment`;
+  // 비로그인이거나 내 식당을 다시 골라야 하는 회원: 누르면 안내가 뜬다
+  const writeBox = writer ? (
+    <CommentForm
+      key={slot}
+      slot={slot}
+      label="댓글 쓰기"
+      submitText="등록"
+      bar={isMobile}
+      onSubmit={(content) => write(content)}
+    />
+  ) : (
+    <button
+      type="button"
+      onClick={check}
+      css={[
+        textareaCss,
+        css`
+          height: ${isMobile ? 44 : 88}px;
+          padding: ${isMobile ? '0 12px' : '11px 14px'};
+          text-align: left;
+          color: var(--color_05);
+          cursor: text;
+          ${!isMobile &&
+          css`
+            display: flex;
+            align-items: flex-start;
+            margin-top: 12px;
+          `}
+        `,
+      ]}
+    >
+      댓글 쓰기
+    </button>
+  );
+
+  // 모바일은 댓글 아래에 쓰는 칸이 없어 마지막 줄에 선을 긋지 않는다
+  const last = isMobile && !hasNextPage && comments.at(-1);
+  const lastLineId = last ? (last.replies.at(-1) ?? last).commentId : undefined;
+
+  const renderComment = (comment: Comment, reply: boolean) => {
+    const name = comment.restaurant ? restaurant.restaurantName : writerName(comment.nickname);
+    const isOpen = (kind: 'reply' | 'edit') =>
+      open?.kind === kind && open.commentId === comment.commentId;
+    return (
+      <div key={comment.commentId}>
+        <div
+          css={[
+            commentCss(reply),
+            comment.commentId === lastLineId &&
+              css`
+                border-bottom: 0;
+              `,
+          ]}
+        >
+          {comment.gone ? (
+            <p css={goneCss}>삭제되었거나 숨겨진 댓글이에요</p>
+          ) : (
+            <>
+              <div css={metaCss}>
+                <b>{name}</b>
+                {comment.restaurant && <span css={darkTagCss}>식당</span>}
+                <span>{postTime(comment.createdDate as string)}</span>
+                {comment.edited && <span>수정됨</span>}
+                {comment.mine && (
+                  <MoreMenu
+                    items={[
+                      // 숨겨진 댓글은 고칠 수 없고 지울 수만 있다
+                      ...(comment.hidden
+                        ? []
+                        : [
+                            {
+                              label: '수정',
+                              onClick: () =>
+                                setOpen({ kind: 'edit', commentId: comment.commentId }),
+                            },
+                          ]),
+                      { label: '삭제', onClick: () => setDeleting(comment) },
+                    ]}
+                  />
+                )}
+              </div>
+              {comment.hidden && (
+                <p
+                  css={css`
+                    margin-bottom: 4px;
+                    font-size: var(--font_size_14);
+                    color: var(--color_05);
+                  `}
+                >
+                  {hiddenNotice(comment.hidden, '댓글')}
+                </p>
+              )}
+              {isOpen('edit') && memberId ? (
+                <CommentForm
+                  slot={`${slot}:edit:${comment.commentId}`}
+                  label="댓글 수정"
+                  initial={comment.content ?? ''}
+                  submitText="수정"
+                  autoFocus
+                  onCancel={() => setOpen(null)}
+                  onSubmit={async (content) => {
+                    const saved = await run(
+                      () => editComment(addressCode, comment.commentId, content),
+                      SAVE_FAILED,
+                    );
+                    if (saved) {
+                      await refetch();
+                      setOpen(null);
+                    }
+                    return saved;
+                  }}
+                />
+              ) : (
+                <p css={commentTextCss}>{comment.content}</p>
+              )}
+              {!reply && !comment.hidden && canTry && !isOpen('edit') && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    check() && setOpen({ kind: 'reply', commentId: comment.commentId })
+                  }
+                  css={textButtonCss}
+                >
+                  답글
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {comment.replies.map((child) => renderComment(child, true))}
+        {isOpen('reply') && writer && (
+          <div css={commentCss(true)}>
+            <CommentForm
+              slot={`${slot}:reply:${comment.commentId}`}
+              label={`${name}님에게 답글`}
+              submitText="등록"
+              autoFocus
+              onCancel={() => setOpen(null)}
+              onSubmit={(content) => write(content, comment.commentId)}
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <section
+      aria-label="댓글"
+      css={[
+        panelCss,
+        css`
+          margin-top: ${isMobile ? 12 : 16}px;
+          padding: ${isMobile ? '18px 16px 4px' : '24px 40px 28px'};
+          ${isMobile && canTry && `margin-bottom: ${BAR_HEIGHT}px;`}
+        `,
+      ]}
+    >
+      <h2
+        css={css`
+          font-size: var(--font_size_16);
+          font-weight: var(--font_weight_bold);
+          color: #000;
+        `}
+      >
+        댓글 {count}
+      </h2>
+      {isPending && <Loading />}
+      {!data && !isPending ? (
+        <div
+          css={css`
+            margin: 12px 0;
+          `}
+        >
+          <ErrorNotice onRetry={() => refetch()} />
+        </div>
+      ) : (
+        comments.map((comment) => renderComment(comment, false))
+      )}
+      <div
+        ref={endRef}
+        css={css`
+          scroll-margin-bottom: ${isMobile ? BAR_HEIGHT + 12 : 12}px;
+        `}
+      />
+      {hasNextPage && (
+        <div
+          css={css`
+            display: flex;
+            justify-content: center;
+            padding: 16px 0;
+          `}
+        >
+          <button
+            type="button"
+            disabled={isFetchingNextPage}
+            onClick={() => fetchNextPage()}
+            css={buttonCss}
+          >
+            {isFetchNextPageError ? '다시 시도' : '댓글 더보기'}
+          </button>
+        </div>
+      )}
+      {canTry &&
+        (isMobile
+          ? // 답글을 쓰거나 고치는 동안은 숨는다
+            !open && (
+              <div
+                css={css`
+                  position: fixed;
+                  z-index: 15;
+                  right: 0;
+                  bottom: 0;
+                  left: 0;
+                  box-sizing: border-box;
+                  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+                  border-top: var(--border_default);
+                  background: var(--background_color_02);
+                `}
+              >
+                {writeBox}
+              </div>
+            )
+          : writeBox)}
+      {deleting && (
+        <ConfirmDialog
+          title="댓글을 삭제할까요?"
+          description="삭제하면 되돌릴 수 없어요."
+          confirmText="삭제"
+          pending={pending}
+          onCancel={() => setDeleting(null)}
+          onConfirm={remove}
+        />
+      )}
+      {loginNeeded && <LoginPrompt onClose={closeLogin} />}
+    </section>
+  );
+};
+
+export default CommentSection;

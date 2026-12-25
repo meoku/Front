@@ -81,3 +81,67 @@ export const editPost = async (
 export const deletePost = async (addressCode: string, postId: number): Promise<void> => {
   await axiosInstance.delete(`${postsPath(addressCode, true)}/${postId}`);
 };
+
+export interface Comment {
+  commentId: number;
+  /** 대댓글이면 첫 단 댓글 */
+  parentId: number | null;
+  /** 탈퇴했거나 식당 댓글이면 null */
+  nickname: string | null;
+  /** 식당 이름으로 쓴 댓글 */
+  restaurant: boolean;
+  content: string | null;
+  createdDate: string | null;
+  edited: boolean;
+  mine: boolean;
+  reported: boolean;
+  hidden: 'ADMIN' | 'REPORT' | null;
+  /** 볼 수 없는 댓글인데 대댓글이 남아 자리만 있다 */
+  gone: boolean;
+  replies: Comment[];
+}
+
+export interface CommentPage {
+  items: Comment[];
+  hasMore: boolean;
+}
+
+/** 오래된 순, 첫 단 50개씩. after 는 앞서 받은 마지막 첫 단 댓글 번호 */
+export const fetchComments = async (
+  addressCode: string,
+  member: boolean,
+  postId: number,
+  after?: number,
+): Promise<CommentPage> =>
+  (
+    await axiosInstance.get<CommentPage>(`${postsPath(addressCode, member)}/${postId}/comments`, {
+      params: { after },
+    })
+  ).data;
+
+const commentPath = (addressCode: string, commentId: number) =>
+  `/community/${encodeURIComponent(addressCode)}/comments/${commentId}`;
+
+export const writeComment = async (
+  addressCode: string,
+  postId: number,
+  content: string,
+  parentId?: number,
+): Promise<void> => {
+  await axiosInstance.post(`${postsPath(addressCode, true)}/${postId}/comments`, {
+    content,
+    parentId,
+  });
+};
+
+export const editComment = async (
+  addressCode: string,
+  commentId: number,
+  content: string,
+): Promise<void> => {
+  await axiosInstance.put(commentPath(addressCode, commentId), { content });
+};
+
+export const deleteComment = async (addressCode: string, commentId: number): Promise<void> => {
+  await axiosInstance.delete(commentPath(addressCode, commentId));
+};

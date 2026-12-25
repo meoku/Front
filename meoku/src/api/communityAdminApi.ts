@@ -44,3 +44,57 @@ export const setPostHidden = async (
 ): Promise<AdminPost> =>
   (await axiosInstance.put<AdminPost>(`${path(restaurantId)}/posts/${postId}/hidden`, { hidden }))
     .data;
+
+/** locked 면 최고 관리자가 숨긴 것, gone 이면 지워서 자리만 남은 것이라 내용이 없다 */
+export interface AdminComment {
+  commentId: number;
+  parentId: number | null;
+  nickname: string | null;
+  restaurant: boolean;
+  content: string | null;
+  createdDate: string;
+  edited: boolean;
+  gone: boolean;
+  hiddenBy: HiddenBy | null;
+  locked: boolean;
+  replies: AdminComment[];
+}
+
+export const fetchAdminComments = async (
+  restaurantId: number,
+  postId: number,
+): Promise<AdminComment[]> =>
+  (await axiosInstance.get<AdminComment[]>(`${path(restaurantId)}/posts/${postId}/comments`)).data;
+
+/** 식당 이름으로 단다 */
+export const writeRestaurantComment = async (
+  restaurantId: number,
+  postId: number,
+  content: string,
+  parentId?: number,
+): Promise<void> => {
+  await axiosInstance.post(`${path(restaurantId)}/posts/${postId}/comments`, { content, parentId });
+};
+
+export const editRestaurantComment = async (
+  restaurantId: number,
+  commentId: number,
+  content: string,
+): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}`, { content });
+};
+
+export const deleteRestaurantComment = async (
+  restaurantId: number,
+  commentId: number,
+): Promise<void> => {
+  await axiosInstance.delete(`${path(restaurantId)}/comments/${commentId}`);
+};
+
+export const setCommentHidden = async (
+  restaurantId: number,
+  commentId: number,
+  hidden: boolean,
+): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}/hidden`, { hidden });
+};
