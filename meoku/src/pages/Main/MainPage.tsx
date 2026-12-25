@@ -2,14 +2,11 @@ import { css } from '@emotion/react';
 import Navbar from '../../components/Navbar';
 import Day from '../../components/Day';
 import LunchBtn from '../../components/LunchBtn';
-import { useQuery } from '@tanstack/react-query';
-import { fetchMenuTags } from '../../api/menuApi';
 import { PublicRestaurant } from '../../api/publicApi';
+import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../../components/restaurant/RestaurantName';
-import { tagData } from '../../type/type';
 import WeekMenu from '../../components/menu/WeekMenu';
-import { toMealSections } from '../../utils/menuSections';
 import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
@@ -56,27 +53,7 @@ const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
   // 보는 주 순서로 돌린다 (BR-NOTICE-0003)
   const briefing = sheetsForWeek(restaurant.briefing ?? [], mondayOf(date));
 
-  // NEW 태그: 메인 코너마다 앞 2줄만 확인한다 (기존 화면과 같은 범위)
-  const tagTargetIds = boardDays.flatMap((day) =>
-    toMealSections(day.menuDetailsList ?? [])
-      .flatMap(({ main }) => main)
-      .flatMap((detail) =>
-        (detail.subBridgeList ?? [])
-          // 빈 줄을 뺀 차례로 앞 2줄 (audit 72, 서버와 같은 기준)
-          .filter((item) => item.menuItemName?.trim())
-          .slice(0, 2)
-          .flatMap((item) => (item.menuItemId != null ? [Number(item.menuItemId)] : [])),
-      ),
-  );
-  const { data: tagData } = useQuery({
-    queryKey: ['menuTags', tagTargetIds],
-    queryFn: () => fetchMenuTags(tagTargetIds),
-    enabled: tagTargetIds.length > 0,
-    staleTime: 5 * 60 * 1000,
-  });
-  const newTagIds: number[] = (tagData ?? []).flatMap((tag: tagData) =>
-    tag.menuItemId != null ? [tag.menuItemId] : [],
-  );
+  const newTagIds = useNewTagIds(boardDays);
   return (
     <div
       css={css`

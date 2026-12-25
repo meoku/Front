@@ -62,10 +62,7 @@ const Day = ({ time, showArrows = true, showLabel = true, fixedDate }: DayProps)
               text-align: center;
               cursor: pointer;
             `}
-            onClick={() => {
-              if (date.getDate() == new Date().getDate()) return;
-              setDate(new Date());
-            }}
+            onClick={() => setDate(new Date())}
           >
             {getWeekOfMonth(date)}
           </p>
