@@ -8,6 +8,7 @@ import { TextB20 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
 import MobileTopBar from './MobileTopBar';
 import { PublicRestaurant } from '../../api/publicApi';
+import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
 import MobileMealMenu from './MobileMealMenu';
@@ -141,6 +142,7 @@ interface MobileAppProps {
 const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
     useWeekBoard(restaurant);
+  const newTagIds = useNewTagIds(boardDays);
   // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
   const [selectedIso, setSelectedIso] = useState<string | null>(null);
   const sliderRef = useRef<Slider | null>(null);
@@ -300,7 +302,13 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
                   <div key={`menu-slide-${index}`}>
                     <SliderContent>
                       {meals.map((meal, mealIndex) => (
-                        <MobileMealMenu key={meal} day={day} meal={meal} first={mealIndex === 0} />
+                        <MobileMealMenu
+                          key={meal}
+                          day={day}
+                          meal={meal}
+                          first={mealIndex === 0}
+                          newTagIds={newTagIds}
+                        />
                       ))}
                       {bottom}
                     </SliderContent>

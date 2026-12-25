@@ -3,7 +3,8 @@
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
-import { toMealSections } from '../../utils/menuSections';
+import { isMainCorner, toMealSections } from '../../utils/menuSections';
+import icNewTag from '../../assets/icNewTag.svg';
 import { BoardDay, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
 
 const MobileMainDiv = styled.div`
@@ -33,9 +34,11 @@ interface MobileMealMenuProps {
   meal: string;
   /** 그 주 식단표의 첫 식사인가 */
   first: boolean;
+  /** NEW 가 붙은 메뉴 번호 */
+  newTagIds: number[];
 }
 
-const MobileMealMenu = ({ day, meal, first }: MobileMealMenuProps) => {
+const MobileMealMenu = ({ day, meal, first, newTagIds }: MobileMealMenuProps) => {
   const label = meal;
   const section = isReady(day)
     ? toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)
@@ -150,17 +153,44 @@ const MobileMealMenu = ({ day, meal, first }: MobileMealMenuProps) => {
               >
                 {showName(detail.menuDetailsName)}
               </TextB16>
-              {items.map((item, itemIndex) => (
-                <TextR16
-                  key={`${item.menuItemId ?? 'item'}-${itemIndex}`}
-                  css={css`
-                    margin-top: 0.5rem;
-                    text-align: center;
-                  `}
-                >
-                  {showName(item.menuItemName)}
-                </TextR16>
-              ))}
+              {items.map((item, itemIndex) => {
+                // NEW 는 메인 코너의 앞 2줄에만 (audit 72, PC 와 같은 기준)
+                const isNew =
+                  isMainCorner(detail) &&
+                  itemIndex < 2 &&
+                  item.menuItemId != null &&
+                  newTagIds.includes(Number(item.menuItemId));
+                return (
+                  <TextR16
+                    key={`${item.menuItemId ?? 'item'}-${itemIndex}`}
+                    css={css`
+                      margin-top: 0.5rem;
+                      ${isNew ? 'max-width: calc(100% - 52px);' : ''}
+                      text-align: center;
+                    `}
+                  >
+                    <span
+                      css={css`
+                        position: relative;
+                      `}
+                    >
+                      {isNew && (
+                        <img
+                          src={icNewTag}
+                          alt="NEW"
+                          css={css`
+                            position: absolute;
+                            top: -1px;
+                            left: -22px;
+                            max-width: none;
+                          `}
+                        />
+                      )}
+                      {showName(item.menuItemName)}
+                    </span>
+                  </TextR16>
+                );
+              })}
             </MobileMainMenuDiv>
           </MobileMainDiv>
         );

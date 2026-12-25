@@ -54,7 +54,15 @@ const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
       />
     );
   }
-  return adminOnly ? <Navigate to={homePathOf(me)} replace /> : children;
+  if (adminOnly) {
+    return (
+      <AdminNotice
+        message="볼 수 있는 권한이 없어요."
+        action={{ label: '내 식당으로 가기', to: homePathOf(me) }}
+      />
+    );
+  }
+  return children;
 };
 
 /** 화면 이동용 확인이다. 실제 권한은 요청마다 서버가 다시 확인한다. */
