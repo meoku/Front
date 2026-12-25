@@ -51,7 +51,7 @@ interface MobileTopBarProps {
   bell?: ReactNode;
 }
 
-/** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 화면이 주간 식단 하나뿐이라 탭 줄은 없다 */
+/** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 탭 줄은 RestaurantTabs 가 아래에 따로 그린다 */
 const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [modal, setModal] = useState<'prepare' | 'share' | null>(null);

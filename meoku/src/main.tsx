@@ -1,6 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import RestaurantGate, { HomeRedirect } from './pages/Restaurant/RestaurantGate.tsx';
+import App from './App.tsx';
+import BoardPage from './pages/Community/BoardPage.tsx';
+import PostFormPage from './pages/Community/PostFormPage.tsx';
+import PostPage from './pages/Community/PostPage.tsx';
 import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
@@ -17,6 +21,7 @@ import TemplatePage from './pages/admin/TemplatePage.tsx';
 import RestaurantManagePage from './pages/admin/RestaurantManagePage.tsx';
 import PasswordPage from './pages/admin/PasswordPage.tsx';
 import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
+import CommunityPage from './pages/admin/CommunityPage.tsx';
 import GuidePage from './pages/admin/GuidePage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
@@ -48,6 +53,13 @@ const router = createBrowserRouter([
   {
     path: '/restaurants/:addressCode',
     element: <RestaurantGate />,
+    children: [
+      { index: true, element: <App /> },
+      { path: 'board', element: <BoardPage /> },
+      { path: 'board/new', element: <PostFormPage /> },
+      { path: 'board/:postId', element: <PostPage /> },
+      { path: 'board/:postId/edit', element: <PostFormPage /> },
+    ],
   },
   {
     path: '/restaurants',
@@ -90,6 +102,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <GuidePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/community',
+    element: (
+      <ProtectedRoute>
+        <CommunityPage />
       </ProtectedRoute>
     ),
   },

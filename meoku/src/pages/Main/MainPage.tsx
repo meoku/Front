@@ -6,6 +6,7 @@ import { PublicRestaurant } from '../../api/publicApi';
 import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../../components/restaurant/RestaurantName';
+import RestaurantTabs from '../../components/restaurant/RestaurantTabs';
 import WeekMenu from '../../components/menu/WeekMenu';
 import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -62,7 +63,11 @@ const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
       `}
     >
       {isLoading && <Loading />}
-      <Navbar bell={edit?.bell ?? <NoticeBell notices={notices} />} dim={editing}>
+      <Navbar
+        bell={edit?.bell ?? <NoticeBell notices={notices} />}
+        tabs={<RestaurantTabs restaurant={restaurant} current="menu" />}
+        dim={editing}
+      >
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
       </Navbar>
       <div

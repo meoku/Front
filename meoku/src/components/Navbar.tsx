@@ -61,13 +61,15 @@ const menuButtonCss = css`
 interface NavbarProps {
   /** 탭 줄 오른쪽 끝의 식당 이름. 식당 고르기 화면에는 없고, 그때는 탭 줄도 없다 */
   children?: ReactNode;
+  /** 둘째 줄 왼쪽의 탭 (RestaurantTabs) */
+  tabs?: ReactNode;
   /** 로그인 왼쪽의 나팔. 식당 화면에만 있다 */
   bell?: ReactNode;
   /** 관리자 메인 화면 고치기: 나팔만 또렷하고 나머지는 흐리다 */
   dim?: boolean;
 }
 
-const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
+const Navbar = ({ children, tabs, bell, dim = false }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
   const { status, me } = useMember();
@@ -227,21 +229,7 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
                 `}
               >
                 {/* 탭은 화면이 바뀌는 것만 둔다 (design.md 2절). 월간 식단 등은 화면을 만들면 넣는다 */}
-                <span
-                  aria-current="page"
-                  css={[
-                    onCss,
-                    css`
-                      display: flex;
-                      align-items: center;
-                      padding: 0 2px;
-                      font-size: var(--font_size_16);
-                      box-shadow: inset 0 -2px 0 var(--color_01);
-                    `,
-                  ]}
-                >
-                  주간 식단
-                </span>
+                {tabs}
               </nav>
               <div
                 css={css`

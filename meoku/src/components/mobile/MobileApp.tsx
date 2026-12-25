@@ -11,6 +11,7 @@ import { PublicRestaurant } from '../../api/publicApi';
 import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
+import RestaurantTabs from '../restaurant/RestaurantTabs';
 import MobileMealMenu from './MobileMealMenu';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
@@ -204,6 +205,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
       <MobileTopBar addressCode={restaurant.addressCode} bell={<MobileBell notices={notices} />}>
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
       </MobileTopBar>
+      <RestaurantTabs restaurant={restaurant} current="menu" mobile />
       <ContentWrapper>
         <MobileHeader>
           {/* 기온이 없거나 못 불러오면 자리만 비운다 */}

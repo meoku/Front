@@ -1,0 +1,157 @@
+// SCR-COMMUNITY-0002 글 보기
+import { css } from '@emotion/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft } from 'lucide-react';
+import { useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { deletePost } from '../../api/communityApi';
+import { ConfirmDialog } from '../../components/community/CommunityDialog';
+import CommunityLayout from '../../components/community/CommunityLayout';
+import MoreMenu from '../../components/community/MoreMenu';
+import {
+  buttonCss,
+  emptyCss,
+  metaCss,
+  panelCss,
+  toolCss,
+} from '../../components/community/communityStyles';
+import ErrorNotice from '../../components/common/ErrorNotice';
+import Loading from '../../components/common/Loading';
+import { isNotFound, usePost } from '../../hooks/useCommunity';
+import { getErrorMessage } from '../../utils/apiError';
+import { postTime, writerName } from '../../utils/postText';
+import { useRestaurant } from '../Restaurant/RestaurantGate';
+
+const PostView = () => {
+  const { restaurant, notify } = useRestaurant();
+  const { addressCode } = restaurant;
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const queryClient = useQueryClient();
+  const [deleting, setDeleting] = useState(false);
+  const [pending, setPending] = useState(false);
+  const postId = Number(useParams().postId);
+  const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
+  const missing = !Number.isInteger(postId) || isNotFound(error);
+
+  if (isLoading) return <Loading />;
+  if (missing) {
+    return (
+      <div css={panelCss}>
+        <p css={emptyCss}>삭제되었거나 볼 수 없는 글이에요</p>
+      </div>
+    );
+  }
+  if (!post) return <ErrorNotice onRetry={() => refetch()} />;
+
+  const board = `/restaurants/${addressCode}/board`;
+  const remove = async () => {
+    setPending(true);
+    try {
+      await deletePost(addressCode, postId);
+      notify('삭제했어요', true);
+      if (state?.fromList) navigate(-1);
+      else navigate(board, { replace: true });
+      queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'posts'] });
+    } catch (err) {
+      notify(getErrorMessage(err, '삭제하지 못했어요. 다시 시도해 주세요.'));
+      setPending(false);
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <article
+      css={[
+        panelCss,
+        css`
+          padding: ${isMobile ? '20px 16px 16px' : '32px 40px 24px'};
+        `,
+      ]}
+    >
+      <h1
+        css={css`
+          font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_24)'};
+          font-weight: var(--font_weight_bold);
+          line-height: 1.4;
+          color: #000;
+        `}
+      >
+        {post.title}
+      </h1>
+      <div css={metaCss}>
+        <b>{writerName(post.nickname)}</b>
+        <span>{postTime(post.createdDate)}</span>
+        {post.edited && <span>수정됨</span>}
+        {post.mine && (
+          <MoreMenu
+            items={[
+              {
+                label: '수정',
+                onClick: () => navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
+              },
+              { label: '삭제', onClick: () => setDeleting(true) },
+            ]}
+          />
+        )}
+      </div>
+      <p
+        css={css`
+          max-width: 820px;
+          margin-top: ${isMobile ? 4 : 20}px;
+          font-size: var(--font_size_16);
+          line-height: 1.75;
+          color: #000;
+          white-space: pre-line;
+        `}
+      >
+        {post.content}
+      </p>
+      {deleting && (
+        <ConfirmDialog
+          title="글을 삭제할까요?"
+          description="댓글도 함께 지워져요."
+          confirmText="삭제"
+          pending={pending}
+          onCancel={() => setDeleting(false)}
+          onConfirm={remove}
+        />
+      )}
+    </article>
+  );
+};
+
+const PostPage = () => {
+  const { restaurant } = useRestaurant();
+  const navigate = useNavigate();
+  const { state } = useLocation();
+
+  return (
+    <CommunityLayout tab="board">
+      <div css={toolCss}>
+        <button
+          type="button"
+          // 목록에서 왔으면 뒤로 가서 보던 자리로 돌아간다
+          onClick={() =>
+            state?.fromList
+              ? navigate(-1)
+              : navigate(`/restaurants/${restaurant.addressCode}/board`)
+          }
+          css={[
+            buttonCss,
+            css`
+              padding-left: 10px;
+            `,
+          ]}
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+          목록
+        </button>
+      </div>
+      <PostView />
+    </CommunityLayout>
+  );
+};
+
+export default PostPage;

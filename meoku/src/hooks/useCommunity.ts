@@ -1,0 +1,80 @@
+// 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { fetchPost, fetchPosts, PostKind } from '../api/communityApi';
+import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
+import { getErrorStatus } from '../utils/apiError';
+import { useMember } from './useMember';
+
+export const isNotFound = (error: unknown) => getErrorStatus(error) === 404;
+// 404 는 다시 물어도 같으므로 바로 안내한다
+const retry = (count: number, error: unknown) => !isNotFound(error) && count < 1;
+
+/** 지금 보는 사람. 로그인 상태를 확인하는 동안은 조회를 기다린다 */
+const useViewer = () => {
+  const { status, me } = useMember();
+  const member = status === 'member';
+  return { ready: status !== 'loading', member, viewer: member ? me?.id : 'guest' };
+};
+
+/** 404 면 식당이 게시판을 껐을 수 있다. 식당 정보를 다시 읽으면 탭이 없어지고 식단표로 간다 */
+const useRecheckRestaurant = (addressCode: string, error: unknown) => {
+  const queryClient = useQueryClient();
+  const notFound = isNotFound(error);
+  useEffect(() => {
+    if (notFound) queryClient.invalidateQueries({ queryKey: ['publicRestaurant', addressCode] });
+  }, [notFound, addressCode, queryClient]);
+};
+
+export const usePosts = (addressCode: string, kind: PostKind) => {
+  const { ready, member, viewer } = useViewer();
+  const query = useInfiniteQuery({
+    queryKey: ['community', addressCode, 'posts', kind, viewer],
+    queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: ({ items, hasMore }) =>
+      hasMore ? items[items.length - 1]?.postId : undefined,
+    enabled: ready,
+    retry,
+  });
+  useRecheckRestaurant(addressCode, query.error);
+  return query;
+};
+
+export const usePost = (addressCode: string, postId: number) => {
+  const { ready, member, viewer } = useViewer();
+  const query = useQuery({
+    queryKey: ['community', addressCode, 'post', postId, viewer],
+    queryFn: () => fetchPost(addressCode, member, postId),
+    enabled: ready && Number.isInteger(postId),
+    retry,
+  });
+  useRecheckRestaurant(addressCode, query.error);
+  return query;
+};
+
+/**
+ * 이 식당에서 쓰기·좋아요·신고를 할 수 있는지 (BR-COMMUNITY-0001).
+ * canTry 면 버튼을 보인다. check() 는 바로 할 수 있으면 true, 아니면 이유를 화면에 띄우고 false 를 준다.
+ */
+export const useMemberAction = () => {
+  const { restaurant, notify } = useRestaurant();
+  const { status, me, isMyRestaurant } = useMember();
+  const [loginNeeded, setLoginNeeded] = useState(false);
+  const mine = isMyRestaurant(restaurant.addressCode);
+  // 내 식당이 없거나 비공개가 된 회원은 다시 고르면 쓸 수 있다
+  const noRestaurant = status === 'member' && me?.myRestaurant?.publicYn !== 'Y';
+
+  return {
+    status,
+    canTry: status === 'guest' || mine || noRestaurant,
+    check: () => {
+      if (mine) return true;
+      if (status === 'guest') setLoginNeeded(true);
+      else if (noRestaurant) notify('내 정보에서 내 식당을 다시 골라 주세요');
+      return false;
+    },
+    loginNeeded,
+    closeLogin: () => setLoginNeeded(false),
+  };
+};

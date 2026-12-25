@@ -1,13 +1,20 @@
-// `/restaurants/{주소 코드}`: 그 식당의 식단표 (SCR-MENU-0005)
+// `/restaurants/{주소 코드}`: 그 식당의 식단표 (SCR-MENU-0005)와 그 아래 게시판·메뉴 제안
 // `/`: 식단표를 그리지 않고 식당 주소나 식당 검색으로 옮긴다 (BR-RESTAURANT-0003)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import App from '../../App';
-import { fetchOnlyRestaurant, fetchPublicRestaurant } from '../../api/publicApi';
+import { isMobile } from 'react-device-detect';
+import {
+  Outlet,
+  ScrollRestoration,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from 'react-router-dom';
+import { fetchOnlyRestaurant, fetchPublicRestaurant, PublicRestaurant } from '../../api/publicApi';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
+import Toast from '../../components/admin/Toast';
 import { getErrorStatus } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
@@ -82,8 +89,20 @@ export const HomeRedirect = () => {
   return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : null;
 };
 
+interface RestaurantContext {
+  restaurant: PublicRestaurant;
+  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
+  canSwitch: boolean;
+  /** 화면을 옮겨도 남는 알림. done 이면 주황 체크 */
+  notify: (text: string, done?: boolean) => void;
+}
+
+/** 아래 화면에서 지금 식당을 꺼내 쓴다 */
+export const useRestaurant = () => useOutletContext<RestaurantContext>();
+
 const RestaurantGate = () => {
   const addressCode = useParams().addressCode as string;
+  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
   const { data, error, refetch } = useQuery(restaurantQuery(addressCode));
   // 공개 식당이 1곳이면 다른 식당을 찾을 일이 없다
   const only = useQuery(onlyRestaurantQuery);
@@ -98,7 +117,43 @@ const RestaurantGate = () => {
   if (data) {
     const isOnly = only.data?.addressCode === data.addressCode;
     // 식당을 바꾸면 앞 식당의 상태(본 공지, 보던 장)를 버리고 새로 그린다
-    return <App key={data.addressCode} restaurant={data} canSwitch={!isOnly && !only.isPending} />;
+    const context: RestaurantContext = {
+      restaurant: data,
+      canSwitch: !isOnly && !only.isPending,
+      notify: (text, done = false) => setNotice({ id: Date.now(), text, done }),
+    };
+    return (
+      <>
+        <Outlet key={data.addressCode} context={context} />
+        {/* 뒤로 가면 보던 자리로, 새로 열면 맨 위로. 브라우저에 맡기면 가끔 맨 위로 간다 */}
+        <ScrollRestoration />
+        {notice && (
+          <Toast
+            key={notice.id}
+            done={notice.done}
+            onClose={() => setNotice(null)}
+            css={
+              isMobile &&
+              css`
+                /* 머리에 겹쳐 띄워 바로 아래의 [등록]을 가리지 않는다 */
+                z-index: 60;
+                top: 8px;
+                height: auto;
+                min-height: 56px;
+                width: max-content;
+                max-width: calc(100vw - 32px);
+                padding: 8px 20px;
+                font-size: var(--font_size_16);
+                white-space: normal;
+                word-break: keep-all;
+              `
+            }
+          >
+            {notice.text}
+          </Toast>
+        )}
+      </>
+    );
   }
   return error ? <LoadFailed onRetry={() => refetch()} /> : <Loading />;
 };

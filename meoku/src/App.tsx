@@ -3,15 +3,10 @@ import './App.css';
 import { BrowserView, MobileView } from 'react-device-detect';
 import MobileApp from './components/mobile/MobileApp';
 import MainPage from './pages/Main/MainPage';
-import { PublicRestaurant } from './api/publicApi';
+import { useRestaurant } from './pages/Restaurant/RestaurantGate';
 
-interface AppProps {
-  restaurant: PublicRestaurant;
-  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
-  canSwitch: boolean;
-}
-
-function App({ restaurant, canSwitch }: AppProps) {
+function App() {
+  const { restaurant, canSwitch } = useRestaurant();
   return (
     <div>
       <BrowserView>

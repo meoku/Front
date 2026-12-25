@@ -1,3 +1,4 @@
+import { clearDrafts } from '../hooks/useDraft';
 import axiosInstance from './axiosConfig';
 import { clearSession, inAuthOrder, setAccessToken, startSession } from './session';
 
@@ -25,6 +26,7 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
 /** 화면은 바로 로그아웃하고, 쿠키는 뒤에서 지운다 */
 export const logout = () => {
   clearSession();
+  clearDrafts();
   // shortcut: 인터넷이 끊겨 있으면 쿠키가 남는다(화면은 비로그인). 공용 PC 사용이 문제가 되면 다음에 열 때 다시 지운다
   inAuthOrder(() => axiosInstance.post('/auth/logout')).catch(() => {});
 };

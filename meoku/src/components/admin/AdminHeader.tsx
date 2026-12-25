@@ -60,6 +60,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
         { label: '템플릿', path: '/admin/template', search },
         { label: '식당 안내', path: '/admin/guide', search },
         { label: '식당 정보', path: '/admin/info', search },
+        { label: '게시판·제안', path: '/admin/community', search },
       );
     }
   }

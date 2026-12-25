@@ -1,0 +1,102 @@
+// SCR-AUTH-0006 로그인 안내 창
+import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
+import { useNavigate } from 'react-router-dom';
+import { rememberReturnTo } from '../../utils/returnTo';
+import { buttonCss, primaryButtonCss } from './communityStyles';
+import CommunityDialog from './CommunityDialog';
+
+interface LoginPromptProps {
+  onClose: () => void;
+  /** 글쓰기 화면: 로그인하고 돌아온 뒤 뒤로 가기에 앞의 글쓰기가 또 나오지 않게 한다 */
+  replace?: boolean;
+}
+
+const LoginPrompt = ({ onClose, replace = false }: LoginPromptProps) => {
+  const navigate = useNavigate();
+  // 로그인하면 지금 보던 자리로 돌아온다 (REQ-0007)
+  const go = (path: string) => {
+    rememberReturnTo();
+    navigate(path, { replace });
+  };
+  return (
+    <CommunityDialog
+      title="로그인이 필요해요"
+      onClose={onClose}
+      css={css`
+        width: ${isMobile ? 'calc(100% - 40px)' : '360px'};
+        margin: auto;
+        padding: 72px 20px 20px;
+        border-radius: 15px;
+        text-align: center;
+        animation: none;
+      `}
+    >
+      <img
+        src="/icMain.svg"
+        alt=""
+        css={css`
+          position: absolute;
+          top: 20px;
+          left: 50%;
+          width: 46px;
+          height: 52px;
+          object-fit: contain;
+          transform: translateX(-50%);
+        `}
+      />
+      <p
+        css={css`
+          margin-top: 10px;
+          font-size: var(--font_size_14);
+          line-height: 1.45;
+          color: var(--color_05);
+        `}
+      >
+        좋아요와 글쓰기는
+        <br />
+        로그인한 뒤에 할 수 있어요.
+      </p>
+      <div
+        css={css`
+          display: flex;
+          gap: 8px;
+          margin-top: 20px;
+          button {
+            flex: 1;
+          }
+        `}
+      >
+        <button type="button" onClick={() => go('/signup')} css={buttonCss}>
+          회원가입
+        </button>
+        <button type="button" onClick={() => go('/login')} css={[buttonCss, primaryButtonCss]}>
+          로그인
+        </button>
+      </div>
+      <button
+        type="button"
+        aria-label="닫기"
+        onClick={onClose}
+        css={css`
+          position: absolute;
+          top: 4px;
+          right: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border: 0;
+          background: none;
+          cursor: pointer;
+        `}
+      >
+        <img src="/icClose.svg" alt="" width={36} height={36} />
+      </button>
+    </CommunityDialog>
+  );
+};
+
+export default LoginPrompt;

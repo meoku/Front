@@ -1,0 +1,171 @@
+// 게시판·제안의 창. PC는 가운데, 모바일은 아래에서 올라온다. 초점 가두기와 되돌리기는 브라우저 dialog 가 한다
+import { css, keyframes } from '@emotion/react';
+import { ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { isMobile } from 'react-device-detect';
+import { buttonCss, dangerButtonCss } from './communityStyles';
+
+const slideUp = keyframes`
+  from { transform: translateY(100%); }
+`;
+
+const sheetCss = css`
+  width: 100%;
+  max-width: none;
+  max-height: 92%;
+  margin: auto 0 0;
+  padding: 24px 20px 20px;
+  border: 0;
+  border-radius: 15px 15px 0 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${slideUp} 0.2s ease-out;
+  }
+`;
+
+const boxCss = css`
+  width: 460px;
+  padding: 28px;
+  border: var(--border_default);
+  border-radius: var(--radius_widget);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+`;
+
+/** 창 아래의 버튼 줄. 모바일은 버튼이 폭을 나눠 가진다 */
+export const dialogButtonsCss = css`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+  ${isMobile &&
+  css`
+    & > button {
+      flex: 1;
+    }
+  `}
+`;
+
+interface CommunityDialogProps {
+  title: string;
+  children: ReactNode;
+  /** X·바깥·Esc 로 닫기 */
+  onClose: () => void;
+  /** 창을 열 때 제목 다음에 읽어 줄 글의 id */
+  describedBy?: string;
+  className?: string;
+}
+
+const CommunityDialog = ({
+  title,
+  children,
+  onClose,
+  describedBy,
+  className,
+}: CommunityDialogProps) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      aria-describedby={describedBy}
+      className={className}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // 창 안에서 누르기 시작해 밖에서 뗀 것(글자 고르기)은 닫기로 보지 않는다
+      onPointerDown={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const outside =
+          e.clientX < box.left ||
+          e.clientX > box.right ||
+          e.clientY < box.top ||
+          e.clientY > box.bottom;
+        if (e.target === e.currentTarget && outside) onClose();
+      }}
+      css={[
+        css`
+          box-sizing: border-box;
+          background: var(--background_color_02);
+          line-height: 1.5;
+          color: var(--color_06);
+          word-break: keep-all;
+          &::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+          }
+        `,
+        isMobile ? sheetCss : boxCss,
+      ]}
+    >
+      <h2
+        id={id}
+        css={css`
+          font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_20)'};
+          font-weight: var(--font_weight_bold);
+          color: #000;
+        `}
+      >
+        {title}
+      </h2>
+      {children}
+    </dialog>
+  );
+};
+
+interface ConfirmDialogProps {
+  title: string;
+  description: string;
+  confirmText: string;
+  cancelText?: string;
+  pending?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/** 지우거나 쓰던 것을 버리기 전에 묻는다 */
+export const ConfirmDialog = ({
+  title,
+  description,
+  confirmText,
+  cancelText = '취소',
+  pending = false,
+  onCancel,
+  onConfirm,
+}: ConfirmDialogProps) => {
+  const id = useId();
+  return (
+    <CommunityDialog title={title} describedBy={id} onClose={() => !pending && onCancel()}>
+      <p
+        id={id}
+        css={css`
+          margin-top: 6px;
+          font-size: var(--font_size_14);
+          color: var(--color_05);
+        `}
+      >
+        {description}
+      </p>
+      <div css={dialogButtonsCss}>
+        <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
+          {cancelText}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onConfirm}
+          css={[buttonCss, dangerButtonCss]}
+        >
+          {confirmText}
+        </button>
+      </div>
+    </CommunityDialog>
+  );
+};
+
+export default CommunityDialog;

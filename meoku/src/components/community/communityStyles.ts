@@ -1,0 +1,151 @@
+// 게시판·메뉴 제안 화면의 공통 모양 (시안 2-3~2-8, M2-3~M2-8)
+import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
+
+export const pageCss = css`
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: ${isMobile ? '12px 16px 40px' : '20px 10px 0'};
+  color: var(--color_06);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+`;
+
+export const toolCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: ${isMobile ? 12 : 16}px;
+`;
+
+export const buttonCss = css`
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 ${isMobile ? 16 : 20}px;
+  border: var(--border_default);
+  border-radius: 10px;
+  background: var(--background_color_02);
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  line-height: 1;
+  color: var(--color_06);
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover {
+    background: var(--background_color_01);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 1px;
+  }
+  &:disabled {
+    border-color: var(--color_02);
+    background: var(--color_02);
+    color: var(--color_05);
+    cursor: default;
+  }
+`;
+
+export const primaryButtonCss = css`
+  &:not(:disabled),
+  &:not(:disabled):hover {
+    border-color: var(--color_01);
+    background: var(--color_01);
+    color: var(--background_color_02);
+  }
+`;
+
+export const dangerButtonCss = css`
+  &:not(:disabled),
+  &:not(:disabled):hover {
+    border-color: #c62828;
+    background: #c62828;
+    color: var(--background_color_02);
+  }
+`;
+
+/** 글자를 적는 칸. 줄 수가 늘지 않게 크기는 고정이다 */
+export const inputCss = css`
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: var(--border_default);
+  border-radius: 10px;
+  background: var(--background_color_02);
+  font-family: inherit;
+  font-size: var(--font_size_16);
+  color: #000;
+  &::placeholder {
+    color: var(--color_05);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 1px;
+  }
+`;
+
+export const textareaCss = css`
+  ${inputCss};
+  height: 88px;
+  padding: 11px 14px;
+  line-height: 1.5;
+  resize: none;
+`;
+
+export const panelCss = css`
+  border: var(--border_default);
+  border-radius: ${isMobile ? 'var(--radius_mobile)' : 'var(--radius_card)'};
+  background: var(--background_color_02);
+  box-shadow: var(--shadow_card);
+`;
+
+export const tagCss = css`
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: var(--border_default);
+  border-radius: 6px;
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_bold);
+  line-height: 1;
+  color: var(--color_06);
+  white-space: nowrap;
+`;
+
+export const metaCss = css`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: ${isMobile ? 8 : 10}px;
+  min-height: ${isMobile ? 44 : 32}px;
+  font-size: ${isMobile ? 'var(--font_size_12)' : 'var(--font_size_14)'};
+  color: var(--color_05);
+  b {
+    font-size: var(--font_size_14);
+    font-weight: var(--font_weight_bold);
+    color: var(--color_06);
+  }
+`;
+
+export const emptyCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 240px;
+  font-size: var(--font_size_16);
+  color: var(--color_05);
+`;
