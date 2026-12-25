@@ -22,9 +22,12 @@ const QUIET_POSTS = [
   '/auth/logout',
   '/auth/checkDuplicateId',
 ];
+/** 좋아요는 화면을 먼저 바꾸므로 로딩을 띄우지 않는다 */
+const LIKE_URL = /\/(like|menu-likes\/\d+)$/;
 const showsLoading = (config?: InternalAxiosRequestConfig) =>
   Boolean(config) &&
   config?.method !== 'get' &&
+  !LIKE_URL.test(config?.url ?? '') &&
   !QUIET_POSTS.some((url) => config?.url?.startsWith(url));
 
 // 다른 인터셉터보다 먼저 등록해, 토큰 갱신을 기다리는 동안에도 짝이 맞게 센다

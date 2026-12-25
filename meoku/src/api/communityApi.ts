@@ -163,3 +163,55 @@ export const reportComment = async (
 ): Promise<void> => {
   await axiosInstance.post(`${commentPath(addressCode, commentId)}/reports`, { reason });
 };
+
+export interface LikeResult {
+  likeCount: number;
+  liked: boolean;
+}
+
+/** 두 번 보내도 결과가 같다 */
+const sendLike = async (url: string, liked: boolean): Promise<LikeResult> =>
+  (await axiosInstance.request<LikeResult>({ url, method: liked ? 'put' : 'delete' })).data;
+
+export const likePost = (addressCode: string, postId: number, liked: boolean) =>
+  sendLike(`${postsPath(addressCode, true)}/${postId}/like`, liked);
+
+export const likeMenu = (addressCode: string, menuItemId: number, liked: boolean) =>
+  sendLike(`/community/${encodeURIComponent(addressCode)}/menu-likes/${menuItemId}`, liked);
+
+/** 메뉴 번호는 한 번에 200개까지라 넘으면 나눠 부른다 */
+const getMenuLikes = async <T>(url: string, menuItemIds: number[]): Promise<T[]> => {
+  const chunks: number[][] = [];
+  for (let i = 0; i < menuItemIds.length; i += 200) chunks.push(menuItemIds.slice(i, i + 200));
+  return Promise.all(
+    chunks.map(
+      async (chunk) =>
+        (await axiosInstance.get<T>(url, { params: { menuItemIds: chunk.join() } })).data,
+    ),
+  );
+};
+
+/** 메뉴 번호마다 좋아요 수. 0은 없다 */
+export const fetchMenuLikes = async (
+  addressCode: string,
+  menuItemIds: number[],
+): Promise<Record<string, number>> =>
+  Object.assign(
+    {},
+    ...(await getMenuLikes<Record<string, number>>(
+      `/public/restaurants/${encodeURIComponent(addressCode)}/menu-likes`,
+      menuItemIds,
+    )),
+  );
+
+/** 내가 누른 메뉴 번호 */
+export const fetchMyMenuLikes = async (
+  addressCode: string,
+  menuItemIds: number[],
+): Promise<number[]> =>
+  (
+    await getMenuLikes<number[]>(
+      `/community/${encodeURIComponent(addressCode)}/menu-likes`,
+      menuItemIds,
+    )
+  ).flat();

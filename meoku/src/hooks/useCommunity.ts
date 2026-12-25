@@ -1,9 +1,18 @@
 // 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { fetchComments, fetchPost, fetchPosts, PostKind } from '../api/communityApi';
+import {
+  fetchComments,
+  fetchPost,
+  fetchPosts,
+  likePost,
+  Post,
+  PostKind,
+  PostPage,
+} from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorStatus } from '../utils/apiError';
+import { useLike } from './useLike';
 import { useMember } from './useMember';
 
 export const isNotFound = (error: unknown) => getErrorStatus(error) === 404;
@@ -53,6 +62,42 @@ export const usePost = (addressCode: string, postId: number) => {
   return query;
 };
 
+/** 글의 좋아요를 누르거나 취소한다. onExpired: 누르는 사이에 로그인이 풀렸다 */
+export const usePostLike = (addressCode: string, postId: number, onExpired: () => void) => {
+  const queryClient = useQueryClient();
+  const { viewer } = useViewer();
+  const press = useLike();
+  const queryKey = ['community', addressCode, 'post', postId, viewer];
+
+  return () =>
+    press({
+      id: `${viewer}:${addressCode}:post:${postId}`,
+      queryKey,
+      read: () => {
+        const post = queryClient.getQueryData<Post>(queryKey);
+        return { count: post?.likeCount ?? 0, liked: post?.liked ?? false };
+      },
+      show: ({ count, liked }) => {
+        const change = (post: Post) =>
+          post.postId === postId ? { ...post, likeCount: count, liked } : post;
+        queryClient.setQueryData<Post>(queryKey, (post) => post && change(post));
+        queryClient.setQueriesData<InfiniteData<PostPage>>(
+          {
+            queryKey: ['community', addressCode, 'posts'],
+            predicate: (query) => query.queryKey.at(-1) === viewer,
+          },
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page) => ({ ...page, items: page.items.map(change) })),
+            },
+        );
+      },
+      send: (liked) => likePost(addressCode, postId, liked),
+      onExpired,
+    });
+};
+
 export const useComments = (addressCode: string, postId: number) => {
   const { ready, member, viewer } = useViewer();
   return useInfiniteQuery({
@@ -92,6 +137,7 @@ export const useMemberAction = () => {
       return false;
     },
     loginNeeded,
+    openLogin: () => setLoginNeeded(true),
     closeLogin: () => setLoginNeeded(false),
   };
 };

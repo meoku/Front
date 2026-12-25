@@ -12,6 +12,7 @@ import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
 import RestaurantTabs from '../restaurant/RestaurantTabs';
+import { MenuLikes } from '../menu/WeekMenuBoard';
 import MobileMealMenu from './MobileMealMenu';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
@@ -138,9 +139,10 @@ interface MobileAppProps {
   restaurant: PublicRestaurant;
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
+  likes?: MenuLikes;
 }
 
-const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
+const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
     useWeekBoard(restaurant);
   const newTagIds = useNewTagIds(boardDays);
@@ -148,14 +150,16 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const [selectedIso, setSelectedIso] = useState<string | null>(null);
   const sliderRef = useRef<Slider | null>(null);
   const sliderBoxRef = useRef<HTMLDivElement>(null);
-  // 안 보이는 날(복제한 날 포함)의 원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다
+  // 안 보이는 날(복제한 날 포함)의 좋아요·원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다
   const syncHiddenDays = () =>
     sliderBoxRef.current
       ?.querySelectorAll('.slick-slide')
       .forEach((slide) =>
         slide
-          .querySelector('[data-day-bottom]')
-          ?.toggleAttribute('inert', !slide.classList.contains('slick-current')),
+          .querySelectorAll('[data-day-part]')
+          .forEach((part) =>
+            part.toggleAttribute('inert', !slide.classList.contains('slick-current')),
+          ),
       );
   useEffect(syncHiddenDays);
   const notices = useNotices(restaurant.addressCode);
@@ -181,7 +185,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
 
   // 원산지·배너는 하루 식단 맨 아래에 있다. 식단을 못 불러와도 보인다
   const bottom = (
-    <div data-day-bottom>
+    <div data-day-part>
       <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} mobile />
       <SiteFooter mobile weatherSource={hasTemperature(weather)} />
     </div>
@@ -303,15 +307,18 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
                 {boardDays.map((day, index) => (
                   <div key={`menu-slide-${index}`}>
                     <SliderContent>
-                      {meals.map((meal, mealIndex) => (
-                        <MobileMealMenu
-                          key={meal}
-                          day={day}
-                          meal={meal}
-                          first={mealIndex === 0}
-                          newTagIds={newTagIds}
-                        />
-                      ))}
+                      <div data-day-part>
+                        {meals.map((meal, mealIndex) => (
+                          <MobileMealMenu
+                            key={meal}
+                            day={day}
+                            meal={meal}
+                            first={mealIndex === 0}
+                            newTagIds={newTagIds}
+                            likes={likes}
+                          />
+                        ))}
+                      </div>
                       {bottom}
                     </SliderContent>
                   </div>

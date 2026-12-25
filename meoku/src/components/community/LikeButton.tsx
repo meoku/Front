@@ -1,0 +1,210 @@
+// 좋아요 하트와 수. 글과 식단표가 같이 쓴다 (BR-COMMUNITY-0011)
+import { css, keyframes } from '@emotion/react';
+import { useState } from 'react';
+import { isMobile } from 'react-device-detect';
+
+const fly = keyframes`
+  0% { transform: translate(26px, -34px) scale(0.45) rotate(24deg); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: translate(5px, -15px) scale(0.8) rotate(-10deg); }
+  100% { transform: none; opacity: 1; }
+`;
+const fill = keyframes`
+  0%, 84% { fill: rgba(255, 64, 4, 0); stroke: #666666; }
+  100% { fill: #ff4004; stroke: #ff4004; }
+`;
+const pop = keyframes`
+  0%, 78% { transform: none; }
+  88% { transform: scale(1.28); }
+  100% { transform: none; }
+`;
+
+const likeCss = css`
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color_05);
+`;
+
+const pressCss = css`
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  /* 터치 화면은 누른 뒤에도 hover 가 남아 취소한 하트가 주황으로 보인다 */
+  @media (hover: hover) {
+    &:hover svg:first-of-type path {
+      stroke: var(--color_01);
+    }
+  }
+`;
+
+const iconCss = css`
+  position: relative;
+  display: block;
+  flex: none;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: var(--color_05);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+`;
+
+const likedCss = css`
+  path {
+    fill: var(--color_01);
+    stroke: var(--color_01);
+  }
+`;
+
+const flyingCss = css`
+  svg + svg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${pop} 0.6s ease-out 1;
+    svg:first-of-type path {
+      animation: ${fill} 0.5s linear 1;
+    }
+    svg + svg {
+      animation: ${fly} 0.46s cubic-bezier(0.3, 0.1, 0.3, 1) 1;
+    }
+  }
+`;
+
+const VARIANTS = {
+  /** 글 보기 */
+  post: {
+    iconSize: 20,
+    box: css`
+      height: 44px;
+      margin-top: ${isMobile ? 20 : 24}px;
+      font-size: var(--font_size_14);
+      font-weight: var(--font_weight_bold);
+    `,
+    button: css`
+      padding: 0 18px;
+      border: var(--border_default);
+      border-radius: 22px;
+      background: var(--background_color_02);
+      &:focus-visible {
+        border-radius: 22px;
+      }
+    `,
+  },
+  /** 식단표. PC 는 메뉴 이름 아래 한 줄(28), 모바일은 같은 줄 오른쪽 */
+  menu: {
+    iconSize: isMobile ? 18 : 16,
+    box: isMobile
+      ? css`
+          position: absolute;
+          top: 50%;
+          right: 2px;
+          min-width: 48px;
+          height: 44px;
+          margin-top: -22px;
+          padding: 0 6px;
+          font-size: var(--font_size_12);
+        `
+      : css`
+          flex: none;
+          height: 24px;
+          margin-top: 4px;
+          padding: 0 10px;
+          font-size: var(--font_size_12);
+        `,
+    button: null,
+  },
+};
+
+const Heart = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
+  </svg>
+);
+
+interface LikeButtonProps {
+  count: number;
+  liked: boolean;
+  /** 없으면 누를 수 없고 하트와 수만 보인다 */
+  onToggle?: () => void;
+  variant: keyof typeof VARIANTS;
+}
+
+const LikeButton = ({ count, liked, onToggle, variant }: LikeButtonProps) => {
+  // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
+  const [pressed, setPressed] = useState(false);
+  const flying = pressed && liked;
+  const { iconSize, box, button } = VARIANTS[variant];
+
+  const content = (
+    <>
+      <span
+        // 안쪽 하트의 움직임이 먼저 끝나므로 가장 긴 이 칸의 것만 본다
+        onAnimationEnd={(e) => e.target === e.currentTarget && setPressed(false)}
+        css={[
+          iconCss,
+          css`
+            width: ${iconSize}px;
+            height: ${iconSize}px;
+          `,
+          liked && likedCss,
+          flying && flyingCss,
+        ]}
+      >
+        <Heart />
+        {flying && <Heart />}
+      </span>
+      <span
+        css={css`
+          min-width: 16px;
+          text-align: left;
+          font-variant-numeric: tabular-nums;
+          ${liked && 'color: var(--color_06);'}
+        `}
+      >
+        {count}
+      </span>
+    </>
+  );
+  const label = `좋아요 ${count}개`;
+
+  return onToggle ? (
+    <button
+      type="button"
+      aria-pressed={liked}
+      aria-label={label}
+      onClick={() => {
+        setPressed(!liked);
+        onToggle();
+      }}
+      css={[likeCss, pressCss, box, button]}
+    >
+      {content}
+    </button>
+  ) : (
+    <span role="img" aria-label={label} css={[likeCss, box]}>
+      {content}
+    </span>
+  );
+};
+
+export default LikeButton;

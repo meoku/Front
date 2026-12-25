@@ -9,6 +9,7 @@ import { deletePost, reportPost, ReportReason } from '../../api/communityApi';
 import { ConfirmDialog } from '../../components/community/CommunityDialog';
 import CommunityLayout from '../../components/community/CommunityLayout';
 import CommentSection from '../../components/community/CommentSection';
+import LikeButton from '../../components/community/LikeButton';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
@@ -21,12 +22,12 @@ import {
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
-import { isNotFound, useMemberAction, usePost } from '../../hooks/useCommunity';
+import { isNotFound, useMemberAction, usePost, usePostLike } from '../../hooks/useCommunity';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
-/** onExpired: 쓰거나 지우는 사이에 로그인이 풀렸다 */
+/** onExpired: 쓰거나 지우거나 좋아요를 누르는 사이에 로그인이 풀렸다 */
 const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
@@ -39,6 +40,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const [pending, setPending] = useState(false);
   const postId = Number(useParams().postId);
   const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
+  const toggleLike = usePostLike(addressCode, postId, onExpired);
   const missing = !Number.isInteger(postId) || isNotFound(error);
 
   if (isLoading) return <Loading />;
@@ -162,6 +164,13 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
         >
           {post.content}
         </p>
+        <LikeButton
+          count={post.likeCount}
+          liked={post.liked}
+          // 숨겨진 내 글은 좋아요를 받지 않는다
+          onToggle={canTry && !post.hidden ? () => check() && toggleLike() : undefined}
+          variant="post"
+        />
         {reporting && (
           <ReportDialog pending={pending} onCancel={() => setReporting(false)} onReport={report} />
         )}
