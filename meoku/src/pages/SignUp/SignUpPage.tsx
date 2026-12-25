@@ -8,7 +8,7 @@ import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { getFieldError } from '../../utils/apiError';
-import { showFlash } from '../../utils/flash';
+import { showWelcome } from '../../utils/flash';
 import { isPassword } from '../../utils/passwordRule';
 import { returnPath } from '../../utils/returnTo';
 import { clearSocialSignup, getSocialSignup, isExpired } from '../../utils/social';
@@ -62,7 +62,7 @@ const SignUpPage = () => {
       } catch {
         navigate(returnPath(), { replace: true });
       }
-      showFlash('가입했어요');
+      showWelcome(values.nickname);
     },
     onError: (err) => {
       const error = getFieldError(err);
