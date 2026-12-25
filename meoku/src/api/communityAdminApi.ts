@@ -1,6 +1,6 @@
 // 관리 화면의 게시판·제안
 import axiosInstance from './axiosConfig';
-import { Post, PostKind, ReportReason } from './communityApi';
+import { AnswerStatus, Post, PostKind, ReportReason } from './communityApi';
 
 export interface CommunitySettings {
   boardYn: 'Y' | 'N';
@@ -28,6 +28,7 @@ export interface ReasonCount {
 /** 처리할 신고 하나. 댓글이면 commentId 가 있다 */
 export interface Report {
   postId: number;
+  kind: PostKind;
   commentId: number | null;
   text: string;
   hiddenBy: HiddenBy | null;
@@ -75,6 +76,16 @@ export const setPostHidden = async (
 ): Promise<AdminPost> =>
   (await axiosInstance.put<AdminPost>(`${path(restaurantId)}/posts/${postId}/hidden`, { hidden }))
     .data;
+
+/** 제안에 답한다. text 는 비울 수 있다 */
+export const answerPost = async (
+  restaurantId: number,
+  postId: number,
+  status: AnswerStatus,
+  text: string,
+): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/posts/${postId}/answer`, { status, text });
+};
 
 /** locked 면 최고 관리자가 숨긴 것, gone 이면 지워서 자리만 남은 것이라 내용이 없다 */
 export interface AdminComment {

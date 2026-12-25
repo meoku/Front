@@ -5,6 +5,7 @@ import App from './App.tsx';
 import BoardPage from './pages/Community/BoardPage.tsx';
 import PostFormPage from './pages/Community/PostFormPage.tsx';
 import PostPage from './pages/Community/PostPage.tsx';
+import SuggestionPage from './pages/Community/SuggestionPage.tsx';
 import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
@@ -23,7 +24,6 @@ import PasswordPage from './pages/admin/PasswordPage.tsx';
 import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import CommunityPage from './pages/admin/CommunityPage.tsx';
 import GuidePage from './pages/admin/GuidePage.tsx';
-import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
 import { onOtherTabLogin } from './api/session.ts';
 import RequestLoading from './components/common/RequestLoading.tsx';
@@ -59,6 +59,7 @@ const router = createBrowserRouter([
       { path: 'board/new', element: <PostFormPage /> },
       { path: 'board/:postId', element: <PostPage /> },
       { path: 'board/:postId/edit', element: <PostFormPage /> },
+      { path: 'suggestions/:postId?', element: <SuggestionPage /> },
     ],
   },
   {
@@ -128,10 +129,6 @@ const router = createBrowserRouter([
   {
     path: '/signup',
     element: <SignUpPage />,
-  },
-  {
-    path: '/suggest',
-    element: <Suggest />,
   },
   // {
   //   path: "/ex",

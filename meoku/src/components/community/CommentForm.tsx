@@ -82,6 +82,19 @@ const CommentForm = ({
             `,
         ]}
       />
+      {/* 칸이 차 가면 말없이 잘리지 않게 글자 수를 보인다 */}
+      {content.length >= maxLength * 0.9 && (
+        <span
+          css={css`
+            align-self: center;
+            font-size: var(--font_size_12);
+            font-variant-numeric: tabular-nums;
+            color: var(--color_05);
+          `}
+        >
+          {content.length}/{maxLength}
+        </span>
+      )}
       {onCancel && (
         <button
           type="button"

@@ -1,4 +1,4 @@
-// 좋아요 하트와 수. 글과 식단표가 같이 쓴다 (BR-COMMUNITY-0011)
+// 좋아요 하트와 수. 글, 제안, 식단표가 같이 쓴다 (BR-COMMUNITY-0011)
 import { css, keyframes } from '@emotion/react';
 import { useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -110,6 +110,31 @@ const VARIANTS = {
       }
     `,
   },
+  /** 메뉴 제안 오른쪽의 네모 */
+  card: {
+    iconSize: 20,
+    box: css`
+      flex: none;
+      flex-direction: column;
+      gap: 6px;
+      width: 64px;
+      height: 64px;
+      font-size: var(--font_size_14);
+      font-weight: var(--font_weight_bold);
+      line-height: 1;
+      & > span:last-of-type {
+        text-align: center;
+      }
+    `,
+    button: css`
+      border: var(--border_default);
+      border-radius: 12px;
+      background: var(--background_color_02);
+      &:focus-visible {
+        border-radius: 12px;
+      }
+    `,
+  },
   /** 식단표. PC 는 메뉴 이름 아래 한 줄(28), 모바일은 같은 줄 오른쪽 */
   menu: {
     iconSize: isMobile ? 18 : 16,
@@ -144,12 +169,14 @@ const Heart = () => (
 interface LikeButtonProps {
   count: number;
   liked: boolean;
+  /** 한 화면에 여럿이면 무엇의 좋아요인지. 화면 읽기 프로그램이 읽는다 */
+  name?: string;
   /** 없으면 누를 수 없고 하트와 수만 보인다 */
   onToggle?: () => void;
   variant: keyof typeof VARIANTS;
 }
 
-const LikeButton = ({ count, liked, onToggle, variant }: LikeButtonProps) => {
+const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) => {
   // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
   const [pressed, setPressed] = useState(false);
   const flying = pressed && liked;
@@ -185,7 +212,7 @@ const LikeButton = ({ count, liked, onToggle, variant }: LikeButtonProps) => {
       </span>
     </>
   );
-  const label = `좋아요 ${count}개`;
+  const label = `${name ? `${name} ` : ''}좋아요 ${count}개`;
 
   return onToggle ? (
     <button

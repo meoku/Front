@@ -10,6 +10,7 @@ import {
   emptyCss,
   panelCss,
   primaryButtonCss,
+  darkTagCss,
   tagCss,
   toolCss,
 } from '../../components/community/communityStyles';
@@ -97,6 +98,7 @@ const PostRow = ({ post, to }: { post: Post; to: string }) => (
       >
         {post.title}
       </span>
+      {post.hidden && <span css={darkTagCss}>숨김</span>}
       {post.restaurantAnswered && <span css={tagCss}>식당 답변</span>}
     </span>
     <span

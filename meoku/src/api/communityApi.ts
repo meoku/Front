@@ -3,6 +3,8 @@ import axiosInstance from './axiosConfig';
 
 export type PostKind = 'BOARD' | 'SUGGESTION';
 
+export type AnswerStatus = 'REVIEWING' | 'PLANNED' | 'DIFFICULT';
+
 export interface Post {
   postId: number;
   kind: PostKind;
@@ -22,7 +24,7 @@ export interface Post {
   reported: boolean;
   /** 내 글이 숨겨졌을 때만 */
   hidden: 'ADMIN' | 'REPORT' | null;
-  answerStatus: 'REVIEWING' | 'PLANNED' | 'DIFFICULT' | null;
+  answerStatus: AnswerStatus | null;
   answerText: string | null;
 }
 
@@ -37,15 +39,16 @@ const postsPath = (addressCode: string, member: boolean) =>
     ? `/community/${encodeURIComponent(addressCode)}/posts`
     : `/public/restaurants/${encodeURIComponent(addressCode)}/posts`;
 
-/** 최신순 20개씩. before 는 앞서 받은 마지막 글 번호 */
+/** 최신순 20개씩. before 는 앞서 받은 마지막 글 번호. popular 면 좋아요가 많은 100개를 한 번에 */
 export const fetchPosts = async (
   addressCode: string,
   member: boolean,
   kind: PostKind,
+  popular: boolean,
   before?: number,
 ): Promise<PostPage> => {
   const response = await axiosInstance.get<PostPage>(postsPath(addressCode, member), {
-    params: { kind, before },
+    params: { kind, before, sort: popular ? 'popular' : undefined },
   });
   return response.data;
 };

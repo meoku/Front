@@ -35,11 +35,19 @@ const useRecheckRestaurant = (addressCode: string, error: unknown) => {
   }, [notFound, addressCode, queryClient]);
 };
 
-export const usePosts = (addressCode: string, kind: PostKind) => {
+export const postKey = (addressCode: string, postId: number, viewer?: string) => [
+  'community',
+  addressCode,
+  'post',
+  postId,
+  viewer,
+];
+
+export const usePosts = (addressCode: string, kind: PostKind, popular = false) => {
   const { ready, member, viewer } = useViewer();
   const query = useInfiniteQuery({
-    queryKey: ['community', addressCode, 'posts', kind, viewer],
-    queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, pageParam),
+    queryKey: ['community', addressCode, 'posts', kind, popular ? 'popular' : 'recent', viewer],
+    queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, popular, pageParam),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,
@@ -53,7 +61,7 @@ export const usePosts = (addressCode: string, kind: PostKind) => {
 export const usePost = (addressCode: string, postId: number) => {
   const { ready, member, viewer } = useViewer();
   const query = useQuery({
-    queryKey: ['community', addressCode, 'post', postId, viewer],
+    queryKey: postKey(addressCode, postId, viewer),
     queryFn: () => fetchPost(addressCode, member, postId),
     enabled: ready && Number.isInteger(postId),
     retry,
@@ -63,27 +71,25 @@ export const usePost = (addressCode: string, postId: number) => {
 };
 
 /** 글의 좋아요를 누르거나 취소한다. onExpired: 누르는 사이에 로그인이 풀렸다 */
-export const usePostLike = (addressCode: string, postId: number, onExpired: () => void) => {
+export const usePostLike = (addressCode: string, onExpired: () => void) => {
   const queryClient = useQueryClient();
   const { viewer } = useViewer();
   const press = useLike();
-  const queryKey = ['community', addressCode, 'post', postId, viewer];
 
-  return () =>
-    press({
+  return ({ postId, likeCount, liked: wasLiked }: Post) => {
+    const queryKey = postKey(addressCode, postId, viewer);
+    const listKey = ['community', addressCode, 'posts'];
+    return press({
       id: `${viewer}:${addressCode}:post:${postId}`,
-      queryKey,
-      read: () => {
-        const post = queryClient.getQueryData<Post>(queryKey);
-        return { count: post?.likeCount ?? 0, liked: post?.liked ?? false };
-      },
+      queryKeys: [queryKey, listKey],
+      current: { count: likeCount, liked: wasLiked },
       show: ({ count, liked }) => {
         const change = (post: Post) =>
           post.postId === postId ? { ...post, likeCount: count, liked } : post;
         queryClient.setQueryData<Post>(queryKey, (post) => post && change(post));
         queryClient.setQueriesData<InfiniteData<PostPage>>(
           {
-            queryKey: ['community', addressCode, 'posts'],
+            queryKey: listKey,
             predicate: (query) => query.queryKey.at(-1) === viewer,
           },
           (data) =>
@@ -96,6 +102,7 @@ export const usePostLike = (addressCode: string, postId: number, onExpired: () =
       send: (liked) => likePost(addressCode, postId, liked),
       onExpired,
     });
+  };
 };
 
 export const useComments = (addressCode: string, postId: number) => {

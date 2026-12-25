@@ -38,26 +38,30 @@ export const useMenuLikes = (boardDays: BoardDay[]) => {
     enabled: memberId !== undefined && ids.length > 0,
   });
 
+  const get = (menuItemId: number) => ({
+    count: counts.data?.[menuItemId] ?? 0,
+    liked: memberId !== undefined && Boolean(mine.data?.includes(menuItemId)),
+  });
   const toggle = (menuItemId: number) => {
     if (!check()) return;
     press({
       id: `${memberId}:${addressCode}:menu:${menuItemId}`,
-      queryKey,
-      read: () => ({
-        count:
-          queryClient.getQueryData<Record<string, number>>([...countsKey, ids])?.[menuItemId] ?? 0,
-        liked: Boolean(queryClient.getQueryData<number[]>([...mineKey, ids])?.includes(menuItemId)),
-      }),
+      queryKeys: [queryKey],
+      current: get(menuItemId),
       // 같은 메뉴가 나오는 다른 주도 같이 바꾼다
       show: ({ count, liked }) => {
         queryClient.setQueriesData<Record<string, number>>(
           { queryKey: countsKey },
           (old) => old && { ...old, [menuItemId]: count },
         );
-        queryClient.setQueriesData<number[]>({ queryKey: mineKey }, (old = []) => {
-          const others = old.filter((id) => id !== menuItemId);
-          return liked ? [...others, menuItemId] : others;
-        });
+        // 아직 불러오는 중인 주는 건드리지 않는다
+        queryClient.setQueriesData<number[]>(
+          { queryKey: mineKey, predicate: ({ state }) => state.status !== 'pending' },
+          (old = []) => {
+            const others = old.filter((id) => id !== menuItemId);
+            return liked ? [...others, menuItemId] : others;
+          },
+        );
       },
       send: (liked) => likeMenu(addressCode, menuItemId, liked),
       onExpired: openLogin,
@@ -67,10 +71,7 @@ export const useMenuLikes = (boardDays: BoardDay[]) => {
   // 지금 상태를 알기 전에는 누를 수 없다. 내가 누른 것을 못 불러왔으면 안 누른 것으로 본다
   const loaded = !counts.isPending && (memberId === undefined || !mine.isPending);
   const likes: MenuLikes = {
-    get: (menuItemId) => ({
-      count: counts.data?.[menuItemId] ?? 0,
-      liked: memberId !== undefined && Boolean(mine.data?.includes(menuItemId)),
-    }),
+    get,
     toggle: canTry && loaded ? toggle : undefined,
   };
   return {

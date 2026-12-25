@@ -9,6 +9,7 @@ import CommunityLayout from '../../components/community/CommunityLayout';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import {
   buttonCss,
+  fieldLabelCss,
   inputCss,
   panelCss,
   primaryButtonCss,
@@ -26,25 +27,6 @@ import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 const MAX_TITLE = 40;
 const MAX_CONTENT = 1000;
-
-/** 칸 이름과 글자 수. 글자 수는 이름에 섞이지 않게 label 밖에 둔다 */
-const labelCss = css`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 20px;
-  margin-bottom: 8px;
-  font-size: var(--font_size_14);
-  font-weight: var(--font_weight_bold);
-  line-height: 20px;
-  color: var(--color_06);
-  span {
-    font-size: var(--font_size_12);
-    font-weight: var(--font_weight_regular);
-    font-variant-numeric: tabular-nums;
-    color: var(--color_05);
-  }
-`;
 
 interface PostFormProps {
   /** 쓰는 사람의 아이디. 쓰던 글을 사람마다 따로 지킨다 */
@@ -84,6 +66,15 @@ const PostForm = ({ writer, post }: PostFormProps) => {
     }
   };
 
+  /** 고치던 것은 [취소]하면 버린다. 뒤로 가기와 새로고침은 지켜 둔다. 새 글은 [취소]해도 남는다 */
+  const cancel = () => {
+    if (post) {
+      clearTitle();
+      clearContent();
+    }
+    leave();
+  };
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
@@ -121,7 +112,7 @@ const PostForm = ({ writer, post }: PostFormProps) => {
 
   const buttons = (
     <>
-      <button type="button" onClick={leave} css={buttonCss}>
+      <button type="button" onClick={cancel} css={buttonCss}>
         취소
       </button>
       <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
@@ -143,7 +134,7 @@ const PostForm = ({ writer, post }: PostFormProps) => {
             `,
           ]}
         >
-          <div css={labelCss}>
+          <div css={fieldLabelCss}>
             <label htmlFor={`${id}-title`}>제목</label>
             <span>
               {title.length}/{MAX_TITLE}
@@ -161,7 +152,7 @@ const PostForm = ({ writer, post }: PostFormProps) => {
           />
           <div
             css={[
-              labelCss,
+              fieldLabelCss,
               css`
                 margin-top: 24px;
               `,

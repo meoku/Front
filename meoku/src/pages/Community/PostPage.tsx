@@ -40,8 +40,8 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const [pending, setPending] = useState(false);
   const postId = Number(useParams().postId);
   const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
-  const toggleLike = usePostLike(addressCode, postId, onExpired);
-  const missing = !Number.isInteger(postId) || isNotFound(error);
+  const toggleLike = usePostLike(addressCode, onExpired);
+  const missing = !Number.isInteger(postId) || isNotFound(error) || post?.kind === 'SUGGESTION';
 
   if (isLoading) return <Loading />;
   if (missing) {
@@ -168,7 +168,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
           count={post.likeCount}
           liked={post.liked}
           // 숨겨진 내 글은 좋아요를 받지 않는다
-          onToggle={canTry && !post.hidden ? () => check() && toggleLike() : undefined}
+          onToggle={canTry && !post.hidden ? () => check() && toggleLike(post) : undefined}
           variant="post"
         />
         {reporting && (
@@ -186,7 +186,12 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
           />
         )}
       </article>
-      <CommentSection postId={postId} count={post.commentCount} onExpired={onExpired} />
+      <CommentSection
+        postId={postId}
+        count={post.commentCount}
+        readOnly={post.hidden !== null}
+        onExpired={onExpired}
+      />
     </>
   );
 };

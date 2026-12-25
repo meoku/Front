@@ -43,15 +43,18 @@ type Open = { kind: 'reply' | 'edit'; commentId: number } | null;
 interface CommentSectionProps {
   postId: number;
   count: number;
+  /** 숨겨진 내 글. 남이 볼 수 없으므로 새로 쓰지 않는다 */
+  readOnly: boolean;
   /** 쓰는 사이에 로그인이 풀렸다 */
   onExpired: () => void;
 }
 
-const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
+const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionProps) => {
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
   const queryClient = useQueryClient();
-  const { writer, memberId, canTry, check, loginNeeded, closeLogin } = useMemberAction();
+  const { writer, memberId, check, loginNeeded, closeLogin, ...action } = useMemberAction();
+  const canTry = action.canTry && !readOnly;
   const {
     data,
     refetch,
@@ -293,7 +296,7 @@ const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
           )}
         </div>
         {comment.replies.map((child) => renderComment(child, true))}
-        {isOpen('reply') && writer && (
+        {isOpen('reply') && writer && canTry && (
           <div css={commentCss(true)}>
             <CommentForm
               slot={`${slot}:reply:${comment.commentId}`}

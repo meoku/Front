@@ -26,6 +26,7 @@ import { useNotices } from '../../hooks/useNotices';
 import { MobileWeather } from '../guide/WeatherBox';
 import { hasTemperature, useWeather } from '../../hooks/useWeather';
 import { mondayOf, sheetsForWeek } from '../../utils/briefing';
+import { restaurantTabs } from '../../utils/restaurantTabs';
 
 // 화면 높이를 머리 → 요일 → 하루 식단 순서로 나눈다. 하루 식단 스크롤이 화면 맨 아래까지 닿는다
 const PageContainer = styled.div`
@@ -328,7 +329,9 @@ const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
           )}
         </DayArea>
       </ContentWrapper>
-      <MobileFloatingButton />
+      <MobileFloatingButton
+        suggestionTo={restaurantTabs(restaurant).find(({ key }) => key === 'suggestion')?.to}
+      />
       {isLoading && <Loading />}
       {notices.view && <NoticeSheet notices={notices} mobile />}
     </PageContainer>

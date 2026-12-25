@@ -1,4 +1,4 @@
-// 식당 화면의 탭: 주간 식단, 게시판. 켠 것이 없으면 PC는 "주간 식단" 글자만, 모바일은 줄이 없다
+// 식당 화면의 탭: 주간 식단, 메뉴 제안, 게시판. 켠 것이 없으면 PC는 "주간 식단" 글자만, 모바일은 줄이 없다
 import { css } from '@emotion/react';
 import { Link } from 'react-router-dom';
 import { PublicRestaurant } from '../../api/publicApi';

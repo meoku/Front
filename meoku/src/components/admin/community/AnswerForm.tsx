@@ -1,0 +1,131 @@
+// 제안에 답하기: 상태 하나와 한 줄(선택). 적던 답은 이 탭에 지켜 둔다 (BR-COMMUNITY-0013)
+import { css } from '@emotion/react';
+import { FormEvent } from 'react';
+import { AdminPost, answerPost } from '../../../api/communityAdminApi';
+import { AnswerStatus } from '../../../api/communityApi';
+import { useDraft } from '../../../hooks/useDraft';
+import { ANSWER_STATUS } from '../../../utils/postText';
+import { buttonCss, inputCss, primaryButtonCss } from '../../community/communityStyles';
+
+interface AnswerFormProps {
+  restaurantId: number;
+  /** 쓰는 관리자의 아이디 */
+  writer: string;
+  post: AdminPost;
+  pending: boolean;
+  /** 저장하고 다시 읽는다. 실패하면 알리고 적은 것은 남는다 */
+  onSave: (task: () => Promise<void>) => void;
+}
+
+const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormProps) => {
+  const slot = `${writer}:${restaurantId}:${post.postId}:answer`;
+  const savedText = post.answerText ?? '';
+  const [status, setStatus, clearStatus] = useDraft(`${slot}:status`, post.answerStatus ?? '');
+  const [text, setText, clearText] = useDraft(`${slot}:text`, savedText);
+  const changed = status !== (post.answerStatus ?? '') || text.trim() !== savedText;
+  const ready = status !== '' && changed && !pending;
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    onSave(async () => {
+      await answerPost(restaurantId, post.postId, status as AnswerStatus, text.trim());
+      clearStatus();
+      clearText();
+    });
+  };
+
+  return (
+    <form
+      onSubmit={save}
+      css={css`
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: var(--border_default);
+      `}
+    >
+      <div
+        role="radiogroup"
+        aria-label="제안에 답하기"
+        css={css`
+          display: flex;
+          gap: 8px;
+        `}
+      >
+        {(Object.keys(ANSWER_STATUS) as AnswerStatus[]).map((key) => (
+          <label
+            key={key}
+            css={css`
+              position: relative;
+              box-sizing: border-box;
+              display: flex;
+              align-items: center;
+              height: 44px;
+              padding: 0 18px;
+              border: var(--border_default);
+              border-radius: 10px;
+              background: var(--background_color_02);
+              font-size: var(--font_size_14);
+              color: var(--color_06);
+              ${status === key &&
+              css`
+                border-color: var(--color_06);
+                background: var(--color_06);
+                font-weight: var(--font_weight_bold);
+                color: var(--background_color_02);
+              `}
+              &:focus-within:has(:focus-visible) {
+                outline: 2px solid var(--color_06);
+                outline-offset: 2px;
+              }
+              input {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                opacity: 0;
+                cursor: pointer;
+              }
+            `}
+          >
+            <input
+              type="radio"
+              name="answer-status"
+              checked={status === key}
+              onChange={() => setStatus(key)}
+            />
+            {ANSWER_STATUS[key]}
+          </label>
+        ))}
+      </div>
+      <div
+        css={css`
+          display: flex;
+          gap: 8px;
+          margin-top: 12px;
+        `}
+      >
+        <input
+          type="text"
+          aria-label="한 줄 답 (선택)"
+          placeholder="한 줄 답 (선택)"
+          maxLength={100}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          css={[
+            inputCss,
+            css`
+              height: 44px;
+            `,
+          ]}
+        />
+        <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
+          저장
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export default AnswerForm;

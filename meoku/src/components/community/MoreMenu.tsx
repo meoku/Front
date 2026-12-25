@@ -73,7 +73,8 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
             top: ${size + 2}px;
             right: 0;
             box-sizing: border-box;
-            width: 136px;
+            width: max-content;
+            min-width: 136px;
             padding: 6px;
             border: var(--border_default);
             border-radius: 12px;
@@ -98,6 +99,7 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
                 width: 100%;
                 height: 44px;
                 padding: 0 12px;
+                white-space: nowrap;
                 border: 0;
                 border-radius: 8px;
                 background: none;

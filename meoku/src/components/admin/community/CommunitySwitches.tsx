@@ -1,4 +1,4 @@
-// 게시판을 켜고 끈다. 메뉴 제안은 이용자 화면을 만들 때 넣는다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
+// 게시판과 메뉴 제안을 켜고 끈다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,6 +12,7 @@ import Toast from '../Toast';
 
 const SWITCHES: { key: keyof CommunitySettings; name: string }[] = [
   { key: 'boardYn', name: '게시판' },
+  { key: 'suggestionYn', name: '메뉴 제안' },
 ];
 
 const switchCss = css`

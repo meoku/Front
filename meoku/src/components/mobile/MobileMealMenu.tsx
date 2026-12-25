@@ -207,6 +207,7 @@ const MobileMealMenu = ({ day, meal, first, newTagIds, likes }: MobileMealMenuPr
                       </span>
                       {showLike && (
                         <LikeButton
+                          name={showName(item.menuItemName)}
                           {...likes.get(likeId)}
                           onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
                           variant="menu"

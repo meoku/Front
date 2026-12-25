@@ -1,4 +1,4 @@
-// 관리 화면의 글: 왼쪽 목록, 오른쪽 고른 글. 숨긴 것도 모두 보인다 (BR-COMMUNITY-0006)
+// 관리 화면의 글과 메뉴 제안: 왼쪽 목록, 오른쪽 고른 글. 숨긴 것도 모두 보인다 (BR-COMMUNITY-0006)
 import { css } from '@emotion/react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ReactNode, useEffect, useState } from 'react';
@@ -11,15 +11,23 @@ import {
   Report,
   setPostHidden,
 } from '../../../api/communityAdminApi';
+import { PostKind } from '../../../api/communityApi';
 import { getErrorMessage, getErrorStatus } from '../../../utils/apiError';
-import { postDay, postTime, REPORT_REASONS, writerName } from '../../../utils/postText';
+import {
+  ANSWER_STATUS,
+  postDay,
+  postTime,
+  REPORT_REASONS,
+  writerName,
+} from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
-import { darkTagCss, emptyCss, metaCss, tagCss } from '../../community/communityStyles';
+import { darkTagCss, emptyCss, metaCss, segmentCss, tagCss } from '../../community/communityStyles';
 import AdminButton from '../AdminButton';
 import Toast from '../Toast';
 import { panelCss, toolbarCss } from '../adminStyles';
 import AdminComments from './AdminComments';
+import AnswerForm from './AnswerForm';
 import ReportStrip, { reportTotal } from './ReportStrip';
 
 const listItemCss = css`
@@ -57,11 +65,12 @@ const listItemCss = css`
 
 interface ListItemProps {
   post: AdminPost;
+  kind: PostKind;
   selected: boolean;
   onSelect: () => void;
 }
 
-const ListItem = ({ post, selected, onSelect }: ListItemProps) => (
+const ListItem = ({ post, kind, selected, onSelect }: ListItemProps) => (
   <button
     type="button"
     aria-current={selected}
@@ -87,10 +96,11 @@ const ListItem = ({ post, selected, onSelect }: ListItemProps) => (
           font-weight: ${selected ? 'var(--font_weight_bold)' : 'var(--font_weight_regular)'};
         `}
       >
-        {post.locked ? '운영자가 숨긴 글' : post.title}
+        {post.locked ? `운영자가 숨긴 ${kind === 'BOARD' ? '글' : '제안'}` : post.title}
       </span>
       {post.hiddenBy && !post.locked && <span css={darkTagCss}>숨김</span>}
       {post.restaurantAnswered && <span css={tagCss}>식당 답변</span>}
+      {post.answerStatus && <span css={tagCss}>{ANSWER_STATUS[post.answerStatus]}</span>}
     </span>
     <span
       css={css`
@@ -105,7 +115,7 @@ const ListItem = ({ post, selected, onSelect }: ListItemProps) => (
       {!post.locked && <span>{writerName(post.nickname)}</span>}
       <span>{postDay(post.createdDate)}</span>
       {!post.locked && <span>좋아요 {post.likeCount}</span>}
-      {!post.locked && <span>댓글 {post.commentCount}</span>}
+      {!post.locked && kind === 'BOARD' && <span>댓글 {post.commentCount}</span>}
     </span>
   </button>
 );
@@ -148,7 +158,9 @@ const ReportItem = ({
         {report.text}
       </span>
       {report.hiddenBy && <span css={darkTagCss}>숨김</span>}
-      <span css={tagCss}>{report.commentId === null ? '글' : '댓글'}</span>
+      <span css={tagCss}>
+        {report.commentId !== null ? '댓글' : report.kind === 'BOARD' ? '글' : '제안'}
+      </span>
     </span>
     <span
       css={css`
@@ -174,6 +186,7 @@ interface PostDetailProps {
   restaurantId: number;
   restaurantName: string;
   writer: string;
+  kind: PostKind;
   postId: number;
   /** 실패한 이유 */
   notify: (text: string) => void;
@@ -186,12 +199,14 @@ interface PostDetailProps {
 const PostDetail = ({
   restaurantId,
   restaurantName,
+  kind,
   postId,
   notify,
   writer,
   focusId,
   onHandled,
 }: PostDetailProps) => {
+  const what = kind === 'BOARD' ? '글' : '제안';
   const queryClient = useQueryClient();
   const queryKey = ['adminCommunity', restaurantId, 'post', postId];
   const {
@@ -208,13 +223,13 @@ const PostDetail = ({
     queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'reports'] });
   }, [lost, queryClient, restaurantId]);
 
-  if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 글이에요</p>;
+  if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 {what}이에요</p>;
   if (!post) return error ? <ErrorNotice onRetry={() => refetch()} /> : <Loading />;
   // 보는 사이에 최고 관리자가 숨겼다
-  if (post.locked) return <p css={emptyCss}>운영자가 숨긴 글이에요</p>;
+  if (post.locked) return <p css={emptyCss}>운영자가 숨긴 {what}이에요</p>;
 
-  /** 숨기기·되돌리기·[문제없음] */
-  const change = async (task: () => Promise<unknown>) => {
+  /** 숨기기·되돌리기·[문제없음]. 답하기는 신고를 처리한 것이 아니다 */
+  const change = async (task: () => Promise<unknown>, handles = true) => {
     if (pending) return;
     setPending(true);
     try {
@@ -222,7 +237,7 @@ const PostDetail = ({
       await queryClient.cancelQueries({ queryKey });
       await task();
       await refetch();
-      if (post.reports.length > 0) onHandled();
+      if (handles && post.reports.length > 0) onHandled();
     } catch (err) {
       notify(getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'));
       refetch();
@@ -297,15 +312,27 @@ const PostDetail = ({
           onClear={() => change(() => clearPostReports(restaurantId, postId))}
         />
       )}
-      <AdminComments
-        restaurantId={restaurantId}
-        restaurantName={restaurantName}
-        writer={writer}
-        postId={postId}
-        notify={notify}
-        focusId={focusId}
-        onHandled={onHandled}
-      />
+      {post.kind === 'SUGGESTION' ? (
+        <AnswerForm
+          // 다른 관리자가 답을 바꿨으면 그 답으로 다시 그린다
+          key={`${post.answerStatus}:${post.answerText}`}
+          restaurantId={restaurantId}
+          writer={writer}
+          post={post}
+          pending={pending}
+          onSave={(task) => change(task, false)}
+        />
+      ) : (
+        <AdminComments
+          restaurantId={restaurantId}
+          restaurantName={restaurantName}
+          writer={writer}
+          postId={postId}
+          notify={notify}
+          focusId={focusId}
+          onHandled={onHandled}
+        />
+      )}
     </>
   );
 };
@@ -320,28 +347,6 @@ const listCss = [
   `,
 ];
 
-const tabCss = css`
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: none;
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  color: var(--color_05);
-  cursor: pointer;
-  &[aria-pressed='true'] {
-    border-color: var(--color_06);
-    background: var(--background_color_02);
-    font-weight: var(--font_weight_bold);
-    color: #000;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--color_06);
-    outline-offset: 1px;
-  }
-`;
-
 interface PostManagerProps {
   restaurantId: number;
   restaurantName: string;
@@ -351,13 +356,14 @@ interface PostManagerProps {
   switches: ReactNode;
 }
 
-type Tab = 'report' | 'board';
+type Tab = 'report' | 'board' | 'suggestion';
 
 const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
 
 const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostManagerProps) => {
   const [tab, setTab] = useState<Tab | null>(null);
-  const [picked, setPicked] = useState<number | null>(null);
+  const kind: PostKind = tab === 'suggestion' ? 'SUGGESTION' : 'BOARD';
+  const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>({});
   const [pickedReport, setPickedReport] = useState<Report | null>(null);
   const {
     data: reports,
@@ -393,8 +399,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
     isFetchingNextPage,
     isFetchNextPageError,
   } = useInfiniteQuery({
-    queryKey: ['adminCommunity', restaurantId, 'posts', 'BOARD'],
-    queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, 'BOARD', pageParam),
+    queryKey: ['adminCommunity', restaurantId, 'posts', kind],
+    queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, kind, pageParam),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,
@@ -404,8 +410,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
   // 처음에는 볼 수 있는 첫 글을 연다. 새 글이 올라와도 보던 글이 바뀌지 않게 한 번만 고른다
   const first = posts?.find(({ locked }) => !locked)?.postId;
   useEffect(() => {
-    if (first !== undefined) setPicked((prev) => prev ?? first);
-  }, [first]);
+    if (first !== undefined) setPicked((prev) => ({ [kind]: first, ...prev }));
+  }, [first, kind]);
 
   const reportList = !reports ? (
     reportsFailed ? (
@@ -434,14 +440,17 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
       <Loading />
     )
   ) : (
-    <section aria-label="글 목록" css={listCss}>
-      {posts.length === 0 && <p css={emptyCss}>아직 글이 없어요.</p>}
+    <section aria-label={kind === 'BOARD' ? '글 목록' : '제안 목록'} css={listCss}>
+      {posts.length === 0 && (
+        <p css={emptyCss}>{kind === 'BOARD' ? '아직 글이 없어요.' : '아직 제안이 없어요.'}</p>
+      )}
       {posts.map((post) => (
         <ListItem
           key={post.postId}
           post={post}
-          selected={post.postId === picked}
-          onSelect={() => setPicked(post.postId)}
+          kind={kind}
+          selected={post.postId === picked[kind]}
+          onSelect={() => setPicked((prev) => ({ ...prev, [kind]: post.postId }))}
         />
       ))}
       {hasNextPage && (
@@ -465,10 +474,12 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
     </section>
   );
 
-  const shownId = tab === 'report' ? pickedReport?.postId : picked;
+  const shownId = tab === 'report' ? pickedReport?.postId : picked[kind];
+  const shownKind = (tab === 'report' && pickedReport?.kind) || kind;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'report', label: reports ? `신고 ${reports.length}` : '신고' },
     { key: 'board', label: '게시판' },
+    { key: 'suggestion', label: '메뉴 제안' },
   ];
 
   return (
@@ -498,7 +509,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
               type="button"
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              css={tabCss}
+              css={segmentCss}
             >
               {label}
             </button>
@@ -517,7 +528,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
         {tab === null ? <Loading /> : tab === 'report' ? reportList : postList}
         {tab !== null && shownId != null && (
           <section
-            aria-label="고른 글"
+            aria-label={shownKind === 'SUGGESTION' ? '고른 제안' : '고른 글'}
             css={[
               panelCss,
               css`
@@ -532,6 +543,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
               restaurantId={restaurantId}
               restaurantName={restaurantName}
               writer={writer}
+              kind={shownKind}
               postId={shownId}
               notify={(text) => setNotice({ id: Date.now(), text })}
               focusId={tab === 'report' ? (pickedReport?.commentId ?? null) : null}

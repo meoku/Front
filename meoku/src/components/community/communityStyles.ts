@@ -128,6 +128,48 @@ export const tagCss = css`
   white-space: nowrap;
 `;
 
+/** 칸 이름과 글자 수. 글자 수는 이름에 섞이지 않게 label 밖에 둔다 */
+export const fieldLabelCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  margin-bottom: 8px;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  line-height: 20px;
+  color: var(--color_06);
+  span {
+    font-size: var(--font_size_12);
+    font-weight: var(--font_weight_regular);
+    font-variant-numeric: tabular-nums;
+    color: var(--color_05);
+  }
+`;
+
+/** 순서와 관리 화면의 탭처럼 하나를 고르는 버튼 */
+export const segmentCss = css`
+  height: 44px;
+  padding: 0 ${isMobile ? 12 : 16}px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  color: var(--color_05);
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    border-color: var(--color_06);
+    background: var(--background_color_02);
+    font-weight: var(--font_weight_bold);
+    color: #000;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 1px;
+  }
+`;
+
 /** 숨김, 식당 */
 export const darkTagCss = css`
   ${tagCss};
@@ -197,6 +239,21 @@ export const textButtonCss = css`
     outline: 2px solid var(--color_06);
     outline-offset: 1px;
   }
+`;
+
+export const suggestionNameCss = css`
+  font-size: ${isMobile ? 'var(--font_size_16)' : 'var(--font_size_18)'};
+  font-weight: var(--font_weight_bold);
+  line-height: 1.4;
+  color: #000;
+`;
+
+export const suggestionReasonCss = css`
+  margin-top: 4px;
+  font-size: var(--font_size_14);
+  line-height: 1.6;
+  color: var(--color_06);
+  white-space: pre-line;
 `;
 
 export const emptyCss = css`

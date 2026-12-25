@@ -233,6 +233,7 @@ const MenuItems = ({
             </TextR16>
             {likes && likeId !== undefined && (
               <LikeButton
+                name={showName(item.menuItemName)}
                 {...likes.get(likeId)}
                 onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
                 variant="menu"
