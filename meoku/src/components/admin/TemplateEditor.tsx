@@ -34,7 +34,7 @@ import AdminDialog from './AdminDialog';
 import Coach, { CoachStep, useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
-import TemplateTabs from './TemplateTabs';
+import TemplateToolbar from './TemplateToolbar';
 import Toast from './Toast';
 import { toolButtonCss, toolPrimaryCss } from './adminStyles';
 
@@ -49,6 +49,7 @@ interface DialogState {
   title: string;
   description?: string;
   confirmText: string;
+  danger?: boolean;
   initialName?: string;
   run: (name: string) => Promise<void> | void;
 }
@@ -78,6 +79,7 @@ const TemplateEditor = ({
   const [toast, setToast] = useState<{
     id: number;
     text: string;
+    done?: boolean;
     go?: () => void;
     goText?: string;
   } | null>(null);
@@ -110,13 +112,16 @@ const TemplateEditor = ({
     mutationFn: () => saveTemplate(restaurantId, { ...template, content: toContent(draft) }),
     onSuccess: (saved) => {
       const first = !templates.some((t) => t.savedYn === 'Y');
-      if (first)
-        setToast({
-          id: Date.now(),
-          text: '저장했어요. 이제 메뉴 등록을 할 수 있어요.',
+      setToast({
+        id: Date.now(),
+        text: '저장 완료됐습니다',
+        done: true,
+        // 처음 저장하면 메뉴 등록이 열린다
+        ...(first && {
           goText: '메뉴 등록으로 가기',
           go: () => navigate(`/admin${window.location.search}`),
-        });
+        }),
+      });
       replaceTemplate(saved);
       setDraft(filled(toDraft(saved.content)));
       setShowErrors(false);
@@ -366,7 +371,7 @@ const TemplateEditor = ({
         position: relative;
       `}
     >
-      <TemplateTabs
+      <TemplateToolbar
         templates={templates}
         selected={template}
         onSelect={handleSelect}
@@ -430,6 +435,7 @@ const TemplateEditor = ({
             title: `'${template.templateName}' 템플릿을 삭제할까요?`,
             description: '이미 등록한 식단은 그대로 남아요.',
             confirmText: '삭제',
+            danger: true,
             run: async () => {
               await deleteTemplate(restaurantId, template.templateId);
               const rest = templates.filter((other) => other !== template);
@@ -643,6 +649,8 @@ const TemplateEditor = ({
       {toast && (
         <Toast
           key={toast.id}
+          done={toast.done}
+          hasAction={Boolean(toast.go)}
           onClose={() => setToast(null)}
           // 머리 줄(상태 글자·저장 버튼)을 가리지 않게 그 아래에 뜬다
           css={css`
@@ -668,6 +676,7 @@ const TemplateEditor = ({
           title={dialog.title}
           description={dialog.description}
           confirmText={dialog.confirmText}
+          danger={dialog.danger}
           initialName={dialog.initialName}
           error={actionError}
           pending={action.isPending}

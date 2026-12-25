@@ -78,6 +78,18 @@ export const getWeekOfMonth = (date: Date): string => {
   return `${monthDisplay}월 ${weekIndex}주`;
 };
 
+/** 그 달에 속하는 주마다 수요일 하나씩. 평일이 더 많은 달의 주로 치므로(getWeekOfMonth) 수요일이 든 달과 같다 */
+export const weeksOfMonth = (month: Date): Date[] => {
+  const year = month.getFullYear();
+  const index = month.getMonth();
+  const first = 1 + ((3 - new Date(year, index, 1).getDay() + 7) % 7);
+  const weeks: Date[] = [];
+  for (let d = first; new Date(year, index, d).getMonth() === index; d += 7) {
+    weeks.push(new Date(year, index, d));
+  }
+  return weeks;
+};
+
 //숫자 => 요일변환
 export const getDayWeek = (day: number) => {
   if (day === 0) {

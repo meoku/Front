@@ -1,10 +1,11 @@
-// 메뉴 등록 도구 줄 (design-spec.md 6절): 주 이동 · 템플릿 고르기 · [안내 다시 보기][미리보기][등록하기]. 높이 68
+// 메뉴 등록 도구 줄 (design-spec.md 6절): 주 이동 · 템플릿 고르기 · [이 주 초기화] · [안내 다시 보기][미리보기][등록하기]. 높이 68
 import { css } from '@emotion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReactNode } from 'react';
 import AdminButton from './AdminButton';
 import { dayCardIconButtonCss } from './DayCard';
-import { toolbarCss, toolButtonCss, toolPrimaryCss } from './adminStyles';
+import WeekPicker from './WeekPicker';
+import { dangerCss, toolbarCss, toolButtonCss, toolPrimaryCss } from './adminStyles';
 
 const arrowCss = [
   dayCardIconButtonCss,
@@ -16,35 +17,49 @@ const arrowCss = [
 ];
 
 interface InputToolbarProps {
+  /** 보고 있는 주의 아무 날 */
+  date: Date;
   week: string;
   /** 12/21~25 */
   range: string;
+  /** 주 목록에 적을 그 주의 날짜 */
+  rangeOf?: (date: Date) => string;
   /** 템플릿 고르기 */
   template: ReactNode;
   onPrev?: () => void;
   onNext?: () => void;
-  onThisWeek?: () => void;
+  onPickWeek?: (date: Date) => void;
+  onReset?: () => void;
   onGuide?: () => void;
   onPreview?: () => void;
   onRegister?: () => void;
-  /** 등록할 것이 있으면 [등록하기]가 켜진다 */
+  /** 등록한 날이나 적은 내용이 있으면 켜진다 */
+  canReset?: boolean;
+  /** 바뀐 것이 있으면 켜진다 */
   canRegister: boolean;
+  /** 이미 등록한 주: 글자가 [수정하기]가 된다 */
+  editing?: boolean;
   registering?: boolean;
   /** 템플릿을 저장한 적 없음: 흐리게 잠근다 */
   locked?: boolean;
 }
 
 const InputToolbar = ({
+  date,
   week,
   range,
+  rangeOf,
   template,
   onPrev,
   onNext,
-  onThisWeek,
+  onPickWeek,
+  onReset,
   onGuide,
   onPreview,
   onRegister,
+  canReset = false,
   canRegister,
+  editing = false,
   registering = false,
   locked = false,
 }: InputToolbarProps) => (
@@ -54,10 +69,8 @@ const InputToolbar = ({
         display: flex;
         align-items: center;
         gap: 8px;
-        width: 1308px;
-        max-width: calc(100% - 40px);
         height: 68px;
-        margin: 0 auto;
+        padding: 0 40px;
         ${locked && 'opacity: 0.4; pointer-events: none;'}
       `}
     >
@@ -70,48 +83,14 @@ const InputToolbar = ({
       >
         <ChevronLeft size={20} aria-hidden="true" />
       </button>
-      {/* 주 글자: 104×40 고정, 누르면 이번 주로 (audit 83) */}
-      <button
-        type="button"
-        aria-label={`${week}${range ? ` ${range}` : ''}, 이번 주로`}
+      <WeekPicker
+        date={date}
+        week={week}
+        range={range}
+        rangeOf={rangeOf}
+        onPick={onPickWeek}
         tabIndex={locked ? -1 : undefined}
-        onClick={onThisWeek}
-        css={css`
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          width: 104px;
-          height: 40px;
-          padding: 0;
-          border: 0;
-          background: none;
-          font-family: inherit;
-          white-space: nowrap;
-          cursor: pointer;
-        `}
-      >
-        <b
-          css={css`
-            font-size: 17px;
-            line-height: 20px;
-            font-weight: var(--font_weight_bold);
-            color: #000;
-          `}
-        >
-          {week}
-        </b>
-        <span
-          css={css`
-            font-size: var(--font_size_12);
-            line-height: 16px;
-            color: var(--color_05);
-            font-variant-numeric: tabular-nums;
-          `}
-        >
-          {range}
-        </span>
-      </button>
+      />
       <button
         type="button"
         aria-label="다음 주"
@@ -128,6 +107,15 @@ const InputToolbar = ({
       >
         {template}
       </span>
+      <AdminButton
+        type="button"
+        tabIndex={locked ? -1 : undefined}
+        aria-disabled={!canReset}
+        onClick={() => canReset && onReset?.()}
+        css={[toolButtonCss, canReset && dangerCss]}
+      >
+        이 주 초기화
+      </AdminButton>
       <span
         css={css`
           display: flex;
@@ -152,7 +140,7 @@ const InputToolbar = ({
         >
           미리보기
         </AdminButton>
-        {/* 상태 글자는 없다. 등록할 것이 없으면 흐리다 */}
+        {/* 상태 글자는 없다. 바뀐 것이 없으면 흐리다 */}
         <AdminButton
           type="button"
           primary
@@ -161,7 +149,7 @@ const InputToolbar = ({
           onClick={() => canRegister && !registering && onRegister?.()}
           css={toolPrimaryCss}
         >
-          {registering ? '등록 중' : '등록하기'}
+          {registering ? '등록 중' : editing ? '수정하기' : '등록하기'}
         </AdminButton>
       </span>
     </div>

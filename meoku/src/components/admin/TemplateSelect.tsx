@@ -54,6 +54,11 @@ const TemplateSelect = ({
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
 
+  // 목록이 길면 화살표로 옮긴 줄이 보이게 따라간다
+  useEffect(() => {
+    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, active, listId]);
+
   const show = () => {
     if (locked || options.length === 0) return;
     setActive(selectedIndex);
@@ -166,6 +171,8 @@ const TemplateSelect = ({
             z-index: 30;
             box-sizing: border-box;
             width: 180px;
+            max-height: 300px; /* 8줄. 더 많으면 목록 안에서 넘긴다 */
+            overflow-y: auto;
             margin: 0;
             padding: 4px;
             list-style: none;
@@ -184,6 +191,7 @@ const TemplateSelect = ({
               // 누르는 동안 상자 초점을 지켜 키보드 이동이 이어지게 한다
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(i)}
+              title={o.templateName}
               onClick={() => pick(i)}
               css={css`
                 display: flex;
