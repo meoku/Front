@@ -29,7 +29,10 @@ const LoginPrompt = ({ onClose, replace = false }: LoginPromptProps) => {
         padding: 72px 20px 20px;
         border-radius: 15px;
         text-align: center;
-        animation: none;
+        /* 창의 움직임이 @media 안에 있어 밖에 적으면 꺼지지 않는다 */
+        @media (prefers-reduced-motion: no-preference) {
+          animation: none;
+        }
       `}
     >
       <img
