@@ -73,9 +73,9 @@ const refreshAccessToken = async (): Promise<string> => {
       return response.data.access_token;
     });
   } catch (error) {
-    // 시간 초과·네트워크 오류·5xx 는 다시 시도하면 될 수 있으므로 로그인을 유지해 입력 내용을 지킨다
+    // 시간 초과·네트워크 오류·5xx·요청이 너무 많음(429)은 다시 시도하면 될 수 있으므로 로그인을 유지해 입력 내용을 지킨다
     const status = isAxiosError(error) ? error.response?.status : undefined;
-    const rejected = status !== undefined && status >= 400 && status < 500;
+    const rejected = status !== undefined && status >= 400 && status < 500 && status !== 429;
     // 관리자 화면은 ProtectedRoute 가 로그인 화면으로 보내고, 이용자 화면은 보던 자리에서 비로그인으로 바뀐다
     if (rejected && isSameSession()) clearSession();
     throw error;

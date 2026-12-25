@@ -51,7 +51,7 @@ export interface SignUpContext {
   notice: string;
   submit: () => void;
   submitting: boolean;
-  failed: boolean;
+  failed: string;
   closeFailed: () => void;
 }
 

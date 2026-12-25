@@ -7,7 +7,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
-import { getFieldError } from '../../utils/apiError';
+import { getErrorMessage, getFieldError } from '../../utils/apiError';
 import { showPopup } from '../../utils/flash';
 import { isPassword } from '../../utils/passwordRule';
 import { returnPath } from '../../utils/returnTo';
@@ -22,7 +22,7 @@ const SignUpPage = () => {
   const queryClient = useQueryClient();
   const [values, setValues] = useState<SignUpValues>(EMPTY);
   const [errors, setErrors] = useState<SignUpErrors>({});
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
 
   const [saved] = useState(getSocialSignup);
   const expired = saved !== null && isExpired(saved);
@@ -82,7 +82,7 @@ const SignUpPage = () => {
         backToAccount();
       } else if (error?.field === 'nickname' || error?.field === 'restaurant') {
         setErrors({ [error.field]: error.message });
-      } else setFailed(true);
+      } else setFailed(getErrorMessage(err, '가입하지 못했어요. 다시 시도해 주세요.'));
     },
   });
   const { leave, checking } = useReturnAfterLogin(isPending);
@@ -128,7 +128,7 @@ const SignUpPage = () => {
     },
     submitting: isPending,
     failed,
-    closeFailed: () => setFailed(false),
+    closeFailed: () => setFailed(''),
   };
 
   return (

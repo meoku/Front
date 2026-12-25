@@ -25,7 +25,7 @@ import Loading from '../../components/common/Loading';
 import { useMember } from '../../hooks/useMember';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
-import { getFieldError } from '../../utils/apiError';
+import { getErrorMessage, getFieldError } from '../../utils/apiError';
 import { showPopup } from '../../utils/flash';
 import { rememberReturnTo, returnPath } from '../../utils/returnTo';
 import WithdrawDialog from './WithdrawDialog';
@@ -56,7 +56,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const [value, setValue] = useState(saved);
   const [errors, setErrors] = useState<{ nickname?: string; restaurant?: string }>({});
   const [pending, setPending] = useState(false);
-  const [toast, setToast] = useState<'saved' | 'failed' | null>(null);
+  const [toast, setToast] = useState<{ done: boolean; text: string } | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
   const { status, mine: nicknameMine, recheck } = useNicknameStatus(value.nickname, me.nickname);
@@ -99,12 +99,16 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       await queryClient.cancelQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.setQueryData(myAccountQuery.queryKey, updated);
       setValue(profileOf(updated));
-      setToast('saved');
+      setToast({ done: true, text: '저장 완료됐습니다' });
     } catch (err) {
       const error = getFieldError(err);
       if (error?.field === 'nickname' || error?.field === 'restaurant') {
         setErrors({ [error.field]: error.message });
-      } else setToast('failed');
+      } else
+        setToast({
+          done: false,
+          text: getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'),
+        });
     }
     setPending(false);
   };
@@ -221,8 +225,8 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
         />
       )}
       {toast && (
-        <Toast key={toast} done={toast === 'saved'} onClose={() => setToast(null)}>
-          {toast === 'saved' ? '저장 완료됐습니다' : '저장하지 못했어요. 다시 시도해 주세요.'}
+        <Toast key={toast.text} done={toast.done} onClose={() => setToast(null)}>
+          {toast.text}
         </Toast>
       )}
     </AuthLayout>

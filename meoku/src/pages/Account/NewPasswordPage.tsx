@@ -11,7 +11,7 @@ import Loading from '../../components/common/Loading';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { disabledCss, titleCss } from '../../components/auth/authStyles';
 import TextField from '../../components/auth/TextField';
-import { getErrorStatus } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { showFlash } from '../../utils/flash';
 import { returnPath } from '../../utils/returnTo';
 import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
@@ -28,7 +28,7 @@ const NewPasswordPage = () => {
   const [confirm, setConfirm] = useState('');
   const [currentWrong, setCurrentWrong] = useState(false);
   const [badLink, setBadLink] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [pending, setPending] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -90,7 +90,7 @@ const NewPasswordPage = () => {
         setBadLink(true);
       } else if (status === 400) setCurrentWrong(true);
       else if (status === 401) clearSession();
-      else setFailed(true);
+      else setFailed(getErrorMessage(err, '바꾸지 못했어요. 다시 시도해 주세요.'));
       setPending(false);
     }
   };
@@ -207,9 +207,7 @@ const NewPasswordPage = () => {
           바꾸기
         </button>
       </form>
-      {failed && (
-        <Toast onClose={() => setFailed(false)}>바꾸지 못했어요. 다시 시도해 주세요.</Toast>
-      )}
+      {failed && <Toast onClose={() => setFailed('')}>{failed}</Toast>}
     </AuthLayout>
   );
 };

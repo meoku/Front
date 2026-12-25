@@ -88,11 +88,33 @@ export const socialLogin = (form: SocialLoginForm) =>
     return undefined;
   });
 
-export const fetchNewNickname = async () =>
-  (await axiosInstance.get<{ nickname: string }>('/auth/nickname')).data.nickname;
+// 서버가 한 번에 준 것을 하나씩 꺼내 쓴다. 다시 뽑기를 계속 눌러도 20번에 한 번만 부른다
+let nicknames: string[] = [];
+/** 방금 서버가 빈 이름이라고 준 것. 다시 묻지 않는다 */
+let offered = '';
 
-export const checkAvailable = async (type: 'id' | 'nickname', value: string) =>
-  (await axiosInstance.get<Available>('/auth/available', { params: { type, value } })).data;
+export const fetchNewNickname = async () => {
+  if (nicknames.length === 0) {
+    const { data } = await axiosInstance.get<{ nicknames?: string[]; nickname?: string }>(
+      '/auth/nickname',
+    );
+    // shortcut: 하나씩 주던 서버도 받는다. 서버가 모두 새 코드로 바뀌면 nickname 을 지운다
+    nicknames = data.nicknames ?? [data.nickname!];
+  }
+  offered = nicknames.shift()!;
+  return offered;
+};
+
+export const checkAvailable = async (
+  type: 'id' | 'nickname',
+  value: string,
+): Promise<Available> => {
+  if (type === 'nickname' && value === offered) {
+    offered = '';
+    return { available: true };
+  }
+  return (await axiosInstance.get<Available>('/auth/available', { params: { type, value } })).data;
+};
 
 export const sendEmailCode = (email: string) => axiosInstance.post('/auth/email-code', { email });
 

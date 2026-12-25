@@ -10,7 +10,7 @@ import Toast from '../../components/admin/Toast';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
 import PasswordInput from '../../components/common/PasswordInput';
 import { myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
-import { getErrorStatus } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 import { takeReturnTo } from '../../utils/returnTo';
 
@@ -27,7 +27,7 @@ const PasswordPage = () => {
   const [tried, setTried] = useState(false);
   const [confirmLeft, setConfirmLeft] = useState(false);
   const [currentWrong, setCurrentWrong] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [pending, setPending] = useState(false);
 
   const { current, next, confirm } = values;
@@ -39,7 +39,7 @@ const PasswordPage = () => {
     e.preventDefault();
     if (pending || !me) return;
     setTried(true);
-    setFailed(false);
+    setFailed('');
     if (!current) setCurrentWrong(true);
     if (!current || !rulesMet || sameAsCurrent || !matches) return;
     setPending(true);
@@ -53,7 +53,7 @@ const PasswordPage = () => {
       if (getErrorStatus(err) === 400) setCurrentWrong(true);
       else if (getErrorStatus(err) === 401)
         return clearSession(); // 로그인이 풀렸다. ProtectedRoute 가 로그인 화면으로 보낸다
-      else setFailed(true);
+      else setFailed(getErrorMessage(err, '바꾸지 못했어요. 다시 시도해 주세요.'));
       setPending(false);
     }
   };
@@ -181,14 +181,14 @@ const PasswordPage = () => {
           </button>
           {failed && (
             <Toast
-              onClose={() => setFailed(false)}
+              onClose={() => setFailed('')}
               css={css`
                 position: absolute;
                 top: auto;
                 bottom: 58px;
               `}
             >
-              바꾸지 못했어요. 다시 시도해 주세요.
+              {failed}
             </Toast>
           )}
         </form>

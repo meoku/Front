@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
 import { overseasNotice } from '../../legal/privacy';
+import { getErrorMessage } from '../../utils/apiError';
 import { fieldCss, msgCss } from '../admin/adminStyles';
 import { cardCss, cardRowCss } from './authStyles';
 import Checkbox from './Checkbox';
@@ -81,6 +82,20 @@ const labelCss = css`
   }
 `;
 
+const consentTextCss = css`
+  height: auto;
+  margin-top: 6px;
+  white-space: normal;
+  word-break: keep-all;
+  strong {
+    font-weight: var(--font_weight_bold);
+    color: var(--color_06);
+  }
+  &:empty {
+    display: none;
+  }
+`;
+
 interface ProfileFieldsProps {
   value: Profile;
   onChange: (changes: Partial<Profile>) => void;
@@ -106,7 +121,7 @@ const ProfileFields = ({
   const id = useId();
   const [picking, setPicking] = useState(false);
   const [rolling, setRolling] = useState(false);
-  const [rollFailed, setRollFailed] = useState(false);
+  const [rollFailed, setRollFailed] = useState('');
 
   // 늦게 온 새 이름이 그사이 직접 적은 이름을 덮지 않게 한다
   const latestNickname = useRef(value.nickname);
@@ -116,12 +131,12 @@ const ProfileFields = ({
     if (rolling) return;
     const before = value.nickname;
     setRolling(true);
-    setRollFailed(false);
+    setRollFailed('');
     try {
       const nickname = await fetchNewNickname();
       if (latestNickname.current === before) onChange({ nickname });
-    } catch {
-      setRollFailed(true);
+    } catch (err) {
+      setRollFailed(getErrorMessage(err, '새 이름을 뽑지 못했어요. 직접 적어 주세요.'));
     }
     setRolling(false);
   };
@@ -157,7 +172,7 @@ const ProfileFields = ({
         maxLength={12}
         value={value.nickname}
         onChange={(e) => {
-          setRollFailed(false);
+          setRollFailed('');
           onChange({ nickname: e.target.value });
         }}
         state={nicknameError || failed || rollFailed ? 'err' : usable ? 'good' : undefined}
@@ -166,7 +181,7 @@ const ProfileFields = ({
           (failed
             ? '확인하지 못했어요. 오른쪽을 눌러 다시 확인해 주세요.'
             : rollFailed
-              ? '새 이름을 뽑지 못했어요. 직접 적어 주세요.'
+              ? rollFailed
               : !value.nickname
                 ? '닉네임을 적어 주세요.'
                 : usable
@@ -310,25 +325,32 @@ const ProfileFields = ({
               >
                 국외 이전 동의 (선택)
               </Checkbox>
-              <LegalPopup title="국외 이전 안내">{overseasNotice}</LegalPopup>
+              <LegalPopup title="국외 이전 안내">
+                {overseasNotice.map(({ text, strong }) => (
+                  <p
+                    key={text}
+                    css={
+                      strong &&
+                      css`
+                        font-weight: var(--font_weight_bold);
+                      `
+                    }
+                  >
+                    {text}
+                  </p>
+                ))}
+              </LegalPopup>
             </div>
           </div>
-          <p
-            aria-live="polite"
-            css={[
-              msgCss(consentMissing && needsConsent(value) ? 'err' : undefined),
-              css`
-                height: auto;
-                min-height: 40px;
-                margin-top: 6px;
-                white-space: normal;
-                word-break: keep-all;
-              `,
-            ]}
-          >
-            {consentMissing && needsConsent(value)
-              ? '저장하려면 둘 다 동의하거나, 고른 것을 다시 눌러 풀어 주세요.'
-              : '메뉴 선호도 조사와 메뉴 반영에 쓰고, 탈퇴하거나 풀 때까지 보관해요. 동의하지 않아도 가입할 수 있어요.'}
+          {/* 동의받을 때 꼭 알려야 하는 내용이라 늘 보인다. 보관 기간은 눈에 띄게 한다 */}
+          <p css={[msgCss(undefined), consentTextCss]}>
+            메뉴 선호도 조사와 메뉴 반영에 쓰고, <strong>탈퇴하거나 풀 때까지 보관</strong>해요.
+            동의하지 않아도 가입할 수 있어요.
+          </p>
+          <p aria-live="polite" css={[msgCss('err'), consentTextCss]}>
+            {consentMissing &&
+              needsConsent(value) &&
+              '저장하려면 둘 다 동의하거나, 고른 것을 다시 눌러 풀어 주세요.'}
           </p>
         </div>
       )}

@@ -5,7 +5,7 @@ import AdminButton from '../../components/admin/AdminButton';
 import { dialogCss, dialogTitleCss } from '../../components/admin/AdminDialog';
 import { msgCss } from '../../components/admin/adminStyles';
 import TextField from '../../components/auth/TextField';
-import { getErrorStatus } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 
 interface WithdrawDialogProps {
   /** 아이디 회원은 비밀번호를 한 번 더 확인한다 */
@@ -40,7 +40,7 @@ const WithdrawDialog = ({ needsPassword, onClose, onDone }: WithdrawDialogProps)
       setError(
         getErrorStatus(err) === 400
           ? '비밀번호가 맞지 않아요.'
-          : '지금 탈퇴할 수 없어요. 잠시 후 다시 시도해 주세요.',
+          : getErrorMessage(err, '지금 탈퇴할 수 없어요. 잠시 후 다시 시도해 주세요.'),
       );
       setPending(false);
     }

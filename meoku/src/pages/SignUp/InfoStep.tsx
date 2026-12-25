@@ -111,7 +111,7 @@ const InfoStep = () => {
         {submitting ? '가입하는 중...' : '가입하기'}
       </button>
       <p css={missingCss}>{!submitting && missing}</p>
-      {failed && <Toast onClose={closeFailed}>가입하지 못했어요. 다시 시도해 주세요.</Toast>}
+      {failed && <Toast onClose={closeFailed}>{failed}</Toast>}
     </form>
   );
 };
