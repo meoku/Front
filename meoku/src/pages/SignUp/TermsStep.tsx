@@ -11,7 +11,7 @@ import StepActions from './StepActions';
 
 const TermsStep = () => {
   const navigate = useNavigate();
-  const { values, change } = useSignUp();
+  const { values, change, social } = useSignUp();
   const agreed = values.termsAgreed && values.over14;
 
   return (
@@ -19,7 +19,7 @@ const TermsStep = () => {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (agreed) navigate('/signup/account');
+        if (agreed) navigate(social ? '/signup/info' : '/signup/account');
       }}
     >
       <h1 css={titleCss}>약관에 동의해 주세요</h1>
@@ -57,7 +57,9 @@ const TermsStep = () => {
           label="개인정보 안내"
           body={
             <>
-              {'이용 목적: 로그인, 아이디·비밀번호 찾기, 내 식당에 글쓰기\n보관: 탈퇴할 때까지\n'}
+              {social
+                ? '이용 목적: 로그인, 내 식당에 글쓰기\n보관: 탈퇴할 때까지\n'
+                : '이용 목적: 로그인, 아이디·비밀번호 찾기, 내 식당에 글쓰기\n보관: 탈퇴할 때까지\n'}
               <a
                 href="/privacy"
                 target="_blank"
@@ -85,11 +87,13 @@ const TermsStep = () => {
             `}
           >
             개인정보 안내
-            <small>아이디, 비밀번호, 이메일, 닉네임, 내 식당</small>
+            <small>
+              {social ? '회원번호, 닉네임, 내 식당' : '아이디, 비밀번호, 이메일, 닉네임, 내 식당'}
+            </small>
           </p>
         </Expandable>
       </div>
-      <StepActions next="다음" disabled={!agreed} />
+      <StepActions back={social ? '/signup' : undefined} next="다음" disabled={!agreed} />
     </form>
   );
 };

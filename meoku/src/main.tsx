@@ -25,6 +25,7 @@ import TermsStep from './pages/SignUp/TermsStep.tsx';
 import AccountStep from './pages/SignUp/AccountStep.tsx';
 import InfoStep from './pages/SignUp/InfoStep.tsx';
 import DoneStep from './pages/SignUp/DoneStep.tsx';
+import SocialCallbackPage from './pages/Login/SocialCallbackPage.tsx';
 import FindPage from './pages/Account/FindPage.tsx';
 import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
 import MePage from './pages/Account/MePage.tsx';
@@ -116,6 +117,10 @@ const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/login/:provider',
+    element: <SocialCallbackPage />,
   },
   {
     path: '/signup',

@@ -3,12 +3,13 @@ import { css } from '@emotion/react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import Checkbox from '../../components/auth/Checkbox';
 import LegalLinks from '../../components/auth/LegalLinks';
+import SnsButtons from '../../components/auth/SnsButtons';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { login } from '../../api/authApi';
 import { myAccountQuery } from '../../hooks/useMyAccount';
-import { FormEvent, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Loading from '../../components/common/Loading';
 import PasswordInput from '../../components/common/PasswordInput';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
@@ -56,6 +57,14 @@ const LoginPage = () => {
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
   const [keep, setKeep] = useState(true);
+  // 네이버·카카오에서 확인하지 못하고 돌아왔으면 알린다
+  const socialFailed = Boolean(useLocation().state?.socialFailed);
+  useEffect(() => {
+    if (!socialFailed) return;
+    setNotice(UNAVAILABLE);
+    // 새로고침하거나 뒤로 왔을 때 다시 나오지 않게 표시를 지운다
+    navigate('/login', { replace: true, state: null });
+  }, [socialFailed]);
   const [notice, setNotice] = useState<{ state: 'err' | 'ok'; text: string } | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -154,6 +163,7 @@ const LoginPage = () => {
           </button>
         </SubMenu>
       </LoginForm>
+      <SnsButtons verb="로그인" keep={keep} />
       <LegalLinks
         css={css`
           margin-top: 40px;

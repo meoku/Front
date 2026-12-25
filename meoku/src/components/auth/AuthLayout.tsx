@@ -1,7 +1,7 @@
 import { css } from '@emotion/react';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import icLogoText from '/icLogoText.svg';
+import icLogoText from '/icLogoText.png';
 import { returnPath } from '../../utils/returnTo';
 import { MOBILE } from './authStyles';
 
@@ -60,6 +60,8 @@ const AuthLayout = ({ children, wide = false, bigLogo = false }: AuthLayoutProps
             display: block;
             width: ${bigLogo ? 219 : 164}px;
             height: ${bigLogo ? 77 : 58}px;
+            /* 그림의 흰 바탕이 회색 화면에 비치지 않게 한다 (시안 Auth*) */
+            mix-blend-mode: multiply;
             ${MOBILE} {
               width: 164px;
               height: 58px;

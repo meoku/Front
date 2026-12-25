@@ -1,20 +1,34 @@
-// 가입 방법 (SCR-AUTH-0016). SNS 버튼은 Slice 4에서 더한다
+// 가입 방법 (SCR-AUTH-0016)
 import { css } from '@emotion/react';
 import { useNavigate } from 'react-router-dom';
-import { bigButtonCss } from '../../components/admin/adminStyles';
+import { bigButtonCss, ERROR } from '../../components/admin/adminStyles';
 import { titleCss, viewCss } from '../../components/auth/authStyles';
+import SnsButtons from '../../components/auth/SnsButtons';
 import { useSignUp } from './signUpContext';
 
 const MethodStep = () => {
   const navigate = useNavigate();
-  const { change } = useSignUp();
+  const { chooseId, notice } = useSignUp();
   return (
     <>
       <h1 css={titleCss}>회원가입</h1>
+      {notice && (
+        <p
+          role="alert"
+          css={css`
+            margin-top: 12px;
+            font-size: var(--font_size_14);
+            text-align: center;
+            color: ${ERROR};
+          `}
+        >
+          {notice}
+        </p>
+      )}
       <button
         type="button"
         onClick={() => {
-          change({ started: true });
+          chooseId();
           navigate('/signup/terms');
         }}
         css={[
@@ -26,6 +40,7 @@ const MethodStep = () => {
       >
         아이디로 가입
       </button>
+      <SnsButtons verb="가입" keep />
       <div
         css={css`
           display: flex;

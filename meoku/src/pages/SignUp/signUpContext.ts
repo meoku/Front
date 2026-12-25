@@ -1,5 +1,6 @@
 import { useOutletContext } from 'react-router-dom';
 import { Profile } from '../../api/authApi';
+import { SocialSignup } from '../../utils/social';
 
 /** 단계마다 적던 값. 새로고침하면 사라진다 (BR-AUTH-0012) */
 export interface SignUpValues extends Profile {
@@ -39,6 +40,12 @@ export const EMPTY: SignUpValues = {
 export type SignUpErrors = Partial<Record<'id' | 'email' | 'nickname' | 'restaurant', string>>;
 
 export interface SignUpContext {
+  /** 네이버·카카오에서 확인하고 온 사람. 계정 만들기 단계가 없다 */
+  social: SocialSignup | null;
+  /** 가입 방법에서 [아이디로 가입]을 골랐다 */
+  chooseId: () => void;
+  /** 가입 방법 화면에 보일 안내 */
+  notice: string;
   values: SignUpValues;
   errors: SignUpErrors;
   change: (changes: Partial<SignUpValues>) => void;

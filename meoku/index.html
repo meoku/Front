@@ -3,11 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // 메일 링크의 비밀값이 통계(Google Analytics)와 방문 기록에 남지 않게, 다른 것보다 먼저 옮기고 주소에서 지운다
+      // 메일 링크와 소셜 로그인의 비밀값이 통계(Google Analytics)와 방문 기록에 남지 않게,
+      // 다른 것보다 먼저 옮기고 주소에서 지운다
       (function () {
         var token = new URLSearchParams(location.search).get('token');
-        if (location.pathname !== '/password' || !token) return;
-        sessionStorage.setItem('resetToken', token);
+        if (location.pathname === '/password' && token) {
+          sessionStorage.setItem('resetToken', token);
+        } else if (location.pathname.indexOf('/login/') === 0 && location.search) {
+          sessionStorage.setItem('socialResult', location.search);
+        } else {
+          return;
+        }
         history.replaceState(null, '', location.pathname);
       })();
     </script>

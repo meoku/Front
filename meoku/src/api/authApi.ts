@@ -4,6 +4,9 @@ import { MyAccount } from '../type/restaurant';
 import { RestaurantSearchItem } from './publicApi';
 import { clearSession, inAuthOrder, setAccessToken, startSession } from './session';
 
+/** 서버가 네이버·카카오를 기다리는 시간(최대 20초)보다 길게. 먼저 포기하면 끝난 일을 실패로 알린다 */
+const SOCIAL_TIMEOUT = 25000;
+
 interface LoginResult {
   access_token: string;
   nickname: string;
@@ -37,17 +40,52 @@ export interface SignUpForm {
   emailToken: string;
 }
 
+/** 소셜로 처음 온 사람: 계정 정보 대신 가입용 토큰을 낸다 */
+export interface SocialSignUpForm {
+  signupToken: string;
+}
+
 /** 가입하면 바로 로그인된다. 틀린 칸이 있으면 400과 { field, message } */
-export const signUp = (account: SignUpForm, profile: Profile) =>
+export const signUp = (account: SignUpForm | SocialSignUpForm, profile: Profile, keep = true) =>
   inAuthOrder(async () => {
     const { data } = await axiosInstance.post<LoginResult>('/auth/signup', {
       ...account,
       ...toProfileRequest(profile),
       termsAgreed: true,
       over14: true,
-      keep: true,
+      keep,
     });
     startSession(data.access_token);
+  });
+
+export interface SocialProvider {
+  provider: 'naver' | 'kakao';
+  /** redirect_uri 와 state 를 붙여 연다 */
+  authorizeUrl: string;
+}
+
+export const fetchSocialProviders = async () =>
+  (await axiosInstance.get<SocialProvider[]>('/auth/social-providers')).data;
+
+interface SocialLoginForm {
+  provider: string;
+  code: string;
+  state: string;
+  redirectUri: string;
+  keep: boolean;
+}
+
+/** 회원이면 로그인하고, 처음이면 가입할 때 낼 토큰을 돌려준다 */
+export const socialLogin = (form: SocialLoginForm) =>
+  inAuthOrder(async () => {
+    const { data } = await axiosInstance.post<LoginResult | { signupToken: string }>(
+      '/auth/social-login',
+      form,
+      { timeout: SOCIAL_TIMEOUT },
+    );
+    if ('signupToken' in data) return data.signupToken;
+    startSession(data.access_token);
+    return undefined;
   });
 
 export const fetchNewNickname = async () =>
@@ -85,7 +123,7 @@ export const updateProfile = async (profile: Profile) =>
 
 /** 이어서 logout 을 부른다 */
 export const withdraw = (password?: string) =>
-  axiosInstance.delete('/user/me', { data: { password } });
+  axiosInstance.delete('/user/me', { data: { password }, timeout: SOCIAL_TIMEOUT });
 
 /** 화면은 바로 로그아웃하고, 쿠키는 뒤에서 지운다 */
 export const logout = () => {
