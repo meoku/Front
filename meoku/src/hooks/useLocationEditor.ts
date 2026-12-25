@@ -101,7 +101,7 @@ export const useLocationEditor = (restaurantId: number) => {
     saving: save.isPending,
     toast,
     setToast,
-    // 공지·알림판와 같은 알림을 쓰려고 둔다 (위치는 version 이 없어 충돌 알림이 없다)
+    // 공지·메인 게시판과 같은 알림을 쓰려고 둔다 (위치는 version 이 없어 충돌 알림이 없다)
     conflict: null as string | null,
     reload: async () => undefined,
   };

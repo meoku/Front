@@ -1,4 +1,4 @@
-// 식단표 위 오른쪽 알림판: 식당이 늘 띄워 두는 작은 게시판 (BR-NOTICE-0002·0004). 324×96, 점이나 옆으로 밀어 넘긴다. 저절로 넘어가지 않는다
+// 식단표 위 오른쪽 메인 게시판: 식당이 늘 띄워 두는 작은 게시판 (BR-NOTICE-0002·0004). 324×96, 점이나 옆으로 밀어 넘긴다. 저절로 넘어가지 않는다
 import { css } from '@emotion/react';
 import { useRef, useState } from 'react';
 import { BriefingSheet, isTextSheet, lineCount } from '../../utils/briefing';
@@ -194,7 +194,7 @@ const BriefingBox = ({ sheets }: { sheets: BriefingSheet[] }) => {
   return (
     <div
       role="group"
-      aria-label="알림판"
+      aria-label="메인 게시판"
       onPointerDown={many ? (e) => (startX.current = e.clientX) : undefined}
       onPointerUp={many ? (e) => end(e.clientX) : undefined}
       onPointerLeave={many ? (e) => end(e.clientX) : undefined}

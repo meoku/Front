@@ -1,4 +1,4 @@
-// 알림판·원산지의 순수 계산: 주 기준 돌리기, 정리, 검사 (BR-NOTICE-0002·0003·0005)
+// 메인 게시판·원산지의 순수 계산: 주 기준 돌리기, 정리, 검사 (BR-NOTICE-0002·0003·0005)
 import { weekDates } from './menuWeek';
 
 export interface BriefingRow {

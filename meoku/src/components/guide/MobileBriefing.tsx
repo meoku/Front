@@ -1,4 +1,4 @@
-// 모바일 알림판: 첫 알림만 보이고(글은 제목과 첫 줄, 표는 첫 줄), 누르면 모두 창으로 보여 준다
+// 모바일 메인 게시판: 첫 게시글만 보이고(글은 제목과 첫 줄, 표는 첫 줄), 누르면 모두 창으로 보여 준다
 import { css } from '@emotion/react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { BriefingSheet, isTextSheet } from '../../utils/briefing';
@@ -36,7 +36,7 @@ const Dialog = ({ sheets, onClose }: { sheets: BriefingSheet[]; onClose: () => v
   return (
     <dialog
       ref={dialogRef}
-      aria-label="알림판"
+      aria-label="메인 게시판"
       onCancel={(e) => {
         e.preventDefault();
         onClose();

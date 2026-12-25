@@ -3,7 +3,7 @@ import { useState } from 'react';
 import AdminDialog from './AdminDialog';
 import Toast from './Toast';
 
-/** 알림판·원산지 편집과 공지 편집이 같이 쓴다 */
+/** 메인 게시판·원산지 편집과 공지 편집이 같이 쓴다 */
 interface NoticeSource {
   toast: { id: number; text: string; done: boolean } | null;
   setToast: (toast: null) => void;

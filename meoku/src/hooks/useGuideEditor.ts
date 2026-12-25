@@ -1,4 +1,4 @@
-// 식당 안내·미리보기가 같이 쓰는 알림판·원산지 편집 상태 (REQ-12)
+// 식당 안내·미리보기가 같이 쓰는 메인 게시판·원산지 편집 상태 (REQ-12)
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { fetchGuide, RestaurantGuide, saveGuide } from '../api/restaurantApi';

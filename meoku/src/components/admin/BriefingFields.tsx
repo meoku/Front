@@ -1,4 +1,4 @@
-// 알림판 고치는 칸 (SCR-NOTICE-0003). 알림마다 글이나 표로 적는다. 식당 안내와 미리보기가 같이 쓴다
+// 메인 게시판 고치는 칸 (SCR-NOTICE-0003). 게시글마다 글이나 표로 적는다. 식당 안내와 미리보기가 같이 쓴다
 import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
@@ -26,7 +26,7 @@ interface BriefingFieldsProps {
   errors: BriefingError[];
   /** 새 장의 기준 주 */
   monday: string;
-  /** 미리보기: [이 알림 지우기] 오른쪽에 [취소]·[저장하기] */
+  /** 미리보기: [이 게시글 지우기] 오른쪽에 [취소]·[저장하기] */
   footer?: ReactNode;
 }
 
@@ -52,7 +52,7 @@ const BriefingFields = ({
 }: BriefingFieldsProps) => {
   const id = useId();
   const sheet = sheets[index];
-  // 지우기 전에 묻는 중인 것: 알림 하나 또는 줄 번호
+  // 지우기 전에 묻는 중인 것: 게시글 하나 또는 줄 번호
   const [asking, setAsking] = useState<'sheet' | number | null>(null);
   const errorOf = (field: string) => errors.find((e) => e.sheet === index && e.field === field);
   // 오류 문장을 그 칸에 잇는다
@@ -121,7 +121,7 @@ const BriefingFields = ({
           `,
       ]}
     >
-      이 알림 지우기
+      이 게시글 지우기
     </button>
   );
 
@@ -159,7 +159,7 @@ const BriefingFields = ({
               `,
             ]}
           >
-            {i + 1}번 알림
+            {i + 1}번 게시글
           </button>
         ))}
         {sheets.length < BRIEF_MAX.sheets && (
@@ -174,7 +174,7 @@ const BriefingFields = ({
             ]}
           >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            알림 추가
+            게시글 추가
           </button>
         )}
       </div>
@@ -400,7 +400,7 @@ const BriefingFields = ({
       )}
       {asking !== null && (
         <AdminDialog
-          title={asking === 'sheet' ? '이 알림을 지울까요?' : '이 줄을 지울까요?'}
+          title={asking === 'sheet' ? '이 게시글을 지울까요?' : '이 줄을 지울까요?'}
           description="지운 뒤 [저장하기]를 눌러야 이용자 화면에서도 빠져요."
           confirmText="지우기"
           danger
