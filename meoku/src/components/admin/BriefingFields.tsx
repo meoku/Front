@@ -1,8 +1,8 @@
-// 배식 안내 고치는 칸 (SCR-NOTICE-0003). 식당 안내와 미리보기가 같이 쓴다
+// 알림판 고치는 칸 (SCR-NOTICE-0003). 알림마다 글이나 표로 적는다. 식당 안내와 미리보기가 같이 쓴다
 import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
-import { ReactNode, useId, useState } from 'react';
-import { BRIEF_MAX, BriefingError, BriefingSheet } from '../../utils/briefing';
+import { ReactNode, useId, useRef, useState } from 'react';
+import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
 import { ERROR } from './adminStyles';
@@ -26,7 +26,7 @@ interface BriefingFieldsProps {
   errors: BriefingError[];
   /** 새 장의 기준 주 */
   monday: string;
-  /** 미리보기: [이 안내 지우기] 오른쪽에 [취소]·[저장하기] */
+  /** 미리보기: [이 알림 지우기] 오른쪽에 [취소]·[저장하기] */
   footer?: ReactNode;
 }
 
@@ -35,6 +35,11 @@ const lineCss = css`
   grid-template-columns: 1fr 1fr 44px;
   gap: 8px;
 `;
+
+const KINDS = [
+  { kind: 'text', label: '글' },
+  { kind: 'table', label: '표' },
+] as const;
 
 const BriefingFields = ({
   sheets,
@@ -47,7 +52,7 @@ const BriefingFields = ({
 }: BriefingFieldsProps) => {
   const id = useId();
   const sheet = sheets[index];
-  // 지우기 전에 묻는 중인 것: 안내 한 장 또는 줄 번호
+  // 지우기 전에 묻는 중인 것: 알림 하나 또는 줄 번호
   const [asking, setAsking] = useState<'sheet' | number | null>(null);
   const errorOf = (field: string) => errors.find((e) => e.sheet === index && e.field === field);
   // 오류 문장을 그 칸에 잇는다
@@ -62,7 +67,7 @@ const BriefingFields = ({
   const addSheet = () => {
     onChange([
       ...sheets,
-      { title: '', rows: [{ left: '', right: '' }], rotateYn: 'N', baseWeek: monday },
+      { title: '', rows: [{ left: '', right: '' }], rotateYn: 'N', baseWeek: monday, kind: 'text' },
     ]);
     onIndex(sheets.length);
     focusGuideField(`b-${sheets.length}-title`);
@@ -70,6 +75,26 @@ const BriefingFields = ({
   const removeSheet = () => {
     onChange(sheets.filter((_, i) => i !== index));
     onIndex(Math.max(0, index - 1));
+  };
+
+  // 글과 표를 바꿔도 적은 내용은 남긴다. 글로 바꾼 뒤 고치지 않고 돌아오면 표를 그대로 되살린다
+  const isText = sheet && (sheet.kind ? sheet.kind === 'text' : isTextSheet(sheet));
+  const lastTable = useRef<{ text: string; table: Partial<BriefingSheet> } | null>(null);
+  const changeKind = (kind: 'text' | 'table') => {
+    if (kind === 'table') {
+      const last = lastTable.current;
+      changeSheet(last?.text === JSON.stringify(sheet.rows) ? last.table : { kind });
+      return;
+    }
+    const rows = sheet.rows.map(({ left, right }) => ({
+      left: `${left} ${right}`.trim(),
+      right: '',
+    }));
+    lastTable.current = {
+      text: JSON.stringify(rows),
+      table: { kind: 'table', rows: sheet.rows, rotateYn: sheet.rotateYn },
+    };
+    changeSheet({ kind, rotateYn: 'N', rows });
   };
 
   const removeRow = (row: number) => {
@@ -96,7 +121,7 @@ const BriefingFields = ({
           `,
       ]}
     >
-      이 안내 지우기
+      이 알림 지우기
     </button>
   );
 
@@ -134,7 +159,7 @@ const BriefingFields = ({
               `,
             ]}
           >
-            {i + 1}번 안내
+            {i + 1}번 알림
           </button>
         ))}
         {sheets.length < BRIEF_MAX.sheets && (
@@ -149,7 +174,7 @@ const BriefingFields = ({
             ]}
           >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            안내 추가
+            알림 추가
           </button>
         )}
       </div>
@@ -162,13 +187,56 @@ const BriefingFields = ({
                 {e.message}
               </span>
             ))}
+          <div
+            role="group"
+            aria-label="적는 방법"
+            css={css`
+              display: flex;
+              align-self: flex-start;
+              margin-top: 8px;
+              padding: 4px;
+              border-radius: 10px;
+              background: var(--color_02);
+            `}
+          >
+            {KINDS.map(({ kind, label }) => {
+              const on = (kind === 'text') === isText;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => !on && changeKind(kind)}
+                  css={css`
+                    width: 72px;
+                    height: 36px;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 7px;
+                    background: ${on ? 'var(--color_06)' : 'none'};
+                    font-family: inherit;
+                    font-size: var(--font_size_14);
+                    font-weight: var(--font_weight_bold);
+                    color: ${on ? 'var(--background_color_02)' : 'var(--color_05)'};
+                    cursor: pointer;
+                    &:focus-visible {
+                      outline: 2px solid var(--color_06);
+                      outline-offset: 1px;
+                    }
+                  `}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <span aria-hidden="true" css={guideLabelCss}>
             제목
           </span>
           <input
             data-guide-field={`b-${index}-title`}
             aria-label="제목"
-            placeholder="예: 점심 배식 순서"
+            placeholder={isText ? '예: 이번 주 소식' : '예: 점심 배식 순서'}
             aria-invalid={Boolean(errorOf('title'))}
             {...describe('title')}
             maxLength={BRIEF_MAX.title}
@@ -184,89 +252,117 @@ const BriefingFields = ({
           <span aria-hidden="true" css={guideLabelCss}>
             내용
           </span>
-          {sheet.rows.map((row, i) => {
-            const leftError = errorOf(`left-${i}`);
-            const rightError = errorOf(`right-${i}`);
-            return (
-              <div key={i} css={lineCss}>
-                <input
-                  data-guide-field={`b-${index}-left-${i}`}
-                  aria-label={`${i + 1}번째 줄 왼쪽`}
-                  placeholder="예: 11:30 ~ 12:30"
-                  aria-invalid={Boolean(leftError)}
-                  {...describe(`left-${i}`)}
-                  // 오른쪽이 비면 왼쪽만 20자 (BR-NOTICE-0002)
-                  maxLength={row.right.trim() ? BRIEF_MAX.side : BRIEF_MAX.alone}
-                  value={row.left}
-                  onChange={(e) => changeRow(i, 'left', e.target.value)}
-                  css={guideInputCss(Boolean(leftError))}
-                />
-                <input
-                  data-guide-field={`b-${index}-right-${i}`}
-                  aria-label={`${i + 1}번째 줄 오른쪽`}
-                  placeholder="예: 1·3층"
-                  aria-invalid={Boolean(rightError)}
-                  {...describe(`right-${i}`)}
-                  maxLength={BRIEF_MAX.side}
-                  value={row.right}
-                  onChange={(e) => changeRow(i, 'right', e.target.value)}
-                  css={guideInputCss(Boolean(rightError))}
-                />
+          {isText ? (
+            <textarea
+              data-guide-field={`b-${index}-text`}
+              aria-label="내용"
+              placeholder="예: 금요일 점심은 특식이 나와요"
+              rows={3}
+              aria-invalid={Boolean(errorOf('text'))}
+              {...describe('text')}
+              value={sheet.rows.map(({ left }) => left).join('\n')}
+              onChange={(e) =>
+                changeSheet({
+                  rows: e.target.value.split('\n').map((left) => ({ left, right: '' })),
+                })
+              }
+              css={[
+                guideInputCss(Boolean(errorOf('text'))),
+                css`
+                  height: 92px;
+                  padding: 10px 14px;
+                  line-height: 23px;
+                  resize: none;
+                `,
+              ]}
+            />
+          ) : (
+            <>
+              {sheet.rows.map((row, i) => {
+                const leftError = errorOf(`left-${i}`);
+                const rightError = errorOf(`right-${i}`);
+                return (
+                  <div key={i} css={lineCss}>
+                    <input
+                      data-guide-field={`b-${index}-left-${i}`}
+                      aria-label={`${i + 1}번째 줄 왼쪽`}
+                      placeholder="예: 11:30 ~ 12:30"
+                      aria-invalid={Boolean(leftError)}
+                      {...describe(`left-${i}`)}
+                      // 오른쪽이 비면 왼쪽만 20자 (BR-NOTICE-0002)
+                      maxLength={row.right.trim() ? BRIEF_MAX.side : BRIEF_MAX.line}
+                      value={row.left}
+                      onChange={(e) => changeRow(i, 'left', e.target.value)}
+                      css={guideInputCss(Boolean(leftError))}
+                    />
+                    <input
+                      data-guide-field={`b-${index}-right-${i}`}
+                      aria-label={`${i + 1}번째 줄 오른쪽`}
+                      placeholder="예: 1·3층"
+                      aria-invalid={Boolean(rightError)}
+                      {...describe(`right-${i}`)}
+                      maxLength={BRIEF_MAX.side}
+                      value={row.right}
+                      onChange={(e) => changeRow(i, 'right', e.target.value)}
+                      css={guideInputCss(Boolean(rightError))}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`${i + 1}번째 줄 빼기`}
+                      disabled={sheet.rows.length <= 1}
+                      data-guide-field={`b-${index}-x-${i}`}
+                      onClick={() => (hasText(row) ? setAsking(i) : removeRow(i))}
+                      css={guideRemoveCss}
+                    >
+                      <X size={14} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
+              {sheet.rows.length < BRIEF_MAX.rows && (
                 <button
                   type="button"
-                  aria-label={`${i + 1}번째 줄 빼기`}
-                  disabled={sheet.rows.length <= 1}
-                  data-guide-field={`b-${index}-x-${i}`}
-                  onClick={() => (hasText(row) ? setAsking(i) : removeRow(i))}
-                  css={guideRemoveCss}
+                  data-guide-field={`b-${index}-addrow`}
+                  onClick={() => {
+                    changeSheet({ rows: [...sheet.rows, { left: '', right: '' }] });
+                    focusGuideField(`b-${index}-left-${sheet.rows.length}`);
+                  }}
+                  css={guideAddCss}
                 >
-                  <X size={14} strokeWidth={2} aria-hidden="true" />
+                  <Plus size={16} strokeWidth={2} aria-hidden="true" />줄 추가
                 </button>
+              )}
+              <div
+                css={css`
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  height: 44px;
+                  font-size: var(--font_size_14);
+                  font-weight: var(--font_weight_bold);
+                  color: ${rotateError ? ERROR : 'var(--color_06)'};
+                `}
+              >
+                <label htmlFor={`${id}-rotate`} title={rotateError?.message}>
+                  오른쪽 칸을 매주 한 칸씩 돌리기
+                </label>
+                <span>
+                  <ToggleSwitch
+                    inputProps={{
+                      'data-guide-field': `b-${index}-rotate`,
+                      'aria-invalid': Boolean(rotateError),
+                      ...(rotateError ? { 'aria-describedby': errorId('rotate') } : {}),
+                    }}
+                    id={`${id}-rotate`}
+                    checked={sheet.rotateYn === 'Y'}
+                    // 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있다 (BR-NOTICE-0003)
+                    disabled={sheet.rotateYn === 'N' && filledRights < 2}
+                    onToggle={(on) => changeSheet({ rotateYn: on ? 'Y' : 'N' })}
+                  />
+                </span>
               </div>
-            );
-          })}
-          {sheet.rows.length < BRIEF_MAX.rows && (
-            <button
-              type="button"
-              data-guide-field={`b-${index}-addrow`}
-              onClick={() => {
-                changeSheet({ rows: [...sheet.rows, { left: '', right: '' }] });
-                focusGuideField(`b-${index}-left-${sheet.rows.length}`);
-              }}
-              css={guideAddCss}
-            >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />줄 추가
-            </button>
+            </>
           )}
-          <div
-            css={css`
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              height: 44px;
-              font-size: var(--font_size_14);
-              font-weight: var(--font_weight_bold);
-              color: ${rotateError ? ERROR : 'var(--color_06)'};
-            `}
-          >
-            <label htmlFor={`${id}-rotate`} title={rotateError?.message}>
-              오른쪽 칸을 매주 한 칸씩 돌리기
-            </label>
-            <span>
-              <ToggleSwitch
-                inputProps={{
-                  'data-guide-field': `b-${index}-rotate`,
-                  'aria-invalid': Boolean(rotateError),
-                  ...(rotateError ? { 'aria-describedby': errorId('rotate') } : {}),
-                }}
-                id={`${id}-rotate`}
-                checked={sheet.rotateYn === 'Y'}
-                // 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있다 (BR-NOTICE-0003)
-                disabled={sheet.rotateYn === 'N' && filledRights < 2}
-                onToggle={(on) => changeSheet({ rotateYn: on ? 'Y' : 'N' })}
-              />
-            </span>
-          </div>
           {footer ? (
             <div
               css={css`
@@ -304,7 +400,7 @@ const BriefingFields = ({
       )}
       {asking !== null && (
         <AdminDialog
-          title={asking === 'sheet' ? '이 안내를 지울까요?' : '이 줄을 지울까요?'}
+          title={asking === 'sheet' ? '이 알림을 지울까요?' : '이 줄을 지울까요?'}
           description="지운 뒤 [저장하기]를 눌러야 이용자 화면에서도 빠져요."
           confirmText="지우기"
           danger

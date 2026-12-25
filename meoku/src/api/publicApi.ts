@@ -8,9 +8,9 @@ export interface PublicRestaurant {
   addressCode: string;
   /** 기본 템플릿 내용: 식사·요일·코너 */
   template: TemplateContent | null;
-  /** 날씨·배식 안내를 보여줄 첫 식당인가 */
+  /** 날씨·알림판를 보여줄 첫 식당인가 */
   firstRestaurantYn: 'Y' | 'N';
-  /** 배식 안내. 비었으면 없음 */
+  /** 알림판. 비었으면 없음 */
   briefing?: BriefingSheet[];
   /** 원산지. 비었으면 없음 */
   origin?: OriginItem[];

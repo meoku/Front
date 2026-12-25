@@ -1,7 +1,7 @@
-// 식단표 위 오른쪽 배식 안내 (BR-NOTICE-0002·0004). 324×96, 점이나 옆으로 밀어 넘긴다. 저절로 넘어가지 않는다
+// 식단표 위 오른쪽 알림판: 식당이 늘 띄워 두는 작은 게시판 (BR-NOTICE-0002·0004). 324×96, 점이나 옆으로 밀어 넘긴다. 저절로 넘어가지 않는다
 import { css } from '@emotion/react';
 import { useRef, useState } from 'react';
-import { BriefingSheet } from '../../utils/briefing';
+import { BriefingSheet, isTextSheet, lineCount } from '../../utils/briefing';
 
 export const briefingBoxCss = css`
   position: relative;
@@ -65,7 +65,20 @@ const rowCss = css`
   }
 `;
 
-/** 오른쪽이 빈 줄은 글로 쓴다. 줄 수와 상관없이 한 줄, 넘치면 … */
+/** 글: 상자 폭에 맞춰 줄이 바뀌고 세 줄까지 보인다 */
+const bodyCss = (full: boolean) => css`
+  display: -webkit-box;
+  margin-top: ${full ? 0 : 4}px;
+  overflow: hidden;
+  font-size: var(--font_size_14);
+  line-height: ${full ? 18 : 20}px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: ${full ? 3 : 2};
+`;
+
+/** 표에서 오른쪽이 빈 줄은 글로 쓴다. 줄 수와 상관없이 한 줄, 넘치면 … */
 const textCss = css`
   margin-top: 4px;
   overflow: hidden;
@@ -106,17 +119,26 @@ const Page = ({ sheet, dots, hidden }: PageProps) => (
       </span>
       {dots}
     </p>
-    {sheet.rows.map(({ left, right }, i) =>
-      right ? (
-        <p key={i} css={rowCss}>
-          <span>{left}</span>
-          <b>{right}</b>
-        </p>
-      ) : (
-        <p key={i} css={sheet.rows.length >= 3 ? textFullCss : textCss}>
-          {left}
-        </p>
-      ),
+    {isTextSheet(sheet) ? (
+      <p css={bodyCss(lineCount(sheet.rows) >= 3)}>
+        {sheet.rows
+          .map(({ left }) => left)
+          .filter((left) => left.trim())
+          .join('\n')}
+      </p>
+    ) : (
+      sheet.rows.map(({ left, right }, i) =>
+        right ? (
+          <p key={i} css={rowCss}>
+            <span>{left}</span>
+            <b>{right}</b>
+          </p>
+        ) : (
+          <p key={i} css={sheet.rows.length >= 3 ? textFullCss : textCss}>
+            {left}
+          </p>
+        ),
+      )
     )}
   </div>
 );
@@ -172,7 +194,7 @@ const BriefingBox = ({ sheets }: { sheets: BriefingSheet[] }) => {
   return (
     <div
       role="group"
-      aria-label="식당 안내"
+      aria-label="알림판"
       onPointerDown={many ? (e) => (startX.current = e.clientX) : undefined}
       onPointerUp={many ? (e) => end(e.clientX) : undefined}
       onPointerLeave={many ? (e) => end(e.clientX) : undefined}

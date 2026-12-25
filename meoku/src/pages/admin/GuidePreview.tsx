@@ -111,7 +111,7 @@ const PanelFooter = ({ canSave, saving, onSave, onCancel }: PanelFooterProps) =>
   </>
 );
 
-/** 고칠 수 있는 세 곳: 배식 안내·원산지·공지. 식당 이름과 위치는 식당 정보에서만 바꾼다 */
+/** 고칠 수 있는 세 곳: 알림판·원산지·공지. 식당 이름과 위치는 식당 정보에서만 바꾼다 */
 type EditPart = GuidePart | 'notice';
 
 interface PreviewEditorProps extends GuidePreviewProps {
@@ -237,7 +237,7 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
     <>
       <button
         type="button"
-        aria-label="식단표 옆 안내 고치기"
+        aria-label="알림판 고치기"
         aria-expanded={open === 'briefing'}
         data-guide-hot="briefing"
         onClick={() => openPart('briefing')}
@@ -250,7 +250,7 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
           `,
         ]}
       >
-        <Chip>{editor.sheets.length > 0 ? '고치기' : '+ 배식 안내'}</Chip>
+        <Chip>{editor.sheets.length > 0 ? '고치기' : '+ 알림판'}</Chip>
         <span
           css={css`
             display: block;
@@ -265,7 +265,7 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
       {open === 'briefing' && (
         <section
           role="dialog"
-          aria-label="식단표 옆 안내 고치기"
+          aria-label="알림판 고치기"
           data-guide-panel
           onKeyDown={onPanelKeyDown}
           css={[

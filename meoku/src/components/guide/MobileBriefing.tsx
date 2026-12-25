@@ -1,7 +1,7 @@
-// 모바일 배식 안내: 첫 장 첫 줄만 보이고, 누르면 모든 장을 창으로 보여 준다
+// 모바일 알림판: 첫 알림만 보이고(글은 제목과 첫 줄, 표는 첫 줄), 누르면 모두 창으로 보여 준다
 import { css } from '@emotion/react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { BriefingSheet } from '../../utils/briefing';
+import { BriefingSheet, isTextSheet } from '../../utils/briefing';
 
 const lineCss = css`
   max-width: 100%;
@@ -36,7 +36,7 @@ const Dialog = ({ sheets, onClose }: { sheets: BriefingSheet[]; onClose: () => v
   return (
     <dialog
       ref={dialogRef}
-      aria-label="식당 안내"
+      aria-label="알림판"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -88,49 +88,64 @@ const Dialog = ({ sheets, onClose }: { sheets: BriefingSheet[]; onClose: () => v
             >
               {sheet.title}
             </h2>
-            <ul
-              css={css`
-                margin-top: 20px;
-                li {
-                  display: flex;
-                  align-items: center;
-                  justify-content: space-between;
-                  gap: 12px;
-                  padding: 14px 0;
-                  border-top: var(--border_width) solid var(--color_03);
-                }
-                li:first-of-type {
-                  border-top: none;
-                }
-              `}
-            >
-              {sheet.rows.map(({ left, right }, i) => (
-                <li key={i}>
-                  <span
-                    css={css`
-                      font-size: var(--font_size_14);
-                      font-weight: var(--font_weight_bold);
-                      color: var(--color_06);
-                      white-space: ${right ? 'nowrap' : 'normal'};
-                      word-break: keep-all;
-                    `}
-                  >
-                    {left}
-                  </span>
-                  {right && (
+            {isTextSheet(sheet) ? (
+              <p
+                css={css`
+                  margin-top: 16px;
+                  font-size: var(--font_size_14);
+                  line-height: 1.6;
+                  white-space: pre-wrap;
+                  overflow-wrap: anywhere;
+                  color: var(--color_06);
+                `}
+              >
+                {sheet.rows.map(({ left }) => left).join('\n')}
+              </p>
+            ) : (
+              <ul
+                css={css`
+                  margin-top: 20px;
+                  li {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 14px 0;
+                    border-top: var(--border_width) solid var(--color_03);
+                  }
+                  li:first-of-type {
+                    border-top: none;
+                  }
+                `}
+              >
+                {sheet.rows.map(({ left, right }, i) => (
+                  <li key={i}>
                     <span
                       css={css`
                         font-size: var(--font_size_14);
-                        text-align: right;
-                        color: var(--color_05);
+                        font-weight: var(--font_weight_bold);
+                        color: var(--color_06);
+                        white-space: ${right ? 'nowrap' : 'normal'};
+                        word-break: keep-all;
                       `}
                     >
-                      {right}
+                      {left}
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {right && (
+                      <span
+                        css={css`
+                          font-size: var(--font_size_14);
+                          text-align: right;
+                          color: var(--color_05);
+                        `}
+                      >
+                        {right}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         ))}
         <button
@@ -197,8 +212,8 @@ const MobileBriefing = ({ sheets }: { sheets: BriefingSheet[] }) => {
           cursor: pointer;
         `}
       >
-        <span css={lineCss}>{first.left}</span>
-        {first.right && <span css={lineCss}>{first.right}</span>}
+        <span css={lineCss}>{isTextSheet(sheets[0]) ? sheets[0].title : first.left}</span>
+        <span css={lineCss}>{isTextSheet(sheets[0]) ? first.left : first.right}</span>
       </button>
       {open && <Dialog sheets={sheets} onClose={close} />}
     </>

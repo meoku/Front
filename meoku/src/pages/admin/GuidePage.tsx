@@ -26,7 +26,7 @@ type GuideTab = 'preview' | GuidePart | 'notice';
 
 const TABS: { part: GuideTab; label: string }[] = [
   { part: 'preview', label: '미리보기' },
-  { part: 'briefing', label: '배식 안내' },
+  { part: 'briefing', label: '알림판' },
   { part: 'origin', label: '원산지 표기' },
   { part: 'notice', label: '공지' },
 ];
@@ -149,10 +149,10 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                     <BriefingPreview sheets={editor.sheets} index={editor.sheetIndex} />
                   </div>
                 ) : (
-                  <p css={emptyCss}>적은 안내가 없어요</p>
+                  <p css={emptyCss}>적은 알림이 없어요</p>
                 )}
               </GuideCard>
-              <GuideCard title="배식 안내 적기">
+              <GuideCard title="알림판 적기">
                 <BriefingFields
                   sheets={editor.sheets}
                   index={editor.sheetIndex}

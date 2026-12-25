@@ -1,4 +1,4 @@
-// 배식 안내·원산지의 순수 계산: 주 기준 돌리기, 정리, 검사 (BR-NOTICE-0002·0003·0005)
+// 알림판·원산지의 순수 계산: 주 기준 돌리기, 정리, 검사 (BR-NOTICE-0002·0003·0005)
 import { weekDates } from './menuWeek';
 
 export interface BriefingRow {
@@ -13,15 +13,29 @@ export interface BriefingSheet {
   rotateYn: 'Y' | 'N';
   /** 이 순서가 맞는 주의 월요일 */
   baseWeek: string;
+  /** 관리자가 적는 방법. 저장하지 않고 오른쪽 칸이 있는지로 안다 */
+  kind?: 'text' | 'table';
 }
+
+/** 오른쪽 칸이 하나도 없으면 글이다 */
+export const isTextSheet = ({ rows }: Pick<BriefingSheet, 'rows'>) =>
+  rows.every(({ right }) => !right.trim());
 
 export interface OriginItem {
   name: string;
   origin: string;
 }
 
-export const BRIEF_MAX = { sheets: 3, rows: 3, title: 12, side: 13, alone: 20 };
+export const BRIEF_MAX = { sheets: 3, rows: 3, title: 12, side: 13, line: 20 };
 export const ORIGIN_MAX = { rows: 30, name: 15, origin: 30 };
+
+/** 상자에서 차지하는 줄 수: 오른쪽이 빈 글은 20자마다 한 줄 */
+export const lineCount = (rows: BriefingRow[]) =>
+  rows.reduce(
+    (sum, { left, right }) =>
+      sum + (right.trim() ? 1 : Math.ceil(left.trim().length / BRIEF_MAX.line)),
+    0,
+  );
 
 /** 저장된 줄이 없을 때 까는 의무 표시 재료 29개 */
 export const ORIGIN_DEFAULT_NAMES = [
@@ -80,7 +94,12 @@ export const rowsForWeek = (sheet: BriefingSheet, monday: string): BriefingRow[]
 
 /** 관리자 화면에서 고칠 모양: 그 주 순서로 돌리고 기준 주를 그 월요일로 바꾼다 */
 export const sheetsForWeek = (sheets: BriefingSheet[], monday: string): BriefingSheet[] =>
-  sheets.map((sheet) => ({ ...sheet, rows: rowsForWeek(sheet, monday), baseWeek: monday }));
+  sheets.map((sheet) => ({
+    ...sheet,
+    rows: rowsForWeek(sheet, monday),
+    baseWeek: monday,
+    kind: isTextSheet(sheet) ? 'text' : 'table',
+  }));
 
 const trimRow = ({ left, right }: BriefingRow): BriefingRow => ({
   left: left.trim(),
@@ -91,13 +110,14 @@ const trimRow = ({ left, right }: BriefingRow): BriefingRow => ({
 export const cleanSheets = (sheets: BriefingSheet[]): BriefingSheet[] =>
   sheets.map((sheet) => ({
     ...sheet,
+    kind: undefined,
     title: sheet.title.trim(),
     rows: sheet.rows.map(trimRow).filter(({ left, right }) => left || right),
   }));
 
 export interface BriefingError {
   sheet: number;
-  /** 'title' | 'rotate' | 'left-줄번호' | 'right-줄번호' */
+  /** 'title' | 'rotate' | 'text' | 'left-줄번호' | 'right-줄번호' */
   field: string;
   message: string;
   /** 아직 안 적은 것: 저장을 눌러 본 뒤에만 보인다 */
@@ -114,12 +134,18 @@ export const checkSheets = (sheets: BriefingSheet[]): BriefingError[] =>
     else if (title.length > BRIEF_MAX.title)
       add('title', `제목은 ${BRIEF_MAX.title}자까지 쓸 수 있어요.`);
     const rows = sheet.rows.map(trimRow);
+    if (sheet.kind === 'text') {
+      if (lineCount(rows) === 0) add('text', '내용을 적어 주세요.', true);
+      else if (lineCount(rows) > BRIEF_MAX.rows)
+        add('text', `상자에는 ${BRIEF_MAX.rows}줄(한 줄 ${BRIEF_MAX.line}자)까지 보여요.`);
+      return errors;
+    }
     rows.forEach(({ left, right }, i) => {
       if (!left && right) add(`left-${i}`, '오른쪽만 적은 줄이 있어요. 왼쪽도 적어 주세요.');
       else if (right && left.length > BRIEF_MAX.side)
         add(`left-${i}`, `오른쪽을 적은 줄의 왼쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
-      else if (left.length > BRIEF_MAX.alone)
-        add(`left-${i}`, `왼쪽 칸은 ${BRIEF_MAX.alone}자까지 쓸 수 있어요.`);
+      else if (left.length > BRIEF_MAX.line)
+        add(`left-${i}`, `왼쪽 칸은 ${BRIEF_MAX.line}자까지 쓸 수 있어요.`);
       if (right.length > BRIEF_MAX.side)
         add(`right-${i}`, `오른쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
     });
