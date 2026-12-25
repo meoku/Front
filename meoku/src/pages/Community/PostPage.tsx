@@ -20,7 +20,7 @@ import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import { isNotFound, usePost } from '../../hooks/useCommunity';
 import { getErrorMessage } from '../../utils/apiError';
-import { postTime, writerName } from '../../utils/postText';
+import { hiddenNotice, postTime, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 const PostView = () => {
@@ -87,15 +87,34 @@ const PostView = () => {
         {post.mine && (
           <MoreMenu
             items={[
-              {
-                label: '수정',
-                onClick: () => navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
-              },
+              // 숨겨진 글은 고칠 수 없고 지울 수만 있다
+              ...(post.hidden
+                ? []
+                : [
+                    {
+                      label: '수정',
+                      onClick: () =>
+                        navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
+                    },
+                  ]),
               { label: '삭제', onClick: () => setDeleting(true) },
             ]}
           />
         )}
       </div>
+      {post.hidden && (
+        <p
+          css={css`
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: var(--background_color_01);
+            font-size: var(--font_size_14);
+          `}
+        >
+          {hiddenNotice(post.hidden, '글')}
+        </p>
+      )}
       <p
         css={css`
           max-width: 820px;

@@ -5,6 +5,7 @@ import { Navigate } from 'react-router-dom';
 import { fetchCommunitySettings } from '../../api/communityAdminApi';
 import AdminHeader from '../../components/admin/AdminHeader';
 import CommunitySwitches from '../../components/admin/community/CommunitySwitches';
+import PostManager from '../../components/admin/community/PostManager';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import { toolbarCss } from '../../components/admin/adminStyles';
 import Loading from '../../components/common/Loading';
@@ -23,21 +24,24 @@ const CommunityPage = () => {
     content = me ? <Navigate to="/admin/restaurants" replace /> : <Loading />;
   } else if (data) {
     content = (
-      <div
-        css={[
-          toolbarCss,
-          css`
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            box-sizing: border-box;
-            height: 68px;
-            padding: 0 40px;
-          `,
-        ]}
-      >
-        <CommunitySwitches key={restaurantId} restaurantId={restaurantId} settings={data} />
-      </div>
+      <>
+        <div
+          css={[
+            toolbarCss,
+            css`
+              display: flex;
+              align-items: center;
+              justify-content: flex-end;
+              box-sizing: border-box;
+              height: 68px;
+              padding: 0 40px;
+            `,
+          ]}
+        >
+          <CommunitySwitches key={restaurantId} restaurantId={restaurantId} settings={data} />
+        </div>
+        <PostManager key={restaurantId} restaurantId={restaurantId} />
+      </>
     );
   } else if (error) {
     content = (

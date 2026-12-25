@@ -126,6 +126,14 @@ export const tagCss = css`
   white-space: nowrap;
 `;
 
+/** 숨김, 식당 */
+export const darkTagCss = css`
+  ${tagCss};
+  border-color: var(--color_06);
+  background: var(--color_06);
+  color: var(--background_color_02);
+`;
+
 export const metaCss = css`
   position: relative;
   display: flex;

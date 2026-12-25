@@ -241,7 +241,7 @@ const EditForm = ({ writer, postId }: { writer: string; postId: number }) => {
   }, [post, opened]);
 
   if (opened) {
-    if (!opened.mine) {
+    if (!opened.mine || opened.hidden) {
       return <Navigate to={`/restaurants/${addressCode}/board/${postId}`} replace />;
     }
     return <PostForm writer={writer} post={opened} />;
