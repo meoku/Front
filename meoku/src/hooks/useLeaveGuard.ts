@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router-dom';
 
 /**
@@ -7,8 +7,20 @@ import { useBlocker } from 'react-router-dom';
  * 돌려준 blocker 가 'blocked' 일 때 화면이 확인 창을 띄운다.
  */
 export const useLeaveGuard = (unsaved: boolean) => {
+  // 개발 중 코드가 바뀌면 라우터에 옛 막기 함수가 남는다. 화면을 떠난 뒤에는 남은 것도 막지 않게 지금 값을 본다
+  const blocking = useRef(false);
+  useEffect(() => {
+    blocking.current = unsaved;
+    return () => {
+      blocking.current = false;
+    };
+  }, [unsaved]);
+
   // 로그인이 풀려 나가는 이동은 막아도 저장할 수 없으므로 그대로 보낸다
-  const shouldBlock = () => unsaved && sessionStorage.getItem('access_token') !== null;
+  const shouldBlock = useCallback(
+    () => blocking.current && sessionStorage.getItem('access_token') !== null,
+    [],
+  );
 
   useEffect(() => {
     if (!unsaved) return;
