@@ -171,6 +171,14 @@ export const checkOrigin = (rows: OriginItem[]): OriginError[] => {
   const errors = rows.flatMap(({ name, origin }, row) =>
     !name.trim() && origin.trim() ? [{ row, message: '재료 없이 원산지만 적은 줄이 있어요.' }] : [],
   );
+  // 같은 재료가 두 번 있으면 두 번째 줄에서 막는다. 원산지를 안 적은 줄은 저장하지 않으므로 빼고 본다
+  const seen = new Set<string>();
+  rows.forEach(({ name, origin }, row) => {
+    const item = name.trim();
+    if (!item || !origin.trim()) return;
+    if (seen.has(item)) errors.push({ row, message: `같은 재료가 두 번 있어요: ${item}` });
+    seen.add(item);
+  });
   if (cleanOrigin(rows).length > ORIGIN_MAX.rows)
     errors.push({
       row: rows.length - 1,

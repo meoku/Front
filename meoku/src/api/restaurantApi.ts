@@ -77,8 +77,10 @@ export interface RestaurantGuide {
   briefing: BriefingSheet[];
   origin: OriginItem[];
   originUpdatedDate?: string;
-  /** 저장한 적이 없으면 없음. 받은 그대로 돌려준다 */
+  /** 메인 게시판의 version. 저장한 적이 없으면 없음. 받은 그대로 돌려준다 */
   version?: string;
+  /** 원산지의 version. 저장한 적이 없으면 없음 (audit 30) */
+  originVersion?: string;
 }
 
 export const fetchGuide = async (restaurantId: number): Promise<RestaurantGuide> => {
@@ -90,10 +92,15 @@ export const fetchGuide = async (restaurantId: number): Promise<RestaurantGuide>
   };
 };
 
-/** 보낸 것만 바꾼다. version 이 다르면 409 */
+/** 보낸 것만 바꾼다. 게시판은 version, 원산지는 originVersion 이 다르면 409 */
 export const saveGuide = async (
   restaurantId: number,
-  body: { version?: string; briefing?: BriefingSheet[]; origin?: OriginItem[] },
+  body: {
+    version?: string;
+    originVersion?: string;
+    briefing?: BriefingSheet[];
+    origin?: OriginItem[];
+  },
 ): Promise<RestaurantGuide> => {
   const response = await axiosInstance.put<RestaurantGuide>(
     `/restaurants/${restaurantId}/guide`,
