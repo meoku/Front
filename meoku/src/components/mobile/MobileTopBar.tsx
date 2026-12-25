@@ -58,9 +58,9 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
 
   const navigate = useNavigate();
   const { status, me } = useMember();
-  const goLogin = () => {
+  const goAuth = (path: '/login' | '/signup') => {
     rememberReturnTo();
-    navigate('/login');
+    navigate(path);
   };
 
   const openModal = (next: 'prepare' | 'share') => {
@@ -151,11 +151,14 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
             >
               {status === 'guest' && (
                 <>
-                  <button type="button" css={[accountButtonCss, loginButtonCss]} onClick={goLogin}>
+                  <button
+                    type="button"
+                    css={[accountButtonCss, loginButtonCss]}
+                    onClick={() => goAuth('/login')}
+                  >
                     로그인
                   </button>
-                  {/* 가입 화면을 만들면 잇는다 (R-023 Slice 2) */}
-                  <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                  <button type="button" css={accountButtonCss} onClick={() => goAuth('/signup')}>
                     회원가입
                   </button>
                 </>

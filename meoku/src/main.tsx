@@ -20,6 +20,14 @@ import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import GuidePage from './pages/admin/GuidePage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
+import MethodStep from './pages/SignUp/MethodStep.tsx';
+import TermsStep from './pages/SignUp/TermsStep.tsx';
+import AccountStep from './pages/SignUp/AccountStep.tsx';
+import InfoStep from './pages/SignUp/InfoStep.tsx';
+import DoneStep from './pages/SignUp/DoneStep.tsx';
+import LegalPage from './pages/Legal/LegalPage.tsx';
+import { terms } from './legal/terms.ts';
+import { privacy } from './legal/privacy.ts';
 import { onOtherTabLogin } from './api/session.ts';
 import RequestLoading from './components/common/RequestLoading.tsx';
 import { registerSW } from 'virtual:pwa-register';
@@ -108,6 +116,21 @@ const router = createBrowserRouter([
   {
     path: '/signup',
     element: <SignUpPage />,
+    children: [
+      { index: true, element: <MethodStep /> },
+      { path: 'terms', element: <TermsStep /> },
+      { path: 'account', element: <AccountStep /> },
+      { path: 'info', element: <InfoStep /> },
+      { path: 'done', element: <DoneStep /> },
+    ],
+  },
+  {
+    path: '/terms',
+    element: <LegalPage key="terms" document={terms} />,
+  },
+  {
+    path: '/privacy',
+    element: <LegalPage key="privacy" document={privacy} />,
   },
   {
     path: '/suggest',

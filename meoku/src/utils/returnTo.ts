@@ -25,6 +25,12 @@ export const rememberReturnTo = (
   if (parse(path)) sessionStorage.setItem(KEY, path);
 };
 
+/** 로그인하지 않고 돌아갈 곳. 로고를 누르거나 가입을 그만둘 때 */
+export const returnPath = () => {
+  const url = parse(sessionStorage.getItem(KEY));
+  return url && !url.pathname.startsWith('/admin') ? url.pathname + url.search + url.hash : '/';
+};
+
 const canSeeAdminPage = (me: MyAccount, url: URL) => {
   const restaurantId = url.searchParams.get('restaurantId');
   if (isAdmin(me)) return url.pathname === '/admin/restaurants' || restaurantId !== null;

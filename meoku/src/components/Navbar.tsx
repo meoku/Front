@@ -74,9 +74,9 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
   // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
   const account = dim ? 'guest' : status;
 
-  const goLogin = () => {
+  const goAuth = (path: '/login' | '/signup') => {
     rememberReturnTo();
-    navigate('/login');
+    navigate(path);
   };
 
   return (
@@ -168,15 +168,14 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
                   <>
                     <button
                       type="button"
-                      onClick={goLogin}
+                      onClick={() => goAuth('/login')}
                       css={[menuItemCss, menuButtonCss, accountCss]}
                     >
                       로그인
                     </button>
-                    {/* 가입 화면을 만들면 잇는다 (R-023 Slice 2) */}
                     <button
                       type="button"
-                      onClick={() => setIsModalOpen(true)}
+                      onClick={() => goAuth('/signup')}
                       css={[menuItemCss, menuButtonCss, accountCss]}
                     >
                       회원가입

@@ -5,39 +5,21 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import App from '../../App';
-import { fetchOnlyRestaurant, fetchPublicRestaurant } from '../../api/publicApi';
+import {
+  isNotFound,
+  LAST_RESTAURANT_KEY,
+  onlyRestaurantQuery,
+  restaurantQuery,
+} from '../../api/restaurantQueries';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
-import { getErrorStatus } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
-
-/** 마지막으로 본 식당의 주소 코드만 기억한다 */
-const LAST_RESTAURANT_KEY = 'lastRestaurant';
 
 /** 볼 수 없게 된 식당이면 기억을 지운다. 그사이 다른 식당을 기억했으면 그대로 둔다 */
 const forgetRestaurant = (addressCode: string) => {
   if (localStorage.getItem(LAST_RESTAURANT_KEY) === addressCode) {
     localStorage.removeItem(LAST_RESTAURANT_KEY);
   }
-};
-
-const isNotFound = (error: unknown) => getErrorStatus(error) === 404;
-// 404(비공개·없는 식당)는 다시 물어도 같으므로 바로 안내한다
-const retry = (count: number, error: unknown) => !isNotFound(error) && count < 1;
-
-const restaurantQuery = (addressCode: string) => ({
-  queryKey: ['publicRestaurant', addressCode],
-  queryFn: () => fetchPublicRestaurant(addressCode),
-  retry,
-  staleTime: 5 * 60 * 1000,
-});
-
-/** 공개 식당이 1곳일 때만 그 식당, 아니면 404 */
-const onlyRestaurantQuery = {
-  queryKey: ['publicRestaurant', 'only'],
-  queryFn: fetchOnlyRestaurant,
-  retry,
-  staleTime: 5 * 60 * 1000,
 };
 
 const centered = css`

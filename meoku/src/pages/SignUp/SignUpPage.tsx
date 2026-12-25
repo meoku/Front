@@ -1,352 +1,199 @@
-import styled from '@emotion/styled';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
-import icLogoText from '/icLogoText.png';
-import PasswordInput from '../../components/common/PasswordInput';
-import { TextB20 } from '../../components/common/Text';
-import { checkDuplicateId, signUpApi } from '../../api/userApi';
+// 회원가입의 틀 (/signup 아래 5화면). 적던 값은 여기에만 두고 단계 화면이 나눠 쓴다
+import { css } from '@emotion/react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { Navigate, Outlet, useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import { signUp } from '../../api/authApi';
+import AdminDialog from '../../components/admin/AdminDialog';
+import AuthLayout from '../../components/auth/AuthLayout';
+import Loading from '../../components/common/Loading';
+import { myAccountQuery } from '../../hooks/useMyAccount';
+import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
+import { getFieldError } from '../../utils/apiError';
+import { returnPath } from '../../utils/returnTo';
+import { EMPTY, SignUpContext, SignUpErrors, SignUpValues } from './signUpContext';
 
-const LoginMain = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100vw;
-  height: 100%;
-`;
+const STEPS = [
+  { path: '/signup/terms', label: '약관 동의' },
+  { path: '/signup/account', label: '계정 만들기' },
+  { path: '/signup/info', label: '정보 입력' },
+];
 
-const SignUpDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 394px;
-  height: 774px;
-  //   padding: 0 20px;
-  box-sizing: border-box;
-  @media (max-width: 768px) {
-    width: 296px;
-  }
-`;
-
-const LogoImg = styled.img`
-  width: 219px;
-  height: 76px;
-  margin: 101px auto 0 auto;
-`;
-
-const InputUserInfo = styled.input`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: 10px;
-  width: 100%;
-  height: 50px;
-  padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #ccc;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 50px;
-  box-sizing: border-box;
-  color: #333;
-
-  &::placeholder {
-    color: var(--color_03, #ccc);
-    font-size: 15px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-  }
-
-  /* 숫자 입력 스피너 스타일 수정 */
-  &[type='number'] {
-    -moz-appearance: textfield;
-    &::-webkit-outer-spin-button,
-    &::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-  }
-
-  @media (max-width: 768px) {
-    height: 38px;
-    line-height: 38px;
-    font-size: 15px;
-
-    &::placeholder {
-      font-size: 15px;
-    }
-  }
-`;
-
-const InputContainer = styled.div`
-  width: 100%;
-  margin: 55px auto 0 auto;
-  display: flex;
-  gap: 8px;
-  @media (max-width: 768px) {
-    margin: 34.87px auto 0 auto;
-  }
-`;
-
-const InputUserInfoId = styled(InputUserInfo)`
-  flex: 1;
-`;
-
-const PasswordBox = styled.div`
-  margin: 8px auto 0 auto;
-`;
-
-const InputUserInfoPw = InputUserInfo.withComponent(PasswordInput);
-
-const GenderGroup = styled.div`
-  display: flex;
-  gap: 1rem;
-  width: 100%;
-  margin: 8px auto 0 auto;
-  box-sizing: border-box;
-`;
-
-const GenderButton = styled.button<{ isSelected: boolean }>`
-  flex: 1;
-  height: 50px;
-  padding: 0;
-  margin: 0;
-  border: 1px solid ${(props) => (props.isSelected ? 'var(--color_01)' : '#ccc')};
-  border-radius: 10px;
-  background: ${(props) => (props.isSelected ? '#FFF5EB' : 'white')};
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--color_03, #ccc);
-  cursor: pointer;
-  transition: all 0.2s;
-  box-sizing: border-box;
-  line-height: 50px;
-
-  &:hover {
-    border-color: var(--color_01);
-  }
-
-  @media (max-width: 768px) {
-    height: 38px;
-    line-height: 38px;
-    font-size: 16px;
-  }
-`;
-
-const InputUserInfoAge = styled(InputUserInfo)`
-  margin: 8px auto 0 auto;
-`;
-
-const SubmitButton = styled.button`
-  border-radius: 10.667px;
-  background: var(--color_01);
-  width: 100%;
-  height: 50px;
-  margin: 40px auto 0 auto;
-  color: #ffffff;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-sizing: border-box;
-
-  @media (max-width: 768px) {
-    height: 38px;
-    margin: 24px auto 0 auto;
-  }
-`;
-
-const DuplicateCheckButton = styled.button`
-  width: 80px;
-  height: 50px;
-  border-radius: 10px;
-  background: var(--color_01);
-  color: white;
-  font-size: 13px;
-  font-weight: 500;
-  border: none;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  @media (max-width: 768px) {
-    width: 70px;
-    height: 38px;
-    font-size: 12px;
-  }
-`;
+const Steps = ({ current }: { current: number }) => (
+  <ol
+    aria-label="가입 단계"
+    css={css`
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 28px;
+      font-size: 13px;
+      white-space: nowrap;
+      color: var(--color_05);
+      li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      li + li::before {
+        content: '';
+        width: 24px;
+        height: 1px;
+        margin-right: 2px;
+        background: var(--color_03);
+      }
+      li[aria-current] {
+        font-weight: var(--font_weight_bold);
+        color: var(--color_06);
+      }
+      b {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--color_02);
+        font-size: var(--font_size_12);
+      }
+      li[data-done] b {
+        background: var(--color_06);
+        color: #fff;
+      }
+      li[aria-current] b {
+        background: var(--color_01);
+        color: #fff;
+      }
+    `}
+  >
+    {STEPS.map(({ path, label }, i) => (
+      <li
+        key={path}
+        aria-current={i === current ? 'step' : undefined}
+        data-done={i < current || undefined}
+      >
+        <b>{i + 1}</b>
+        {label}
+      </li>
+    ))}
+  </ol>
+);
 
 const SignUpPage = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    id: '',
-    password: '',
-    passwordConfirm: '',
-    sex: '',
-    age: '',
-  });
-  const [idValidation, setIdValidation] = useState<{
-    available?: boolean;
-    message?: string;
-  }>({});
+  const { pathname } = useLocation();
+  const queryClient = useQueryClient();
+  const [values, setValues] = useState<SignUpValues>(EMPTY);
+  const [errors, setErrors] = useState<SignUpErrors>({});
+  const [failed, setFailed] = useState(false);
+  // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
+  const sending = useRef(false);
 
-  const { mutate: duplicateCheckMutate } = useMutation({
-    mutationFn: (id: string) => {
-      return checkDuplicateId(id);
+  // 가입하는 사이 뒤로 가기를 눌러 이미 옮겼으면 그대로 둔다
+  const backToAccount = () => window.location.pathname === '/signup/info' && navigate(-1);
+
+  const {
+    mutate,
+    isPending,
+    isSuccess: done,
+  } = useMutation({
+    networkMode: 'always',
+    mutationFn: () => {
+      queryClient.clear();
+      const { id, password, emailToken, nickname, restaurant, ageRange, sex } = values;
+      const { optionalConsent, overseasConsent } = values;
+      return signUp(
+        { id, password, emailToken },
+        { nickname, restaurant, ageRange, sex, optionalConsent, overseasConsent },
+      );
     },
-    onSuccess: (data) => {
-      if (data.available) {
-        alert('사용 가능한 ID입니다.');
-      } else {
-        alert(data.message);
+    onSuccess: () => navigate('/signup/done', { replace: true }),
+    onError: (err) => {
+      const error = getFieldError(err);
+      // 이메일을 확인한 지 60분이 지났거나 그사이 가입된 이메일이다
+      if (error?.field === 'token' || error?.field === 'email') {
+        setValues((v) => ({ ...v, emailToken: '', codeSentTo: '' }));
+        setErrors({ email: error.message });
+        backToAccount();
+      } else if (error?.field === 'id') {
+        setErrors({ id: error.message });
+        backToAccount();
+      } else if (error?.field === 'nickname' || error?.field === 'restaurant') {
+        setErrors({ [error.field]: error.message });
+      } else setFailed(true);
+    },
+  });
+  const { leave, checking } = useReturnAfterLogin(isPending || done);
+
+  // 적은 것이 있으면 가입 화면을 떠날 때 묻는다
+  const dirty = values.termsAgreed || values.over14 || values.id !== '' || values.email !== '';
+  const blocker = useBlocker(
+    ({ nextLocation }) => dirty && !done && !/^\/signup(\/|$)/.test(nextLocation.pathname),
+  );
+
+  if (checking) return <Loading />;
+
+  const step = STEPS.findIndex(({ path }) => path === pathname);
+  const accountReady = values.id && values.password && values.emailToken;
+  // 가입을 마쳤으면 뒤로 가도 단계로 돌아가지 않고, 단계를 건너뛰어 들어오면 처음부터 한다
+  if (done && pathname !== '/signup/done') return <Navigate to="/signup/done" replace />;
+  if (
+    !done &&
+    (pathname === '/signup/done' ||
+      (step >= 0 && !values.started) ||
+      (step >= 1 && !(values.termsAgreed && values.over14)) ||
+      // 이메일 확인이 만료돼 계정 만들기로 돌아가는 중에는 막지 않는다
+      (step === 2 && !accountReady && !errors.email))
+  ) {
+    return <Navigate to="/signup" replace />;
+  }
+
+  const context: SignUpContext = {
+    values,
+    errors,
+    change: (changes) => {
+      setValues((v) => ({ ...v, ...changes }));
+      // 고친 칸의 이유만 지운다
+      setErrors((e) => ({
+        id: 'id' in changes ? undefined : e.id,
+        email: 'email' in changes || 'emailToken' in changes ? undefined : e.email,
+        nickname: 'nickname' in changes ? undefined : e.nickname,
+        restaurant: 'restaurant' in changes ? undefined : e.restaurant,
+      }));
+    },
+    submit: () => {
+      if (sending.current) return;
+      sending.current = true;
+      mutate(undefined, { onSettled: () => (sending.current = false) });
+    },
+    submitting: isPending,
+    failed,
+    closeFailed: () => setFailed(false),
+    finish: async () => {
+      try {
+        leave(await queryClient.fetchQuery(myAccountQuery));
+      } catch {
+        navigate(returnPath(), { replace: true });
       }
-      setIdValidation({
-        available: data.available,
-        message: data.message,
-      });
     },
-    onError: (error) => {
-      console.error('중복확인 중 오류 발생:', error);
-      alert('중복확인 중 오류가 발생했습니다. 다시 시도해주세요.');
-    },
-  });
-
-  const { mutate: signUpMutate } = useMutation({
-    mutationFn: (data: { id: string; password: string; sex: string; age: string }) => {
-      return signUpApi(data.id, data.password, data.sex, data.age);
-    },
-    onSuccess: () => {
-      alert('회원가입이 완료되었습니다.');
-      navigate('/login');
-    },
-    onError: (error) => {
-      if (isAxiosError(error) && error.response?.data) {
-        const errorMessage = Object.values(error.response.data)[0];
-        alert(errorMessage);
-      } else {
-        alert('회원가입 중 오류가 발생했습니다. 다시 시도해주세요.');
-      }
-    },
-  });
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-    if (name === 'id') {
-      setIdValidation({});
-    }
-  };
-
-  const handleSexSelect = (sex: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      sex,
-    }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // 비밀번호 일치 확인
-    if (formData.password !== formData.passwordConfirm) {
-      alert('비밀번호가 일치하지 않습니다.');
-      return;
-    }
-
-    // ID 중복확인 여부 확인
-    if (!idValidation.available) {
-      alert('아이디 중복확인을 해주세요.');
-      return;
-    }
-
-    signUpMutate({
-      id: formData.id,
-      password: formData.password,
-      sex: formData.sex,
-      age: formData.age,
-    });
-  };
-
-  const handleDuplicateCheck = () => {
-    if (!formData.id.trim()) {
-      alert('아이디를 입력해주세요.');
-      return;
-    }
-    duplicateCheckMutate(formData.id);
   };
 
   return (
-    <LoginMain>
-      <SignUpDiv>
-        <LogoImg src={icLogoText} onClick={() => navigate('/')} />
-        <form onSubmit={handleSubmit}>
-          <InputContainer>
-            <InputUserInfoId
-              type="text"
-              name="id"
-              placeholder="아이디 입력"
-              value={formData.id}
-              onChange={handleInputChange}
-              required
-            />
-            <DuplicateCheckButton type="button" onClick={handleDuplicateCheck}>
-              중복확인
-            </DuplicateCheckButton>
-          </InputContainer>
-          <PasswordBox>
-            <InputUserInfoPw
-              label="비밀번호"
-              name="password"
-              placeholder="비밀번호 입력"
-              value={formData.password}
-              onChange={handleInputChange}
-              required
-            />
-          </PasswordBox>
-          <PasswordBox>
-            <InputUserInfoPw
-              label="비밀번호 확인"
-              name="passwordConfirm"
-              placeholder="비밀번호 확인"
-              value={formData.passwordConfirm}
-              onChange={handleInputChange}
-              required
-            />
-          </PasswordBox>
-          <GenderGroup>
-            <GenderButton
-              type="button"
-              isSelected={formData.sex === 'M'}
-              onClick={() => handleSexSelect('M')}
-            >
-              남성
-            </GenderButton>
-            <GenderButton
-              type="button"
-              isSelected={formData.sex === 'F'}
-              onClick={() => handleSexSelect('F')}
-            >
-              여성
-            </GenderButton>
-          </GenderGroup>
-          <InputUserInfoAge
-            type="number"
-            name="age"
-            placeholder="나이 입력"
-            value={formData.age}
-            onChange={handleInputChange}
-            min="1"
-            max="80"
-            required
-          />
-          <SubmitButton type="submit">
-            <TextB20>회원가입</TextB20>
-          </SubmitButton>
-        </form>
-      </SignUpDiv>
-    </LoginMain>
+    <AuthLayout bigLogo={pathname === '/signup'}>
+      {step >= 0 && <Steps current={step} />}
+      <Outlet context={context} />
+      {blocker.state === 'blocked' && (
+        <AdminDialog
+          title="가입을 그만할까요?"
+          description="지금까지 적은 내용이 사라져요."
+          confirmText="그만하기"
+          cancelText="계속하기"
+          onCancel={() => blocker.reset()}
+          onConfirm={() => blocker.proceed()}
+        />
+      )}
+    </AuthLayout>
   );
 };
 

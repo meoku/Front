@@ -11,11 +11,8 @@ import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin
 import PasswordInput from '../../components/common/PasswordInput';
 import { myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
+import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 import { takeReturnTo } from '../../utils/returnTo';
-
-// 회원가입과 같은 규칙 (서버도 같은 규칙으로 다시 검사한다)
-const RULES = [/^.{8,64}$/, /[A-Za-z]/, /\d/, /[@$!%*#?&]/];
-const RULE_TEXT = '영문, 숫자, 특수문자(@$!%*#?&)를 포함해 8~64자로 입력해 주세요.';
 
 type Field = 'current' | 'next' | 'confirm';
 
@@ -34,7 +31,7 @@ const PasswordPage = () => {
   const [pending, setPending] = useState(false);
 
   const { current, next, confirm } = values;
-  const rulesMet = RULES.every((rule) => rule.test(next));
+  const rulesMet = isPassword(next);
   const sameAsCurrent = rulesMet && next === current;
   const matches = next !== '' && next === confirm;
 
@@ -165,7 +162,7 @@ const PasswordPage = () => {
               ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
               : rulesMet
                 ? '사용할 수 있는 비밀번호입니다.'
-                : RULE_TEXT,
+                : PASSWORD_RULE_TEXT,
             nextInvalid ? 'err' : rulesMet ? 'good' : undefined,
           )}
           {field(

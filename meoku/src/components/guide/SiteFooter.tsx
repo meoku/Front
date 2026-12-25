@@ -1,6 +1,7 @@
-// 맨 아래 회색 배너 (피그마 메인페이지 25.07.13). 문의하기·공지사항(서비스 전체)·이용약관 링크는 화면을 만들면 넣는다 (R-0136, R-0137). 날씨가 보일 때만 출처 (BR-WEATHER-0003)
+// 맨 아래 회색 배너 (피그마 메인페이지 25.07.13). 문의하기·공지사항(서비스 전체) 링크는 화면을 만들면 넣는다 (R-0136, R-0137). 날씨가 보일 때만 출처 (BR-WEATHER-0003)
 import { css } from '@emotion/react';
 import { ExternalLink } from 'lucide-react';
+import LegalLinks from '../auth/LegalLinks';
 import Dim from '../common/Dim';
 import { srOnlyCss } from '../admin/guideStyles';
 
@@ -65,6 +66,11 @@ const SiteFooter = ({ mobile = false, dim = false, weatherSource = false }: Site
         >
           먹구(Meoku)는 사내 구내식당 메뉴를 알려주는 서비스입니다.
         </p>
+        <LegalLinks
+          css={css`
+            margin-top: ${mobile ? 4 : 12}px;
+          `}
+        />
         <div
           css={
             mobile

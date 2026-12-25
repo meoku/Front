@@ -20,7 +20,7 @@ const QUIET_POSTS = [
   '/meokumenu/searchMenuTag',
   '/auth/refreshAccessToken',
   '/auth/logout',
-  '/auth/checkDuplicateId',
+  '/auth/email-code-check',
 ];
 const showsLoading = (config?: InternalAxiosRequestConfig) =>
   Boolean(config) &&
