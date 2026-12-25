@@ -1,5 +1,5 @@
 import { css } from '@emotion/react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MOBILE } from './authStyles';
 
 const linkCss = css`
@@ -15,24 +15,28 @@ const linkCss = css`
   }
 `;
 
-/** [이용약관] [개인정보 처리방침]. 로그인 화면 맨 아래와 푸터에 있다 */
-const LegalLinks = ({ className }: { className?: string }) => (
-  <nav
-    aria-label="약관"
-    className={className}
-    css={css`
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-    `}
-  >
-    <Link to="/terms" css={linkCss}>
-      이용약관
-    </Link>
-    <Link to="/privacy" css={linkCss}>
-      개인정보 처리방침
-    </Link>
-  </nav>
-);
+/** 푸터의 [이용약관] [개인정보 처리방침] */
+const LegalLinks = ({ className }: { className?: string }) => {
+  // 가입하던 화면을 떠나면 적던 내용이 사라지므로 새 창으로 연다
+  const target = useLocation().pathname.startsWith('/signup') ? '_blank' : undefined;
+  return (
+    <nav
+      aria-label="약관"
+      className={className}
+      css={css`
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+      `}
+    >
+      <Link to="/terms" target={target} css={linkCss}>
+        이용약관
+      </Link>
+      <Link to="/privacy" target={target} css={linkCss}>
+        개인정보 처리방침
+      </Link>
+    </nav>
+  );
+};
 
 export default LegalLinks;

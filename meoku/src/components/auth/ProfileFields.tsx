@@ -1,20 +1,26 @@
-// 닉네임, 내 식당, 나이대·성별. 가입의 정보 입력과 내 정보가 같이 쓴다 (SCR-AUTH-0002, SCR-AUTH-0010)
+// 닉네임, 내 식당, 나이대·성별. 가입과 내 정보가 같이 쓴다 (SCR-AUTH-0002, SCR-AUTH-0010)
 import { css } from '@emotion/react';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
 import { overseasNotice } from '../../legal/privacy';
-import { fieldCss, inputCss, msgCss } from '../admin/adminStyles';
-import { cardCss, cardRowCss, inputRowCss, secondaryCss, termBodyCss } from './authStyles';
+import { fieldCss, msgCss } from '../admin/adminStyles';
+import { cardCss, cardRowCss } from './authStyles';
 import Checkbox from './Checkbox';
-import Expandable from './Expandable';
+import LegalPopup from './LegalPopup';
 import RestaurantPicker from './RestaurantPicker';
+import TextField, {
+  boxCss,
+  floatedCss,
+  iconButtonCss,
+  labelCss as textLabelCss,
+} from './TextField';
 
-const AGES = ['14~19세', '20대', '30대', '40대', '50대', '60대 이상', null];
+const AGES = ['14~19세', '20대', '30대', '40대', '50대', '60대 이상'];
 const SEXES = [
   { value: 'M', label: '남성' },
   { value: 'F', label: '여성' },
-  { value: null, label: '선택 안 함' },
 ] as const;
 
 const isNickname = (value: string) => /^[가-힣A-Za-z0-9]{2,12}$/.test(value);
@@ -34,6 +40,10 @@ export const useNicknameStatus = (nickname: string, savedNickname?: string) => {
   );
   return { status: mine ? ('available' as const) : status, recheck };
 };
+
+/** 나이대나 성별을 골랐으면 두 동의가 있어야 저장할 수 있다 (BR-AUTH-0016) */
+export const needsConsent = ({ ageRange, sex, optionalConsent, overseasConsent }: Profile) =>
+  (ageRange !== null || sex !== null) && !(optionalConsent && overseasConsent);
 
 const chipsCss = (columns: number) => css`
   display: grid;
@@ -56,14 +66,6 @@ const chipCss = css`
     background: #fff5eb;
     font-weight: var(--font_weight_bold);
   }
-  &:disabled {
-    cursor: not-allowed;
-  }
-  &:disabled:not([aria-pressed='true']) {
-    border-color: var(--color_02);
-    background: var(--color_02);
-    color: var(--color_04);
-  }
 `;
 
 const labelCss = css`
@@ -71,6 +73,12 @@ const labelCss = css`
   font-weight: var(--font_weight_bold);
   line-height: 20px;
   color: var(--color_06);
+  small {
+    margin-left: 4px;
+    font-size: var(--font_size_12);
+    font-weight: var(--font_weight_regular);
+    color: var(--color_05);
+  }
 `;
 
 interface ProfileFieldsProps {
@@ -80,6 +88,8 @@ interface ProfileFieldsProps {
   onRecheckNickname: () => void;
   /** 저장할 때 서버가 알려 준 이유 */
   errors: { nickname?: string; restaurant?: string };
+  /** 동의하지 않고 저장하려고 했다 */
+  consentMissing: boolean;
 }
 
 const ProfileFields = ({
@@ -88,12 +98,12 @@ const ProfileFields = ({
   nicknameStatus,
   onRecheckNickname,
   errors,
+  consentMissing,
 }: ProfileFieldsProps) => {
   const id = useId();
   const [picking, setPicking] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [rollFailed, setRollFailed] = useState(false);
-  const consented = value.optionalConsent && value.overseasConsent;
 
   // 늦게 온 새 이름이 그사이 직접 적은 이름을 덮지 않게 한다
   const latestNickname = useRef(value.nickname);
@@ -113,156 +123,99 @@ const ProfileFields = ({
     setRolling(false);
   };
 
-  // 동의를 풀면 고른 값도 지운다 (BR-AUTH-0016)
-  const setConsent = (changes: Partial<Profile>) => {
-    const next = { ...value, ...changes };
-    const both = next.optionalConsent && next.overseasConsent;
-    onChange(both ? changes : { ...changes, ageRange: null, sex: null });
+  // 다시 누르면 고른 것을 푼다. 둘 다 풀면 동의도 필요 없다
+  const pick = (changes: Pick<Partial<Profile>, 'ageRange' | 'sex'>) => {
+    const { ageRange, sex } = { ...value, ...changes };
+    const none = ageRange === null && sex === null;
+    onChange(none ? { ...changes, optionalConsent: false, overseasConsent: false } : changes);
   };
 
   const nicknameError =
     errors.nickname ??
-    (nicknameStatus === 'invalid' || nicknameStatus === 'idle'
-      ? '2~12자 한글·영문·숫자로 적어 주세요.'
-      : nicknameStatus === 'taken'
-        ? '이미 쓰고 있는 닉네임이에요.'
+    (nicknameStatus === 'taken'
+      ? '이미 쓰고 있는 닉네임이에요.'
+      : nicknameStatus === 'invalid'
+        ? '2~12자 한글·영문·숫자로 적어 주세요.'
         : undefined);
-  // 처음 이름을 뽑는 동안에는 빈칸이어도 틀렸다고 하지 않는다
-  const showNicknameError = nicknameError && !(value.nickname === '' && !errors.nickname);
+  const failed = nicknameStatus === 'failed';
 
   return (
-    <>
-      <div css={fieldCss}>
-        <label htmlFor={`${id}-nickname`}>닉네임</label>
-        <div css={inputRowCss}>
-          <input
-            id={`${id}-nickname`}
-            autoComplete="off"
-            maxLength={12}
-            value={value.nickname}
-            onChange={(e) => onChange({ nickname: e.target.value })}
-            aria-invalid={Boolean(showNicknameError)}
-            aria-describedby={`${id}-nickname-msg`}
-            css={[
-              inputCss(showNicknameError ? 'err' : undefined),
-              css`
-                flex: 1;
-                min-width: 0;
-              `,
-            ]}
-          />
-          {nicknameStatus === 'failed' ? (
-            <button type="button" onClick={onRecheckNickname} css={secondaryCss}>
-              다시 확인
-            </button>
-          ) : (
-            <button type="button" onClick={reroll} css={secondaryCss}>
-              다시 뽑기
-            </button>
-          )}
-        </div>
-        <p
-          id={`${id}-nickname-msg`}
-          aria-live="polite"
-          css={msgCss(showNicknameError ? 'err' : undefined)}
-        >
-          {showNicknameError
-            ? nicknameError
-            : nicknameStatus === 'failed'
-              ? '확인하지 못했어요. 다시 확인해 주세요.'
-              : rollFailed
-                ? '새 이름을 뽑지 못했어요. 직접 적거나 다시 눌러 주세요.'
-                : '실명은 쓰지 말아 주세요.'}
-        </p>
-      </div>
-
-      <div
-        role="group"
-        aria-labelledby={`${id}-restaurant`}
-        css={[
-          fieldCss,
-          css`
-            margin-top: 12px;
-          `,
-        ]}
-      >
-        <p id={`${id}-restaurant`} css={labelCss}>
-          내 식당
-        </p>
-        <div css={inputRowCss}>
-          <p
-            css={[
-              inputCss(errors.restaurant ? 'err' : undefined),
-              css`
-                flex: 1;
-                min-width: 0;
-                overflow: hidden;
-                line-height: 48px;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-              `,
-            ]}
+    <div
+      css={css`
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      `}
+    >
+      <TextField
+        label="닉네임"
+        autoComplete="off"
+        maxLength={12}
+        value={value.nickname}
+        onChange={(e) => onChange({ nickname: e.target.value })}
+        state={nicknameError || failed || rollFailed ? 'err' : undefined}
+        message={
+          nicknameError ??
+          (failed
+            ? '확인하지 못했어요. 오른쪽을 눌러 다시 확인해 주세요.'
+            : rollFailed
+              ? '새 이름을 뽑지 못했어요. 직접 적어 주세요.'
+              : '실명은 쓰지 말아 주세요.')
+        }
+        icon={
+          <button
+            type="button"
+            aria-label={failed ? '닉네임 다시 확인' : '닉네임 다시 뽑기'}
+            onClick={failed ? onRecheckNickname : reroll}
+            css={iconButtonCss}
           >
-            {value.restaurant?.restaurantName}
-          </p>
-          <button type="button" onClick={() => setPicking(true)} css={secondaryCss}>
-            {value.restaurant ? '바꾸기' : '고르기'}
+            <RefreshCw size={20} aria-hidden="true" />
           </button>
-        </div>
-        <p aria-live="polite" css={msgCss('err')}>
-          {errors.restaurant}
-        </p>
-      </div>
+        }
+      />
 
-      <div
-        role="group"
-        aria-labelledby={`${id}-optional`}
-        css={css`
-          margin-top: 4px;
-        `}
-      >
-        <p id={`${id}-optional`} css={labelCss}>
-          나이대와 성별{' '}
-          <span
-            css={css`
-              font-size: var(--font_size_12);
-              font-weight: var(--font_weight_regular);
-              color: var(--color_05);
-            `}
-          >
-            선택
-          </span>
-        </p>
-        <div
+      <div>
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-describedby={`${id}-restaurant-msg`}
           css={[
-            cardCss,
+            boxCss(Boolean(errors.restaurant)),
             css`
-              margin-top: 8px;
+              position: relative;
+              padding-right: 54px;
+              overflow: hidden;
+              text-align: left;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              cursor: pointer;
+              svg {
+                position: absolute;
+                top: 17px;
+                right: 14px;
+                color: var(--color_05);
+              }
             `,
           ]}
         >
-          <div css={cardRowCss}>
-            <Checkbox
-              checked={value.optionalConsent}
-              onChange={(optionalConsent) => setConsent({ optionalConsent })}
-            >
-              수집·이용 동의 (선택)
-            </Checkbox>
-          </div>
-          <div css={termBodyCss}>
-            {
-              '이용 목적: 메뉴 선호도 조사와 메뉴 반영\n받는 정보: 나이대, 성별\n보관: 탈퇴하거나 동의를 풀 때까지\n동의하지 않아도 가입할 수 있어요.'
-            }
-          </div>
-          <Expandable label="국외 이전 안내" body={overseasNotice}>
-            <Checkbox
-              checked={value.overseasConsent}
-              onChange={(overseasConsent) => setConsent({ overseasConsent })}
-            >
-              국외 이전 동의 (선택)
-            </Checkbox>
-          </Expandable>
-        </div>
+          <span css={[textLabelCss, value.restaurant && floatedCss]}>내 식당</span>{' '}
+          {value.restaurant?.restaurantName}
+          <ChevronRight size={20} aria-hidden="true" />
+        </button>
+        <p
+          id={`${id}-restaurant-msg`}
+          aria-live="polite"
+          css={[
+            msgCss('err'),
+            css`
+              /* 알릴 것이 없으면 자리도 없다. 있을 때만 생긴다 */
+              height: auto;
+              margin-top: ${errors.restaurant ? 3 : 0}px;
+            `,
+          ]}
+        >
+          {errors.restaurant}
+        </p>
       </div>
 
       <div
@@ -271,24 +224,23 @@ const ProfileFields = ({
         css={[
           fieldCss,
           css`
-            margin-top: 12px;
+            margin-top: var(--space_2);
           `,
         ]}
       >
         <p id={`${id}-age`} css={labelCss}>
-          나이대
+          나이대<small>선택</small>
         </p>
-        <div css={chipsCss(4)}>
+        <div css={chipsCss(3)}>
           {AGES.map((ageRange) => (
             <button
               key={ageRange}
               type="button"
-              disabled={!consented}
               aria-pressed={value.ageRange === ageRange}
-              onClick={() => onChange({ ageRange })}
+              onClick={() => pick({ ageRange: value.ageRange === ageRange ? null : ageRange })}
               css={chipCss}
             >
-              {ageRange ?? '선택 안 함'}
+              {ageRange}
             </button>
           ))}
         </div>
@@ -300,21 +252,20 @@ const ProfileFields = ({
         css={[
           fieldCss,
           css`
-            margin-top: 12px;
+            margin-top: var(--space_2);
           `,
         ]}
       >
         <p id={`${id}-sex`} css={labelCss}>
-          성별
+          성별<small>선택</small>
         </p>
-        <div css={chipsCss(3)}>
+        <div css={chipsCss(2)}>
           {SEXES.map(({ value: sex, label }) => (
             <button
-              key={label}
+              key={sex}
               type="button"
-              disabled={!consented}
               aria-pressed={value.sex === sex}
-              onClick={() => onChange({ sex })}
+              onClick={() => pick({ sex: value.sex === sex ? null : sex })}
               css={chipCss}
             >
               {label}
@@ -322,6 +273,54 @@ const ProfileFields = ({
           ))}
         </div>
       </div>
+
+      {/* 고른 사람에게만 보인다. 두 동의는 법에 따라 따로 받는다 (BR-AUTH-0016) */}
+      {(value.ageRange !== null || value.sex !== null) && (
+        <div
+          role="group"
+          aria-label="나이대·성별 동의"
+          css={css`
+            margin-top: var(--space_2);
+          `}
+        >
+          <div css={cardCss}>
+            <div css={cardRowCss}>
+              <Checkbox
+                checked={value.optionalConsent}
+                onChange={(optionalConsent) => onChange({ optionalConsent })}
+              >
+                나이대·성별 수집·이용 동의 (선택)
+              </Checkbox>
+            </div>
+            <div css={cardRowCss}>
+              <Checkbox
+                checked={value.overseasConsent}
+                onChange={(overseasConsent) => onChange({ overseasConsent })}
+              >
+                국외 이전 동의 (선택)
+              </Checkbox>
+              <LegalPopup title="국외 이전 안내">{overseasNotice}</LegalPopup>
+            </div>
+          </div>
+          <p
+            aria-live="polite"
+            css={[
+              msgCss(consentMissing && needsConsent(value) ? 'err' : undefined),
+              css`
+                height: auto;
+                min-height: 40px;
+                margin-top: 6px;
+                white-space: normal;
+                word-break: keep-all;
+              `,
+            ]}
+          >
+            {consentMissing && needsConsent(value)
+              ? '저장하려면 둘 다 동의하거나, 고른 것을 다시 눌러 풀어 주세요.'
+              : '메뉴 선호도 조사와 메뉴 반영에 쓰고, 탈퇴하거나 풀 때까지 보관해요. 동의하지 않아도 가입할 수 있어요.'}
+          </p>
+        </div>
+      )}
 
       {picking && (
         <RestaurantPicker
@@ -333,7 +332,7 @@ const ProfileFields = ({
           }}
         />
       )}
-    </>
+    </div>
   );
 };
 

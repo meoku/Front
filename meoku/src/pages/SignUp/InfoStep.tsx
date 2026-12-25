@@ -1,4 +1,4 @@
-// 정보 입력 (SCR-AUTH-0002, BR-AUTH-0014~0017)
+// 프로필 (SCR-AUTH-0002, BR-AUTH-0014~0017). 닉네임과 식당은 채워져 있어 그대로 [가입하기]를 눌러도 된다
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -9,15 +9,25 @@ import {
   restaurantQuery,
 } from '../../api/restaurantQueries';
 import Toast from '../../components/admin/Toast';
-import { titleCss } from '../../components/auth/authStyles';
-import ProfileFields, { useNicknameStatus } from '../../components/auth/ProfileFields';
+import { bigButtonCss } from '../../components/admin/adminStyles';
+import Agreements from '../../components/auth/Agreements';
+import { disabledCss, titleCss } from '../../components/auth/authStyles';
+import ProfileFields, {
+  needsConsent,
+  useNicknameStatus,
+} from '../../components/auth/ProfileFields';
 import { useSignUp } from './signUpContext';
-import StepActions from './StepActions';
 
 const InfoStep = () => {
-  const { values, errors, change, submit, submitting, failed, closeFailed } = useSignUp();
+  const { values, errors, change, social, submit, submitting, failed, closeFailed } = useSignUp();
   const { status, recheck } = useNicknameStatus(values.nickname);
-  const ready = status === 'available' && !errors.nickname && values.restaurant !== null;
+  const [consentMissing, setConsentMissing] = useState(false);
+  const ready =
+    status === 'available' &&
+    !errors.nickname &&
+    values.restaurant !== null &&
+    values.termsAgreed &&
+    values.over14;
 
   // 보던 식당을 미리 골라 둔다. 없으면 하나뿐인 공개 식당
   const [last] = useState(() => localStorage.getItem(LAST_RESTAURANT_KEY));
@@ -52,18 +62,20 @@ const InfoStep = () => {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) submit();
+        if (!ready) return;
+        if (needsConsent(values)) setConsentMissing(true);
+        else submit();
       }}
     >
       <h1
         css={[
           titleCss,
           css`
-            margin-bottom: 24px;
+            margin-bottom: 20px;
           `,
         ]}
       >
-        정보를 입력해 주세요
+        {social ? '회원가입' : '프로필'}
       </h1>
       <ProfileFields
         value={values}
@@ -71,12 +83,31 @@ const InfoStep = () => {
         nicknameStatus={status}
         onRecheckNickname={recheck}
         errors={errors}
+        consentMissing={consentMissing}
       />
-      <StepActions
-        next={submitting ? '가입하는 중...' : '가입하기'}
+      {social && (
+        <div
+          css={css`
+            margin-top: 24px;
+          `}
+        >
+          <Agreements termsAgreed={values.termsAgreed} over14={values.over14} onChange={change} />
+        </div>
+      )}
+      <button
+        type="submit"
         disabled={!ready && !submitting}
-        pending={submitting}
-      />
+        aria-disabled={submitting}
+        css={[
+          bigButtonCss,
+          disabledCss,
+          css`
+            margin-top: 24px;
+          `,
+        ]}
+      >
+        {submitting ? '가입하는 중...' : '가입하기'}
+      </button>
       {failed && <Toast onClose={closeFailed}>가입하지 못했어요. 다시 시도해 주세요.</Toast>}
     </form>
   );

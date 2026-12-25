@@ -5,7 +5,6 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { logout, Profile, updateProfile } from '../../api/authApi';
-import AdminDialog from '../../components/admin/AdminDialog';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
 import AuthLayout from '../../components/auth/AuthLayout';
@@ -17,10 +16,12 @@ import {
   titleCss,
   viewCss,
 } from '../../components/auth/authStyles';
-import ProfileFields, { useNicknameStatus } from '../../components/auth/ProfileFields';
+import ProfileFields, {
+  needsConsent,
+  useNicknameStatus,
+} from '../../components/auth/ProfileFields';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
-import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { useMember } from '../../hooks/useMember';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
@@ -56,12 +57,13 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const [errors, setErrors] = useState<{ nickname?: string; restaurant?: string }>({});
   const [pending, setPending] = useState(false);
   const [toast, setToast] = useState<'saved' | 'failed' | null>(null);
-  const [asking, setAsking] = useState<'logout' | 'withdraw' | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
   const { status, recheck } = useNicknameStatus(value.nickname, me.nickname);
 
-  const changed = picked(value) !== picked(saved);
+  // 동의만 풀어도 누를 수 있어야 무엇을 할지 안내가 나온다
+  const changed = picked(value) !== picked(saved) || needsConsent(value);
   const ready = changed && status === 'available' && !errors.nickname && !errors.restaurant;
-  const blocker = useLeaveGuard(changed && !pending);
 
   // 다른 기기에서 고쳐 내 정보가 바뀌었으면, 여기서 고친 것이 없을 때만 새 값으로 맞춘다
   const lastSaved = useRef(saved);
@@ -88,6 +90,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready || pending) return;
+    if (needsConsent(value)) return setConsentMissing(true);
     setPending(true);
     setToast(null);
     try {
@@ -107,7 +110,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout onLogout={onLeave}>
       <h1 css={titleCss}>내 정보</h1>
       <div
         css={[
@@ -154,6 +157,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           nicknameStatus={status}
           onRecheckNickname={recheck}
           errors={{ nickname: errors.nickname, restaurant: errors.restaurant ?? lostNotice }}
+          consentMissing={consentMissing}
         />
         <button
           type="submit"
@@ -172,7 +176,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       </form>
       <button
         type="button"
-        onClick={() => (changed ? setAsking('logout') : onLeave())}
+        onClick={onLeave}
         css={[
           secondaryCss,
           css`
@@ -186,7 +190,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       </button>
       <button
         type="button"
-        onClick={() => setAsking('withdraw')}
+        onClick={() => setWithdrawing(true)}
         css={css`
           display: block;
           min-height: 44px;
@@ -202,32 +206,14 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       >
         탈퇴하기
       </button>
-      {asking === 'logout' && (
-        <AdminDialog
-          title="저장하지 않은 내용이 있어요"
-          description="로그아웃하면 고친 내용이 사라져요."
-          confirmText="저장 안 하고 로그아웃"
-          onCancel={() => setAsking(null)}
-          onConfirm={onLeave}
-        />
-      )}
-      {asking === 'withdraw' && (
+      {withdrawing && (
         <WithdrawDialog
           needsPassword={me.provider === 'local'}
-          onClose={() => setAsking(null)}
+          onClose={() => setWithdrawing(false)}
           onDone={() => {
             showFlash('탈퇴했어요');
             onLeave();
           }}
-        />
-      )}
-      {blocker.state === 'blocked' && !asking && (
-        <AdminDialog
-          title="저장하지 않은 내용이 있어요"
-          description="나가면 고친 내용이 사라져요."
-          confirmText="저장 안 하고 나가기"
-          onCancel={() => blocker.reset()}
-          onConfirm={() => blocker.proceed()}
         />
       )}
       {toast && (
@@ -251,7 +237,7 @@ const MePage = () => {
   const [leaving, setLeaving] = useState(false);
 
   const leave = () => {
-    // 먼저 이 화면을 치운다. 그냥 로그아웃하면 확인 창이 막거나 로그인 화면으로 보낸다
+    // 먼저 이 화면을 치운다. 그냥 로그아웃하면 이 화면이 로그인 화면으로 보낸다
     flushSync(() => setLeaving(true));
     navigate(returnPath(), { replace: true });
     logout();

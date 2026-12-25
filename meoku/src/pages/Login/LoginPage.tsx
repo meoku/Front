@@ -1,25 +1,26 @@
 import styled from '@emotion/styled';
 import { css } from '@emotion/react';
+import { MobileView } from 'react-device-detect';
 import AuthLayout from '../../components/auth/AuthLayout';
+import { titleCss } from '../../components/auth/authStyles';
 import Checkbox from '../../components/auth/Checkbox';
-import LegalLinks from '../../components/auth/LegalLinks';
 import SnsButtons from '../../components/auth/SnsButtons';
+import TextField from '../../components/auth/TextField';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { login } from '../../api/authApi';
 import { myAccountQuery } from '../../hooks/useMyAccount';
-import { FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Loading from '../../components/common/Loading';
-import PasswordInput from '../../components/common/PasswordInput';
-import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
+import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 
 // 안내 줄 자리를 늘 비워 두므로 상태가 바뀌어도 크기와 버튼 위치가 같다 (design-spec.md 1절)
 const LoginForm = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 `;
 
 const SubMenu = styled.div`
@@ -33,7 +34,7 @@ const SubMenu = styled.div`
     background: none;
     font-family: inherit;
     font-size: 14px;
-    color: var(--color_05);
+    color: var(--color_04);
     cursor: pointer;
   }
   @media (max-width: 768px) {
@@ -53,7 +54,6 @@ const UNAVAILABLE = {
 } as const;
 
 const LoginPage = () => {
-  const formId = useId();
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
   const [keep, setKeep] = useState(true);
@@ -112,51 +112,61 @@ const LoginPage = () => {
 
   return (
     <AuthLayout bigLogo>
+      <MobileView>
+        <h1
+          css={[
+            titleCss,
+            css`
+              margin-bottom: 20px;
+            `,
+          ]}
+        >
+          로그인
+        </h1>
+      </MobileView>
       <LoginForm onSubmit={handleSubmit} noValidate>
-        <div css={fieldCss}>
-          <label htmlFor={`${formId}-id`}>아이디</label>
-          <input
-            id={`${formId}-id`}
-            autoComplete="username"
-            autoCapitalize="none"
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              setNotice(null);
-            }}
-            css={inputCss()}
-          />
-        </div>
-        <div css={fieldCss}>
-          <label htmlFor={`${formId}-password`}>비밀번호</label>
-          <PasswordInput
-            id={`${formId}-password`}
-            label="비밀번호"
-            autoComplete="current-password"
-            aria-describedby={`${formId}-notice`}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setNotice(null);
-            }}
-            css={inputCss()}
-          />
-          <p id={`${formId}-notice`} aria-live="polite" css={msgCss(notice?.state)}>
-            {notice?.text}
-          </p>
-        </div>
+        <TextField
+          label="아이디"
+          noMessage
+          autoComplete="username"
+          value={id}
+          onChange={(e) => {
+            setId(e.target.value);
+            setNotice(null);
+          }}
+        />
+        <TextField
+          label="비밀번호"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setNotice(null);
+          }}
+          noMessage
+        />
         <Checkbox checked={keep} onChange={setKeep}>
           로그인 상태 유지
         </Checkbox>
+        {/* 안내 자리를 늘 비워 두어 버튼이 밀리지 않는다 */}
+        <p
+          role="alert"
+          css={[
+            msgCss(notice?.state),
+            css`
+              text-align: center;
+            `,
+          ]}
+        >
+          {notice?.text}
+        </p>
         <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
           {isPending ? '로그인하는 중...' : '로그인'}
         </button>
         <SubMenu>
           <button type="button" onClick={() => navigate('/find')}>
-            아이디 찾기
-          </button>
-          <button type="button" onClick={() => navigate('/find')}>
-            비밀번호 찾기
+            아이디·비밀번호 찾기
           </button>
           <button type="button" onClick={() => navigate('/signup')}>
             회원가입
@@ -164,11 +174,6 @@ const LoginPage = () => {
         </SubMenu>
       </LoginForm>
       <SnsButtons verb="로그인" keep={keep} />
-      <LegalLinks
-        css={css`
-          margin-top: 40px;
-        `}
-      />
     </AuthLayout>
   );
 };

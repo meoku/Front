@@ -1,37 +1,36 @@
-// 계정 만들기 (SCR-AUTH-0015, BR-AUTH-0024, BR-AUTH-0025)
+// 회원가입 첫 화면: 간편 가입, 계정, 약관 (SCR-AUTH-0015, BR-AUTH-0013, BR-AUTH-0024, BR-AUTH-0025)
 import { css } from '@emotion/react';
-import { ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { checkAvailable, checkEmailCode, sendEmailCode } from '../../api/authApi';
-import { fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
-import { inputRowCss, secondaryCss, titleCss } from '../../components/auth/authStyles';
-import PasswordInput from '../../components/common/PasswordInput';
+import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
+import Agreements from '../../components/auth/Agreements';
+import { disabledCss, footLinkCss, secondaryCss, titleCss } from '../../components/auth/authStyles';
+import SnsButtons from '../../components/auth/SnsButtons';
+import TextField, { FIELD_HEIGHT, iconButtonCss } from '../../components/auth/TextField';
 import { useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
 import { isEmail } from '../../utils/email';
 import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 import { useSignUp } from './signUpContext';
-import StepActions from './StepActions';
 
 type Notice = { state?: 'err' | 'good'; text: ReactNode };
 
-const CODE_HINT: Notice = { text: '메일로 받은 6자리 숫자를 적어 주세요.' };
 const RESEND_MS = 60 * 1000;
 const isId = (id: string) => /^[A-Za-z0-9]{5,20}$/.test(id);
 
-const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice> = {
-  idle: { text: '5~20자 영문과 숫자로 적어 주세요.' },
+const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice | null> = {
+  idle: null,
   invalid: { state: 'err', text: '5~20자 영문과 숫자로 적어 주세요.' },
-  checking: { text: '쓸 수 있는지 확인하고 있어요...' },
+  checking: null,
   available: { state: 'good', text: '사용할 수 있는 아이디입니다.' },
   taken: { state: 'err', text: '이미 있는 아이디예요.' },
   failed: { state: 'err', text: '확인하지 못했어요.' },
 };
 
 const AccountStep = () => {
-  const formId = useId();
-  const navigate = useNavigate();
-  const { values, errors, change } = useSignUp();
+  const { values, errors, change, notice, toInfo } = useSignUp();
   const { id, password, passwordConfirm, email, emailToken, codeSentTo: sentTo } = values;
   const { status: idStatus, recheck } = useAvailability(id, isId(id), 'memberId', (value) =>
     checkAvailable('id', value),
@@ -41,7 +40,7 @@ const AccountStep = () => {
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [emailNotice, setEmailNotice] = useState<Notice | null>(null);
-  const [codeNotice, setCodeNotice] = useState<Notice | null>(sentTo ? CODE_HINT : null);
+  const [codeNotice, setCodeNotice] = useState<Notice | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
   // 늦게 온 응답이 그사이 고친 이메일을 확인된 것으로 만들지 않게 한다
@@ -50,7 +49,14 @@ const AccountStep = () => {
 
   const passwordOk = isPassword(password);
   const same = password !== '' && password === passwordConfirm;
-  const ready = idStatus === 'available' && !errors.id && passwordOk && same && emailToken !== '';
+  const ready =
+    idStatus === 'available' &&
+    !errors.id &&
+    passwordOk &&
+    same &&
+    emailToken !== '' &&
+    values.termsAgreed &&
+    values.over14;
 
   const send = async () => {
     if (sending || waiting) return;
@@ -65,7 +71,7 @@ const AccountStep = () => {
       if (latestEmail.current === email) {
         change({ codeSentTo: email });
         setCode('');
-        setCodeNotice(CODE_HINT);
+        setCodeNotice(null);
         setEmailNotice({ text: '메일을 보냈어요. 1분 뒤에 다시 받을 수 있어요.' });
         setWaiting(true);
         clearTimeout(timer.current);
@@ -86,7 +92,7 @@ const AccountStep = () => {
     if (digits === code) return; // 같은 번호를 다시 보내 틀린 횟수를 쓰지 않는다
     setCode(digits);
     if (digits.length < 6) {
-      setCodeNotice(CODE_HINT);
+      setCodeNotice(null);
       return;
     }
     setCodeNotice({ text: '확인하고 있어요...' });
@@ -110,22 +116,26 @@ const AccountStep = () => {
     wasConfirmed.current = emailToken !== '';
   }, [emailToken]);
 
-  const idNotice: Notice = errors.id ? { state: 'err', text: errors.id } : ID_NOTICES[idStatus];
-  const passwordNotice: Notice = passwordOk
-    ? { state: 'good', text: '사용할 수 있는 비밀번호입니다.' }
-    : { state: password ? 'err' : undefined, text: PASSWORD_RULE_TEXT };
+  const idNotice: Notice | null = errors.id
+    ? { state: 'err', text: errors.id }
+    : ID_NOTICES[idStatus];
+  const passwordNotice: Notice | null = !password
+    ? null
+    : passwordOk
+      ? { state: 'good', text: '사용할 수 있는 비밀번호입니다.' }
+      : { state: 'err', text: PASSWORD_RULE_TEXT };
+
   const confirmNotice: Notice | null = !passwordConfirm
     ? null
     : same
       ? { state: 'good', text: '비밀번호가 일치합니다.' }
       : { state: 'err', text: '비밀번호가 일치하지 않습니다.' };
 
-  const message = (name: string, notice: Notice | null) => (
-    <p id={`${formId}-${name}-msg`} aria-live="polite" css={msgCss(notice?.state)}>
-      {notice?.text}
-    </p>
-  );
-  const box = (notice: Notice | null) => inputCss(notice?.state === 'err' ? 'err' : undefined);
+  const shownEmailNotice: Notice | null = errors.email
+    ? { state: 'err', text: errors.email }
+    : emailToken
+      ? { state: 'good', text: '이메일이 확인됐습니다.' }
+      : emailNotice;
 
   return (
     <form
@@ -133,156 +143,163 @@ const AccountStep = () => {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) navigate('/signup/info');
+        if (ready) toInfo();
       }}
-      css={css`
-        & > div + div:not(:last-child) {
-          margin-top: 12px;
-        }
-      `}
     >
       <h1
         css={[
           titleCss,
           css`
-            margin-bottom: 24px;
+            margin-bottom: 16px;
           `,
         ]}
       >
-        계정을 만들어 주세요
+        회원가입
       </h1>
-      <div css={fieldCss}>
-        <label htmlFor={`${formId}-id`}>아이디</label>
-        <div css={inputRowCss}>
-          <input
-            id={`${formId}-id`}
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={20}
-            value={id}
-            onChange={(e) => change({ id: e.target.value })}
-            aria-invalid={idNotice.state === 'err'}
-            aria-describedby={`${formId}-id-msg`}
-            css={box(idNotice)}
-          />
-          {idStatus === 'failed' && (
-            <button type="button" onClick={() => recheck()} css={secondaryCss}>
-              다시 확인
-            </button>
-          )}
-        </div>
-        {message('id', idNotice)}
-      </div>
-      <div css={fieldCss}>
-        <label htmlFor={`${formId}-password`}>비밀번호</label>
-        <PasswordInput
-          id={`${formId}-password`}
+      {notice && (
+        <p
+          role="alert"
+          css={[
+            msgCss('err'),
+            css`
+              margin-bottom: 12px;
+              text-align: center;
+            `,
+          ]}
+        >
+          {notice}
+        </p>
+      )}
+      <SnsButtons verb="가입" keep />
+      <div
+        css={css`
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        `}
+      >
+        <TextField
+          label="아이디"
+          hint="5~20자 영문·숫자"
+          autoComplete="username"
+          maxLength={20}
+          value={id}
+          onChange={(e) => change({ id: e.target.value })}
+          state={idNotice?.state}
+          message={idNotice?.text}
+          icon={
+            idStatus === 'failed' && (
+              <button
+                type="button"
+                aria-label="아이디 다시 확인"
+                onClick={() => recheck()}
+                css={iconButtonCss}
+              >
+                <RefreshCw size={20} aria-hidden="true" />
+              </button>
+            )
+          }
+        />
+        <TextField
           label="비밀번호"
+          type="password"
+          hint="영문·숫자·특수문자 8~64자"
           autoComplete="new-password"
           value={password}
           onChange={(e) => change({ password: e.target.value })}
-          aria-invalid={passwordNotice.state === 'err'}
-          aria-describedby={`${formId}-password-msg`}
-          css={box(passwordNotice)}
+          state={passwordNotice?.state}
+          message={passwordNotice?.text}
         />
-        {message('password', passwordNotice)}
-      </div>
-      <div css={fieldCss}>
-        <label htmlFor={`${formId}-confirm`}>비밀번호 확인</label>
-        <PasswordInput
-          id={`${formId}-confirm`}
+        <TextField
           label="비밀번호 확인"
+          type="password"
           autoComplete="new-password"
           value={passwordConfirm}
           onChange={(e) => change({ passwordConfirm: e.target.value })}
-          aria-invalid={confirmNotice?.state === 'err'}
-          aria-describedby={`${formId}-confirm-msg`}
-          css={box(confirmNotice)}
+          state={confirmNotice?.state}
+          message={confirmNotice?.text}
         />
-        {message('confirm', confirmNotice)}
-      </div>
-      <div css={fieldCss}>
-        <label htmlFor={`${formId}-email`}>이메일</label>
-        <div css={inputRowCss}>
-          <input
-            id={`${formId}-email`}
-            type="email"
-            autoComplete="email"
-            maxLength={100}
-            value={email}
-            onChange={(e) => {
-              change({ email: e.target.value, emailToken: '', codeSentTo: '' });
-              // 1분 제한은 이메일마다 따로다. 같은 이메일이면 서버가 막는다
-              setWaiting(false);
-              clearTimeout(timer.current);
-              setCode('');
-              setCodeNotice(null);
-              setEmailNotice(null);
-            }}
-            onKeyDown={(e) => {
-              // Enter 는 다음 단계가 아니라 인증번호 받기다
-              if (e.key !== 'Enter' || emailToken) return;
-              e.preventDefault();
-              send();
-            }}
-            aria-invalid={Boolean(errors.email) || emailNotice?.state === 'err'}
-            aria-describedby={`${formId}-email-msg`}
-            css={[
-              box(errors.email ? { state: 'err', text: '' } : emailNotice),
-              css`
-                flex: 1;
-                min-width: 0;
-              `,
-            ]}
+        <TextField
+          label="이메일"
+          type="email"
+          autoComplete="email"
+          maxLength={100}
+          value={email}
+          onChange={(e) => {
+            change({ email: e.target.value, emailToken: '', codeSentTo: '' });
+            // 1분 제한은 이메일마다 따로다. 같은 이메일이면 서버가 막는다
+            setWaiting(false);
+            clearTimeout(timer.current);
+            setCode('');
+            setCodeNotice(null);
+            setEmailNotice(null);
+          }}
+          onKeyDown={(e) => {
+            // Enter 는 다음 화면이 아니라 인증번호 받기다
+            if (e.key !== 'Enter' || emailToken) return;
+            e.preventDefault();
+            send();
+          }}
+          state={shownEmailNotice?.state}
+          message={shownEmailNotice?.text}
+          beside={
+            !emailToken && (
+              <button
+                type="button"
+                onClick={send}
+                disabled={waiting}
+                css={[
+                  secondaryCss,
+                  css`
+                    width: 104px;
+                    height: ${FIELD_HEIGHT}px;
+                    padding: 0;
+                  `,
+                ]}
+              >
+                {sentTo ? '다시 받기' : '인증번호 받기'}
+              </button>
+            )
+          }
+        />
+        {/* 메일을 보낸 뒤에만 보이고, 확인되면 사라진다 */}
+        {sentTo && !emailToken && (
+          <TextField
+            label="인증번호"
+            hint="메일로 받은 6자리 숫자"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(e) => enterCode(e.target.value)}
+            state={codeNotice?.state}
+            message={codeNotice?.text}
           />
-          <button
-            type="button"
-            onClick={send}
-            disabled={waiting || emailToken !== ''}
-            css={[
-              secondaryCss,
-              css`
-                width: 124px;
-              `,
-            ]}
-          >
-            {sentTo || emailToken ? '다시 받기' : '인증번호 받기'}
-          </button>
-        </div>
-        {message(
-          'email',
-          errors.email
-            ? { state: 'err', text: errors.email }
-            : (!emailToken && emailNotice) || { text: '아이디와 비밀번호를 찾을 때만 써요.' },
         )}
       </div>
-      <div css={fieldCss}>
-        <label htmlFor={`${formId}-code`}>인증번호</label>
-        <input
-          id={`${formId}-code`}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          value={code}
-          disabled={!sentTo || emailToken !== ''}
-          onChange={(e) => enterCode(e.target.value)}
-          aria-invalid={codeNotice?.state === 'err'}
-          aria-describedby={`${formId}-code-msg`}
-          css={[
-            box(emailToken ? null : codeNotice),
-            css`
-              &:disabled {
-                background: var(--color_02);
-              }
-            `,
-          ]}
-        />
-        {message(
-          'code',
-          emailToken ? { state: 'good', text: '이메일이 확인됐습니다.' } : codeNotice,
-        )}
+      <div
+        css={css`
+          margin-top: 16px;
+        `}
+      >
+        <Agreements termsAgreed={values.termsAgreed} over14={values.over14} onChange={change} />
       </div>
-      <StepActions next="다음" disabled={!ready} />
+      <button
+        type="submit"
+        disabled={!ready}
+        css={[
+          bigButtonCss,
+          disabledCss,
+          css`
+            margin-top: 16px;
+          `,
+        ]}
+      >
+        다음
+      </button>
+      <p css={footLinkCss}>
+        이미 회원이세요?
+        <Link to="/login">로그인</Link>
+      </p>
     </form>
   );
 };

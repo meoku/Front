@@ -10,7 +10,3 @@ export interface LegalVersion {
   /** 줄바꿈은 그대로 보인다 */
   sections: { heading: string; body: string }[];
 }
-
-/** 약관 동의 화면의 [보기]처럼 한 덩어리로 보일 때 */
-export const toPlainText = ({ sections }: LegalVersion) =>
-  sections.map(({ heading, body }) => `${heading}\n${body}`).join('\n\n');

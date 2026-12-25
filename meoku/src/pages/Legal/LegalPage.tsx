@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { useState } from 'react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { titleCss, viewCss } from '../../components/auth/authStyles';
+import LegalSections from '../../components/auth/LegalSections';
 import { LegalDocument } from '../../legal/types';
 
 const LegalPage = ({ document: { title, versions } }: { document: LegalDocument }) => {
@@ -51,32 +52,7 @@ const LegalPage = ({ document: { title, versions } }: { document: LegalDocument 
           </select>
         )}
       </div>
-      {sections.map(({ heading, body }) => (
-        <section key={heading}>
-          <h2
-            css={css`
-              margin-top: 32px;
-              font-size: var(--font_size_16);
-              font-weight: var(--font_weight_bold);
-              color: var(--color_06);
-            `}
-          >
-            {heading}
-          </h2>
-          <p
-            css={css`
-              margin-top: 8px;
-              font-size: var(--font_size_14);
-              line-height: 1.6;
-              white-space: pre-line;
-              overflow-wrap: anywhere;
-              color: var(--color_06);
-            `}
-          >
-            {body}
-          </p>
-        </section>
-      ))}
+      <LegalSections sections={sections} />
     </AuthLayout>
   );
 };

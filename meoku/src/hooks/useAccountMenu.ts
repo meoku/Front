@@ -1,0 +1,11 @@
+import { useMember } from './useMember';
+import { homePathOf } from './useMyAccount';
+
+/** 프로필을 눌러 펼치는 메뉴 (SCR-AUTH-0005). PC와 모바일이 같이 쓴다. 로그인하지 않았으면 null */
+export const useAccountMenu = () => {
+  const { status, me } = useMember();
+  if (!me) return null;
+  return status === 'admin'
+    ? { name: '관리자님', items: [{ label: '관리 화면', to: homePathOf(me) }] }
+    : { name: `${me.nickname}님`, items: [{ label: '내 정보', to: '/me' }] };
+};

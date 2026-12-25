@@ -3,9 +3,11 @@ import icNav from '../assets/icNav.svg';
 import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
+import { logout } from '../api/authApi';
+import ProfileMenu from './auth/ProfileMenu';
 import Dim from './common/Dim';
 import { useMember } from '../hooks/useMember';
-import { homePathOf } from '../hooks/useMyAccount';
+import { useAccountMenu } from '../hooks/useAccountMenu';
 import { rememberReturnTo } from '../utils/returnTo';
 
 // 본문 카드와 좌우 끝이 같다 (폭 1200, 안쪽 여백 10)
@@ -65,12 +67,15 @@ interface NavbarProps {
   bell?: ReactNode;
   /** 관리자 메인 화면 고치기: 나팔만 또렷하고 나머지는 흐리다 */
   dim?: boolean;
+  /** 내 정보는 로그아웃하기 전에 화면을 먼저 치운다 */
+  onLogout?: () => void;
 }
 
-const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
+const Navbar = ({ children, bell, dim = false, onLogout = logout }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
-  const { status, me } = useMember();
+  const { status } = useMember();
+  const menu = useAccountMenu();
   // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
   const account = dim ? 'guest' : status;
 
@@ -182,20 +187,7 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
                     </button>
                   </>
                 )}
-                {account === 'member' && (
-                  <Link
-                    to="/me"
-                    onClick={() => rememberReturnTo()}
-                    css={[menuItemCss, menuButtonCss, accountCss]}
-                  >
-                    {me?.nickname}
-                  </Link>
-                )}
-                {account === 'admin' && me && (
-                  <Link to={homePathOf(me)} css={[menuItemCss, menuButtonCss, accountCss]}>
-                    관리 화면
-                  </Link>
-                )}
+                {!dim && menu && <ProfileMenu {...menu} onLogout={onLogout} />}
               </div>
             </Dim>
           </div>

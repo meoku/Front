@@ -3,8 +3,8 @@ import { FormEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { withdraw } from '../../api/authApi';
 import AdminButton from '../../components/admin/AdminButton';
 import { dialogCss, dialogTitleCss } from '../../components/admin/AdminDialog';
-import { fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
-import PasswordInput from '../../components/common/PasswordInput';
+import { msgCss } from '../../components/admin/adminStyles';
+import TextField from '../../components/auth/TextField';
 import { getErrorStatus } from '../../utils/apiError';
 
 interface WithdrawDialogProps {
@@ -71,28 +71,24 @@ const WithdrawDialog = ({ needsPassword, onClose, onDone }: WithdrawDialogProps)
         >
           탈퇴하면 회원 정보가 바로 지워지고 되돌릴 수 없어요.
         </p>
-        <div css={fieldCss}>
-          {needsPassword && (
-            <>
-              <label htmlFor={`${id}-password`}>비밀번호</label>
-              <PasswordInput
-                id={`${id}-password`}
-                label="비밀번호"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError('');
-                }}
-                aria-describedby={`${id}-error`}
-                css={inputCss(error ? 'err' : undefined)}
-              />
-            </>
-          )}
-          <p id={`${id}-error`} role="alert" css={msgCss('err')}>
+        {needsPassword ? (
+          <TextField
+            label="비밀번호"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError('');
+            }}
+            state={error ? 'err' : undefined}
+            message={error}
+          />
+        ) : (
+          <p role="alert" css={msgCss('err')}>
             {error}
           </p>
-        </div>
+        )}
         <div
           css={css`
             display: flex;

@@ -2,7 +2,7 @@
 // [정해지면 넣음]이 남아 있으면 공개하지 않는다 (03-tech-spec.md 6절). 저장하는 것이 바뀌면 같이 고친다
 import { LegalDocument } from './types';
 
-/** 나이대·성별의 국외 이전 동의 칸에서 [보기]로 보여 준다 */
+/** 나이대·성별의 국외 이전 동의 줄에서 창으로 보여 준다 */
 export const overseasNotice = `받는 곳: Supabase, Inc. (데이터베이스), Vercel Inc. (가입 요청을 서버로 전달)
 나라: [정해지면 넣음]
 받는 정보: 나이대, 성별

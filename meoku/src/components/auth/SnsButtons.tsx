@@ -2,23 +2,26 @@ import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSocialProviders } from '../../api/authApi';
 import { SOCIAL_LABELS, startSocial } from '../../utils/social';
-import { MOBILE } from './authStyles';
+import { dividerCss } from './authStyles';
 
 const ICONS = { naver: '/snsLogo/IcNaver.svg', kakao: '/snsLogo/IcKakao.svg' };
 
 interface SnsButtonsProps {
-  /** "SNS 계정으로 로그인" / "SNS 계정으로 가입" */
+  /** 로그인: 폼 아래. 가입: 폼 위에 두고 아래 칸들과 선으로 나눈다 */
   verb: '로그인' | '가입';
   keep: boolean;
 }
 
 /** 키가 준비된 것만 보인다. 하나도 없거나 확인하지 못하면 자리도 없다 */
 const SnsButtons = ({ verb, keep }: SnsButtonsProps) => {
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['socialProviders'],
     queryFn: fetchSocialProviders,
     staleTime: Infinity,
   });
+  const onTop = verb === '가입';
+  // 확인하는 동안 자리를 비워 두어 아래 칸이 밀리지 않게 한다
+  if (isPending) return <div css={{ height: onTop ? 149 : 0 }} />;
   // 서버가 먼저 새 회사를 켜도 이 화면이 모르는 것은 보이지 않는다
   const providers = Array.isArray(data) ? data.filter(({ provider }) => provider in ICONS) : [];
   if (providers.length === 0) return null;
@@ -27,28 +30,20 @@ const SnsButtons = ({ verb, keep }: SnsButtonsProps) => {
     <section
       aria-label={`SNS 계정으로 ${verb}`}
       css={css`
-        margin-top: 40px;
-        ${MOBILE} {
-          margin-top: 32px;
-        }
+        margin-top: ${onTop ? 0 : 56}px;
       `}
     >
       <p
-        css={css`
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          font-size: var(--font_size_14);
-          white-space: nowrap;
-          color: var(--color_05);
-          &::before,
-          &::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--color_03);
-          }
-        `}
+        css={
+          onTop
+            ? css`
+                font-size: var(--font_size_14);
+                line-height: 20px;
+                text-align: center;
+                color: var(--color_04);
+              `
+            : dividerCss
+        }
       >
         SNS 계정으로 {verb}
       </p>
@@ -57,7 +52,7 @@ const SnsButtons = ({ verb, keep }: SnsButtonsProps) => {
           display: flex;
           justify-content: center;
           gap: 24px;
-          margin-top: 16px;
+          margin-top: ${onTop ? 12 : 16}px;
         `}
       >
         {providers.map((provider) => (
@@ -67,7 +62,7 @@ const SnsButtons = ({ verb, keep }: SnsButtonsProps) => {
             onClick={() => startSocial(provider, keep)}
             css={css`
               width: 56px;
-              min-height: 72px;
+              height: 72px;
               padding: 0;
               border: 0;
               background: none;
@@ -89,6 +84,18 @@ const SnsButtons = ({ verb, keep }: SnsButtonsProps) => {
           </button>
         ))}
       </div>
+      {onTop && (
+        <p
+          css={[
+            dividerCss,
+            css`
+              margin: 12px 0;
+            `,
+          ]}
+        >
+          아이디로 가입
+        </p>
+      )}
     </section>
   );
 };

@@ -1,23 +1,25 @@
 // 새 비밀번호 (SCR-AUTH-0014). 메일의 링크로 오거나, 로그인한 회원이 내 정보에서 온다
 import { css } from '@emotion/react';
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { changePassword, logout, resetPassword } from '../../api/authApi';
 import { clearSession, useHasSession } from '../../api/session';
 import Toast from '../../components/admin/Toast';
-import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
+import { bigButtonCss } from '../../components/admin/adminStyles';
+import Loading from '../../components/common/Loading';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { disabledCss, titleCss } from '../../components/auth/authStyles';
-import PasswordInput from '../../components/common/PasswordInput';
+import TextField from '../../components/auth/TextField';
 import { getErrorStatus } from '../../utils/apiError';
 import { showFlash } from '../../utils/flash';
+import { returnPath } from '../../utils/returnTo';
 import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 
 /** index.html 이 주소에서 옮겨 둔다. 주소에 남기면 방문 기록과 통계에 링크가 남는다 */
 const TOKEN_KEY = 'resetToken';
 
 const NewPasswordPage = () => {
-  const id = useId();
   const navigate = useNavigate();
   const hasSession = useHasSession();
   const [token] = useState(() => sessionStorage.getItem(TOKEN_KEY));
@@ -29,6 +31,7 @@ const NewPasswordPage = () => {
   const [badLink, setBadLink] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   // 내 정보에서 왔으면 예전에 연 링크가 남아 있어도 쓰지 않는다
   const fromMe = Boolean(useLocation().state?.fromMe);
@@ -37,6 +40,14 @@ const NewPasswordPage = () => {
   const matches = next !== '' && next === confirm;
   const ready = ruleMet && matches && !sameAsCurrent && (fromMail || current !== '');
 
+  const leave = () => {
+    // 먼저 이 화면을 치운다. 그냥 로그아웃하면 아래에서 로그인이나 찾기 화면으로 보낸다
+    flushSync(() => setLeaving(true));
+    navigate(returnPath(), { replace: true });
+    logout();
+  };
+
+  if (leaving) return <Loading />;
   if (!fromMail && !hasSession) {
     return <Navigate to={fromMe ? '/login' : '/find'} replace />;
   }
@@ -110,26 +121,20 @@ const NewPasswordPage = () => {
     state: 'err' | 'good' | undefined,
     message: string,
   ) => (
-    <div css={fieldCss}>
-      <label htmlFor={`${id}-${name}`}>{label}</label>
-      <PasswordInput
-        id={`${id}-${name}`}
-        label={label}
-        autoComplete={name === 'current' ? 'current-password' : 'new-password'}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={state === 'err'}
-        aria-describedby={`${id}-${name}-msg`}
-        css={inputCss(state === 'err' ? 'err' : undefined)}
-      />
-      <p id={`${id}-${name}-msg`} aria-live="polite" css={msgCss(state)}>
-        {message}
-      </p>
-    </div>
+    <TextField
+      label={label}
+      type="password"
+      hint={name === 'next' ? '영문·숫자·특수문자 8~64자' : undefined}
+      autoComplete={name === 'current' ? 'current-password' : 'new-password'}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      state={state}
+      message={message}
+    />
   );
 
   return (
-    <AuthLayout>
+    <AuthLayout onLogout={leave}>
       <h1 css={titleCss}>새 비밀번호를 정해 주세요</h1>
       <form
         onSubmit={submit}
@@ -167,7 +172,9 @@ const NewPasswordPage = () => {
             ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
             : ruleMet
               ? '사용할 수 있는 비밀번호입니다.'
-              : PASSWORD_RULE_TEXT,
+              : next
+                ? PASSWORD_RULE_TEXT
+                : '',
         )}
         {field(
           'confirm',
