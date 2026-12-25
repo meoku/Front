@@ -164,18 +164,24 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const pickedIndex = columns.findIndex(({ iso }) => iso === selectedIso);
   const todayIndex = columns.findIndex(({ iso }) => iso === today);
   const nextIndex = columns.findIndex(({ iso }) => iso > today);
-  const selectedIndex =
-    pickedIndex >= 0
-      ? pickedIndex
-      : todayIndex >= 0
-        ? todayIndex
-        : nextIndex >= 0
-          ? nextIndex
-          : columns.length - 1;
+  const defaultIndex =
+    todayIndex >= 0 ? todayIndex : nextIndex >= 0 ? nextIndex : columns.length - 1;
+  const selectedIndex = pickedIndex >= 0 ? pickedIndex : defaultIndex;
 
   const selectDay = (index: number) => {
     setSelectedIso(columns[index].iso);
     sliderRef?.current?.slickGoTo(index);
+  };
+
+  const goThisWeek = () => {
+    const now = new Date();
+    // 이미 이번 주면 식단 칸이 다시 만들어지지 않으므로 기본 날로 직접 넘긴다. 켜 둔 채 자정이 지났으면 아래에서 다시 만든다
+    if (today === formatDate(now) && mondayOf(date) === mondayOf(now)) {
+      selectDay(defaultIndex);
+      return;
+    }
+    setDate(now);
+    setSelectedIso(null);
   };
 
   // 원산지·배너는 하루 식단 맨 아래에 있다. 식단을 못 불러와도 보인다
@@ -194,6 +200,8 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
     slidesToShow: 1,
     initialSlide: selectedIndex,
     slidesToScroll: 1,
+    // 넘어가는 중에 다른 요일을 눌러도 그 요일로 간다. 기본값은 무시해서 버튼과 식단이 어긋난다
+    waitForAnimate: false,
     afterChange: syncHiddenDays,
     beforeChange: (_: number, next: number) => {
       if (columns[next]) setSelectedIso(columns[next].iso);
@@ -218,12 +226,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
                 setSelectedIso(null);
               }}
             />
-            <div
-              onClick={() => {
-                setDate(new Date());
-                setSelectedIso(null);
-              }}
-            >
+            <div onClick={goThisWeek}>
               <TextB20
                 css={css`
                   color: var(--color_01);
@@ -296,8 +299,12 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
             </SliderContent>
           ) : (
             <SliderContainer ref={sliderBoxRef}>
-              {/* 주·요일 수가 바뀌면 다시 만들어 고른 날에서 시작한다 */}
-              <Slider key={columns.map(({ iso }) => iso).join()} {...settings} ref={sliderRef}>
+              {/* 주·요일 수나 오늘이 바뀌면 다시 만들어 고른 날에서 시작한다 */}
+              <Slider
+                key={[today, ...columns.map(({ iso }) => iso)].join()}
+                {...settings}
+                ref={sliderRef}
+              >
                 {boardDays.map((day, index) => (
                   <div key={`menu-slide-${index}`}>
                     <SliderContent>
