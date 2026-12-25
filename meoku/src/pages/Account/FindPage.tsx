@@ -5,19 +5,21 @@ import { Link } from 'react-router-dom';
 import { sendFindMail } from '../../api/authApi';
 import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
 import AuthLayout from '../../components/auth/AuthLayout';
-import { disabledCss, footLinkCss, titleCss } from '../../components/auth/authStyles';
+import { footLinkCss, titleCss } from '../../components/auth/authStyles';
 import TextField from '../../components/auth/TextField';
 import { getErrorMessage } from '../../utils/apiError';
 import { isEmail } from '../../utils/email';
 
 const FindPage = () => {
   const [email, setEmail] = useState('');
+  const [emailWrong, setEmailWrong] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ state: 'good' | 'err'; text: string } | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (sending || !isEmail(email)) return;
+    if (sending) return;
+    if (!isEmail(email)) return setEmailWrong(true);
     setSending(true);
     setNotice(null);
     try {
@@ -51,16 +53,17 @@ const FindPage = () => {
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
+            setEmailWrong(false);
             setNotice(null);
           }}
+          state={emailWrong ? 'err' : undefined}
+          message={emailWrong && '이메일 주소를 다시 확인해 주세요.'}
         />
         <button
           type="submit"
-          disabled={!isEmail(email)}
           aria-disabled={sending}
           css={[
             bigButtonCss,
-            disabledCss,
             css`
               margin-top: 4px;
             `,

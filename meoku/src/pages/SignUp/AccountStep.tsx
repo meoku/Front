@@ -5,14 +5,20 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { checkAvailable, checkEmailCode, sendEmailCode } from '../../api/authApi';
 import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
-import Agreements from '../../components/auth/Agreements';
-import { disabledCss, footLinkCss, secondaryCss, titleCss } from '../../components/auth/authStyles';
+import Agreements, { missingAgreement } from '../../components/auth/Agreements';
+import {
+  disabledCss,
+  footLinkCss,
+  missingCss,
+  secondaryCss,
+  titleCss,
+} from '../../components/auth/authStyles';
 import SnsButtons from '../../components/auth/SnsButtons';
 import TextField, { FIELD_HEIGHT, iconButtonCss } from '../../components/auth/TextField';
 import { useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
 import { isEmail } from '../../utils/email';
-import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
+import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
 import { useSignUp } from './signUpContext';
 
 type Notice = { state?: 'err' | 'good'; text: ReactNode };
@@ -50,14 +56,18 @@ const AccountStep = () => {
 
   const passwordOk = isPassword(password);
   const same = password !== '' && password === passwordConfirm;
-  const ready =
-    idStatus === 'available' &&
-    !errors.id &&
-    passwordOk &&
-    same &&
-    emailToken !== '' &&
-    values.termsAgreed &&
-    values.over14;
+  // [다음]이 꺼져 있는 이유. 위에서부터 하나만 버튼 아래에 알린다
+  const missing =
+    idStatus !== 'available' || errors.id
+      ? '아이디를 확인해 주세요.'
+      : !passwordOk
+        ? '비밀번호를 확인해 주세요.'
+        : !same
+          ? '비밀번호를 한 번 더 똑같이 적어 주세요.'
+          : !emailToken
+            ? '이메일을 인증해 주세요.'
+            : missingAgreement(values);
+  const ready = !missing;
 
   const send = async () => {
     if (sending || waiting) return;
@@ -123,7 +133,7 @@ const AccountStep = () => {
     ? null
     : passwordOk
       ? { state: 'good', text: '사용할 수 있는 비밀번호입니다.' }
-      : { state: 'err', text: PASSWORD_RULE_TEXT };
+      : { state: 'err', text: PASSWORD_RULE_SHORT };
 
   // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
   const confirmNotice: Notice | null =
@@ -264,20 +274,19 @@ const AccountStep = () => {
             </button>
           }
         />
-        {/* 메일을 보낸 뒤에 나오고, 확인되면 적은 번호 그대로 잠긴다 */}
-        {sentTo && (
-          <TextField
-            label="인증번호"
-            hint="메일로 받은 6자리 숫자"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            readOnly={emailToken !== ''}
-            onChange={(e) => enterCode(e.target.value)}
-            state={shownCodeNotice?.state}
-            message={shownCodeNotice?.text}
-          />
-        )}
+        {/* 메일을 보내기 전에는 꺼져 있고, 확인되면 적은 번호 그대로 잠긴다 */}
+        <TextField
+          label="인증번호"
+          hint="메일로 받은 6자리 숫자"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          value={code}
+          disabled={!sentTo}
+          readOnly={emailToken !== ''}
+          onChange={(e) => enterCode(e.target.value)}
+          state={shownCodeNotice?.state}
+          message={shownCodeNotice?.text}
+        />
       </div>
       <div
         css={css`
@@ -299,6 +308,7 @@ const AccountStep = () => {
       >
         다음
       </button>
+      <p css={missingCss}>{missing}</p>
       <p css={footLinkCss}>
         이미 회원이세요?
         <Link to="/login">로그인</Link>

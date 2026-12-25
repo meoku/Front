@@ -10,8 +10,8 @@ import {
 } from '../../api/restaurantQueries';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
-import Agreements from '../../components/auth/Agreements';
-import { disabledCss, titleCss } from '../../components/auth/authStyles';
+import Agreements, { missingAgreement } from '../../components/auth/Agreements';
+import { disabledCss, missingCss, titleCss } from '../../components/auth/authStyles';
 import ProfileFields, {
   needsConsent,
   useNicknameStatus,
@@ -22,12 +22,14 @@ const InfoStep = () => {
   const { values, errors, change, social, submit, submitting, failed, closeFailed } = useSignUp();
   const { status, recheck } = useNicknameStatus(values.nickname);
   const [consentMissing, setConsentMissing] = useState(false);
-  const ready =
-    status === 'available' &&
-    !errors.nickname &&
-    values.restaurant !== null &&
-    values.termsAgreed &&
-    values.over14;
+  // [가입하기]가 꺼져 있는 이유. 위에서부터 하나만 버튼 아래에 알린다
+  const missing =
+    status !== 'available' || errors.nickname
+      ? '닉네임을 확인해 주세요.'
+      : !values.restaurant
+        ? '내 식당을 골라 주세요.'
+        : missingAgreement(values);
+  const ready = !missing;
 
   // 보던 식당을 미리 골라 둔다. 없으면 하나뿐인 공개 식당
   const [last] = useState(() => localStorage.getItem(LAST_RESTAURANT_KEY));
@@ -108,6 +110,7 @@ const InfoStep = () => {
       >
         {submitting ? '가입하는 중...' : '가입하기'}
       </button>
+      <p css={missingCss}>{!submitting && missing}</p>
       {failed && <Toast onClose={closeFailed}>가입하지 못했어요. 다시 시도해 주세요.</Toast>}
     </form>
   );

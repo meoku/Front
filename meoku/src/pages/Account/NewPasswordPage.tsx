@@ -14,7 +14,7 @@ import TextField from '../../components/auth/TextField';
 import { getErrorStatus } from '../../utils/apiError';
 import { showFlash } from '../../utils/flash';
 import { returnPath } from '../../utils/returnTo';
-import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
+import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
 
 /** index.html 이 주소에서 옮겨 둔다. 주소에 남기면 방문 기록과 통계에 링크가 남는다 */
 const TOKEN_KEY = 'resetToken';
@@ -173,7 +173,7 @@ const NewPasswordPage = () => {
             : ruleMet
               ? '사용할 수 있는 비밀번호입니다.'
               : next
-                ? PASSWORD_RULE_TEXT
+                ? PASSWORD_RULE_SHORT
                 : '',
         )}
         {field(

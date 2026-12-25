@@ -59,7 +59,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const [toast, setToast] = useState<'saved' | 'failed' | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
-  const { status, recheck } = useNicknameStatus(value.nickname, me.nickname);
+  const { status, mine: nicknameMine, recheck } = useNicknameStatus(value.nickname, me.nickname);
 
   // 동의만 풀어도 누를 수 있어야 무엇을 할지 안내가 나온다
   const changed = picked(value) !== picked(saved) || needsConsent(value);
@@ -155,6 +155,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           value={value}
           onChange={change}
           nicknameStatus={status}
+          nicknameMine={nicknameMine}
           onRecheckNickname={recheck}
           errors={{ nickname: errors.nickname, restaurant: errors.restaurant ?? lostNotice }}
           consentMissing={consentMissing}

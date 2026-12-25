@@ -85,6 +85,16 @@ export const disabledCss = css`
   }
 `;
 
+/** 주요 버튼 아래: 아직 누를 수 없는 이유 한 줄. 없어도 자리는 그대로다 */
+export const missingCss = css`
+  height: 18px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--color_05);
+`;
+
 /** 양옆에 선이 있는 글자 */
 export const dividerCss = css`
   display: flex;

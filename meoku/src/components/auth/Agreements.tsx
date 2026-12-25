@@ -12,6 +12,13 @@ interface AgreementsProps {
   onChange: (changes: { termsAgreed?: boolean; over14?: boolean }) => void;
 }
 
+/** 아직 체크하지 않은 필수 동의를 알리는 말. 다 했으면 빈 글자 */
+export const missingAgreement = ({
+  termsAgreed,
+  over14,
+}: Pick<AgreementsProps, 'termsAgreed' | 'over14'>) =>
+  !termsAgreed ? '이용약관에 동의해 주세요.' : !over14 ? '만 14세 이상인지 체크해 주세요.' : '';
+
 /** 필수 동의 둘 (BR-AUTH-0013). 전문은 창으로 연다 */
 const Agreements = ({ termsAgreed, over14, onChange }: AgreementsProps) => (
   <div>

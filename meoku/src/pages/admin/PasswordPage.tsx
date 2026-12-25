@@ -60,7 +60,8 @@ const PasswordPage = () => {
 
   const currentLabel = forced ? '임시 비밀번호' : '지금 비밀번호';
   const nextInvalid = tried && (!rulesMet || sameAsCurrent);
-  const confirmInvalid = !matches && (tried || (confirmLeft && confirm !== ''));
+  // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
+  const confirmInvalid = rulesMet && !matches && (tried || (confirmLeft && confirm !== ''));
 
   const field = (
     name: Field,
@@ -169,8 +170,10 @@ const PasswordPage = () => {
             'confirm',
             '새 비밀번호 확인',
             confirmInvalid,
-            matches ? '비밀번호가 일치합니다.' : confirmInvalid && '비밀번호가 일치하지 않습니다.',
-            matches ? 'good' : 'err',
+            rulesMet && matches
+              ? '비밀번호가 일치합니다.'
+              : confirmInvalid && '비밀번호가 일치하지 않습니다.',
+            rulesMet && matches ? 'good' : 'err',
           )}
           <button type="submit" aria-disabled={pending} css={bigButtonCss}>
             {forced ? '바꾸고 시작하기' : '비밀번호 바꾸기'}

@@ -27,7 +27,8 @@ export const boxCss = (error: boolean) => css`
   font-size: var(--font_size_16);
   line-height: 24px;
   color: #000;
-  &[readonly] {
+  &[readonly],
+  &:disabled {
     background: var(--color_02);
   }
   &:focus-visible {
@@ -170,9 +171,12 @@ const TextField = ({
           css={[
             msgCss(state),
             css`
-              height: 18px;
+              height: auto;
+              min-height: 18px;
               margin-top: 3px;
               line-height: 18px;
+              white-space: normal;
+              word-break: keep-all;
             `,
           ]}
         >

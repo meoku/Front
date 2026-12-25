@@ -38,7 +38,7 @@ export const useNicknameStatus = (nickname: string, savedNickname?: string) => {
     'nickname',
     (value) => checkAvailable('nickname', value),
   );
-  return { status: mine ? ('available' as const) : status, recheck };
+  return { status: mine ? ('available' as const) : status, mine, recheck };
 };
 
 /** 나이대나 성별을 골랐으면 두 동의가 있어야 저장할 수 있다 (BR-AUTH-0016) */
@@ -85,6 +85,8 @@ interface ProfileFieldsProps {
   value: Profile;
   onChange: (changes: Partial<Profile>) => void;
   nicknameStatus: AvailabilityStatus;
+  /** 이미 내가 쓰는 닉네임 그대로다 */
+  nicknameMine?: boolean;
   onRecheckNickname: () => void;
   /** 저장할 때 서버가 알려 준 이유 */
   errors: { nickname?: string; restaurant?: string };
@@ -96,6 +98,7 @@ const ProfileFields = ({
   value,
   onChange,
   nicknameStatus,
+  nicknameMine = false,
   onRecheckNickname,
   errors,
   consentMissing,
@@ -138,6 +141,7 @@ const ProfileFields = ({
         ? '2~12자 한글·영문·숫자로 적어 주세요.'
         : undefined);
   const failed = nicknameStatus === 'failed';
+  const usable = nicknameStatus === 'available' && !nicknameMine;
 
   return (
     <div
@@ -152,15 +156,22 @@ const ProfileFields = ({
         autoComplete="off"
         maxLength={12}
         value={value.nickname}
-        onChange={(e) => onChange({ nickname: e.target.value })}
-        state={nicknameError || failed || rollFailed ? 'err' : undefined}
+        onChange={(e) => {
+          setRollFailed(false);
+          onChange({ nickname: e.target.value });
+        }}
+        state={nicknameError || failed || rollFailed ? 'err' : usable ? 'good' : undefined}
         message={
           nicknameError ??
           (failed
             ? '확인하지 못했어요. 오른쪽을 눌러 다시 확인해 주세요.'
             : rollFailed
               ? '새 이름을 뽑지 못했어요. 직접 적어 주세요.'
-              : '실명은 쓰지 말아 주세요.')
+              : !value.nickname
+                ? '닉네임을 적어 주세요.'
+                : usable
+                  ? '사용할 수 있는 닉네임입니다. 실명은 쓰지 말아 주세요.'
+                  : '실명은 쓰지 말아 주세요.')
         }
         icon={
           <button
