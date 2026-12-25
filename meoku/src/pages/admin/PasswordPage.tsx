@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { setSession } from '../../api/session';
 import { changePassword } from '../../api/userApi';
 import AdminHeader from '../../components/admin/AdminHeader';
 import Toast from '../../components/admin/Toast';
@@ -47,8 +48,7 @@ const PasswordPage = () => {
     try {
       const tokens = await changePassword(current, next);
       // 비밀번호를 바꾸면 이전 갱신 토큰은 쓸 수 없으므로 새 토큰으로 바꾼다
-      sessionStorage.setItem('access_token', tokens.access_token);
-      sessionStorage.setItem('refresh_token', tokens.refresh_token);
+      setSession(tokens.access_token, tokens.refresh_token);
       const updated = { ...me, passwordChangeYn: 'N' as const };
       queryClient.setQueryData(myAccountQuery.queryKey, updated);
       navigate(homePathOf(updated), { replace: true });

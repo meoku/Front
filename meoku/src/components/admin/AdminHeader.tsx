@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
-import { clearTokens } from '../../api/axiosConfig';
+import { clearSession } from '../../api/session';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
@@ -36,7 +36,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
 
   // 페이지를 새로 열지 않는다. 새로 열면 뒤로 가기에서 브라우저가 이 화면을 통째로 되살린다
   const logout = () => {
-    clearTokens();
+    clearSession();
     navigate('/login', { replace: true });
     queryClient.clear();
   };

@@ -9,6 +9,15 @@ export interface MyAccount {
   } | null;
   passwordChangeYn: 'Y' | 'N';
   templateSaved: boolean;
+  nickname: string;
+  /** 가입 방법 */
+  provider: 'local' | 'kakao' | 'naver';
+  /** 회원이 고른 내 식당. restaurant(관리자가 맡은 식당)와 다르다 */
+  myRestaurant: {
+    restaurantName: string;
+    addressCode: string;
+    publicYn: 'Y' | 'N';
+  } | null;
 }
 
 export interface TemplateCorner {

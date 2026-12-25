@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { getAccessToken } from '../api/session';
 
 /**
  * 저장 안 한 내용이 있을 때 화면을 떠나지 않게 막는다.
@@ -17,15 +18,12 @@ export const useLeaveGuard = (unsaved: boolean) => {
   }, [unsaved]);
 
   // 로그인이 풀려 나가는 이동은 막아도 저장할 수 없으므로 그대로 보낸다
-  const shouldBlock = useCallback(
-    () => blocking.current && sessionStorage.getItem('access_token') !== null,
-    [],
-  );
+  const shouldBlock = useCallback(() => blocking.current && getAccessToken() !== null, []);
 
   useEffect(() => {
     if (!unsaved) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (sessionStorage.getItem('access_token') === null) return;
+      if (getAccessToken() === null) return;
       e.preventDefault();
       e.returnValue = true; // 옛 브라우저는 이 값이 있어야 경고를 띄운다
     };

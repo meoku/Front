@@ -2,7 +2,7 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { clearTokens } from '../../api/axiosConfig';
+import { clearSession, getAccessToken } from '../../api/session';
 import { homePathOf, isAdmin, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
 import ErrorNotice from '../common/ErrorNotice';
@@ -19,7 +19,7 @@ interface ProtectedRouteProps {
 const INVALID_LOGIN = [400, 401, 403];
 
 const ForceLogin = () => {
-  useEffect(clearTokens, []);
+  useEffect(clearSession, []);
   return <Navigate to="/login" replace />;
 };
 
@@ -81,11 +81,7 @@ const ProtectedRoute = (props: ProtectedRouteProps) => {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, [queryClient]);
 
-  return sessionStorage.getItem('access_token') ? (
-    <AccountCheck {...props} />
-  ) : (
-    <Navigate to="/login" replace />
-  );
+  return getAccessToken() ? <AccountCheck {...props} /> : <Navigate to="/login" replace />;
 };
 
 export default ProtectedRoute;

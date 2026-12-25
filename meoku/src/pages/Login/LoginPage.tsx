@@ -3,6 +3,7 @@ import icLogoText from '/icLogoText.svg';
 import { css } from '@emotion/react';
 import { TextB20 } from '../../components/common/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { setSession } from '../../api/session';
 import { loginCheckApi } from '../../api/userApi';
 import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { FormEvent, useId, useRef, useState } from 'react';
@@ -149,8 +150,7 @@ const LoginPage = () => {
     networkMode: 'always',
     mutationFn: () => loginCheckApi(id, password),
     onSuccess: async (data) => {
-      sessionStorage.setItem('access_token', data.access_token);
-      sessionStorage.setItem('refresh_token', data.refresh_token);
+      setSession(data.access_token, data.refresh_token);
       // 같은 탭에서 다른 계정으로 로그인해도 앞 계정의 조회 결과를 쓰지 않는다
       queryClient.clear();
       try {
