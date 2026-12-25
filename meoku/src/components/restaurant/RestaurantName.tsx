@@ -124,7 +124,7 @@ interface RestaurantNameProps {
   mobile?: boolean;
 }
 
-/** 맨 윗줄 로고 옆의 식당 이름. 누르면 그 자리에서 다른 식당을 찾는다 (design-spec.md 7절) */
+/** 식당 이름. PC는 탭 줄 오른쪽 끝, 모바일은 로고 옆. 누르면 그 자리에서 다른 식당을 찾는다 (design-spec.md 7절) */
 const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNameProps) => {
   const { restaurantName, addressCode } = restaurant;
   const [open, setOpen] = useState(false);
@@ -223,8 +223,8 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
               css`
                 position: absolute;
                 z-index: 60;
-                top: 50px;
-                left: 0;
+                top: 44px;
+                right: 0;
               `,
             ]}
           >

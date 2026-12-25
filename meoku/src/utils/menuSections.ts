@@ -90,3 +90,39 @@ export const toMealSections = <T extends BoardDetail>(details: T[]): MealSection
     { name: '저녁', main: dinnerMain, side: dinnerSide, all: [...dinnerMain, ...dinnerSide] },
   ];
 };
+
+/** 식단표의 칸 하나. extras 는 그날만 끼어든 코너(특식 등)로, 바로 아래 코너와 한 칸을 쓴다 */
+export interface CornerCell<T> {
+  detail: T;
+  extras: T[];
+}
+
+/**
+ * 요일마다 코너를 칸으로 묶는다. 그 주에 가장 많이 나온 코너 차례를 기준으로,
+ * 기준 코너 앞에 끼어든 코너는 그 코너 칸에 넣어 다른 요일과 줄이 맞게 한다.
+ * 기준 코너가 하나라도 없거나 차례가 다른 날은 묶지 않는다.
+ */
+export const toCornerCells = <T extends BoardDetail>(lists: T[][]): CornerCell<T>[][] => {
+  const names = lists.map((list) => list.map((d) => d.menuDetailsName ?? ''));
+  const countOf = (key: string) => names.filter((n) => n.join('\n') === key).length;
+  // 같은 횟수면 코너가 적은 쪽이 평소 모습이다
+  const [base = []] = names
+    .filter((n) => n.length > 0)
+    .sort((a, b) => countOf(b.join('\n')) - countOf(a.join('\n')) || a.length - b.length);
+  return lists.map((list) => {
+    const plain = list.map((detail) => ({ detail, extras: [] as T[] }));
+    if (list.length <= base.length) return plain;
+    const cells: CornerCell<T>[] = [];
+    let waiting: T[] = [];
+    list.forEach((detail) => {
+      const next = base[cells.length];
+      if (next !== undefined && (detail.menuDetailsName ?? '') !== next) {
+        waiting.push(detail);
+        return;
+      }
+      cells.push({ detail, extras: waiting });
+      waiting = [];
+    });
+    return waiting.length > 0 ? plain : cells;
+  });
+};

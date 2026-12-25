@@ -20,7 +20,7 @@ const RestaurantManagePage = () => {
   const [creating, setCreating] = useState(false);
   // 임시 비밀번호는 이 상태에만 잠깐 있고, 닫으면 지운다
   const [secret, setSecret] = useState<OneTimeSecret | null>(null);
-  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
 
   const selected =
     data?.find(({ restaurantId }) => restaurantId === Number(searchParams.get('selected'))) ??
@@ -47,12 +47,10 @@ const RestaurantManagePage = () => {
         css={css`
           display: flex;
           align-items: flex-start;
-          justify-content: center;
           gap: 40px;
-          width: 1200px;
-          max-width: calc(100% - 40px);
-          margin: 0 auto;
-          padding: 36px 0 56px;
+          max-width: 1280px;
+          box-sizing: border-box;
+          padding: 28px 40px 56px;
         `}
       >
         {data ? (
@@ -80,7 +78,7 @@ const RestaurantManagePage = () => {
                     key={selected.restaurantId}
                     restaurant={selected}
                     onSecret={setSecret}
-                    onNotice={(text) => setNotice({ id: Date.now(), text })}
+                    onNotice={(text, done = false) => setNotice({ id: Date.now(), text, done })}
                   />
                 )
               )}
@@ -101,7 +99,7 @@ const RestaurantManagePage = () => {
         />
       )}
       {notice && (
-        <Toast key={notice.id} onClose={() => setNotice(null)}>
+        <Toast key={notice.id} done={notice.done} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}

@@ -1,0 +1,161 @@
+// 배식 안내·원산지의 순수 계산: 주 기준 돌리기, 정리, 검사 (BR-NOTICE-0002·0003·0005)
+import { weekDates } from './menuWeek';
+
+export interface BriefingRow {
+  left: string;
+  /** 비면 빈 문자열 */
+  right: string;
+}
+
+export interface BriefingSheet {
+  title: string;
+  rows: BriefingRow[];
+  rotateYn: 'Y' | 'N';
+  /** 이 순서가 맞는 주의 월요일 */
+  baseWeek: string;
+}
+
+export interface OriginItem {
+  name: string;
+  origin: string;
+}
+
+export const BRIEF_MAX = { sheets: 3, rows: 3, title: 12, side: 13, alone: 20 };
+export const ORIGIN_MAX = { rows: 30, name: 15, origin: 30 };
+
+/** 저장된 줄이 없을 때 까는 의무 표시 재료 29개 */
+export const ORIGIN_DEFAULT_NAMES = [
+  '쌀',
+  '배추김치',
+  '콩(두부)',
+  '쇠고기',
+  '돼지고기',
+  '닭고기',
+  '오리고기',
+  '양고기',
+  '염소고기',
+  '넙치',
+  '조피볼락',
+  '참돔',
+  '미꾸라지',
+  '뱀장어',
+  '낙지',
+  '명태',
+  '고등어',
+  '갈치',
+  '오징어',
+  '꽃게',
+  '참조기',
+  '다랑어',
+  '아귀',
+  '주꾸미',
+  '가리비',
+  '우렁쉥이',
+  '방어',
+  '전복',
+  '부세',
+];
+
+/** 그 날짜가 속한 주의 월요일 'YYYY-MM-DD' */
+export const mondayOf = (date: Date) => weekDates(date)[0];
+
+const dayNumber = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 864e5;
+};
+
+/** 보는 주 기준 줄: 오른쪽이 채워진 줄끼리만 한 주에 한 칸씩 맨 윗값이 맨 아래로. 지난 주는 반대로 */
+export const rowsForWeek = (sheet: BriefingSheet, monday: string): BriefingRow[] => {
+  const filled = sheet.rows.flatMap((row, i) => (row.right ? [i] : []));
+  if (sheet.rotateYn !== 'Y' || filled.length < 2) return sheet.rows;
+  const n = filled.length;
+  const weeks = Math.round((dayNumber(monday) - dayNumber(sheet.baseWeek)) / 7);
+  const shift = ((weeks % n) + n) % n;
+  const rights = filled.map((i) => sheet.rows[i].right);
+  return sheet.rows.map((row, i) => {
+    const k = filled.indexOf(i);
+    return k < 0 ? row : { ...row, right: rights[(k + shift) % n] };
+  });
+};
+
+/** 관리자 화면에서 고칠 모양: 그 주 순서로 돌리고 기준 주를 그 월요일로 바꾼다 */
+export const sheetsForWeek = (sheets: BriefingSheet[], monday: string): BriefingSheet[] =>
+  sheets.map((sheet) => ({ ...sheet, rows: rowsForWeek(sheet, monday), baseWeek: monday }));
+
+const trimRow = ({ left, right }: BriefingRow): BriefingRow => ({
+  left: left.trim(),
+  right: right.trim(),
+});
+
+/** 보낼 모양: 앞뒤 공백을 지우고 모두 빈 줄은 버린다 */
+export const cleanSheets = (sheets: BriefingSheet[]): BriefingSheet[] =>
+  sheets.map((sheet) => ({
+    ...sheet,
+    title: sheet.title.trim(),
+    rows: sheet.rows.map(trimRow).filter(({ left, right }) => left || right),
+  }));
+
+export interface BriefingError {
+  sheet: number;
+  /** 'title' | 'rotate' | 'left-줄번호' | 'right-줄번호' */
+  field: string;
+  message: string;
+  /** 아직 안 적은 것: 저장을 눌러 본 뒤에만 보인다 */
+  missing?: boolean;
+}
+
+export const checkSheets = (sheets: BriefingSheet[]): BriefingError[] =>
+  sheets.flatMap((sheet, s) => {
+    const errors: BriefingError[] = [];
+    const add = (field: string, message: string, missing?: boolean) =>
+      errors.push({ sheet: s, field, message, missing });
+    const title = sheet.title.trim();
+    if (!title) add('title', '제목을 적어 주세요.', true);
+    else if (title.length > BRIEF_MAX.title)
+      add('title', `제목은 ${BRIEF_MAX.title}자까지 쓸 수 있어요.`);
+    const rows = sheet.rows.map(trimRow);
+    rows.forEach(({ left, right }, i) => {
+      if (!left && right) add(`left-${i}`, '오른쪽만 적은 줄이 있어요. 왼쪽도 적어 주세요.');
+      else if (right && left.length > BRIEF_MAX.side)
+        add(`left-${i}`, `오른쪽을 적은 줄의 왼쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
+      else if (left.length > BRIEF_MAX.alone)
+        add(`left-${i}`, `왼쪽 칸은 ${BRIEF_MAX.alone}자까지 쓸 수 있어요.`);
+      if (right.length > BRIEF_MAX.side)
+        add(`right-${i}`, `오른쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
+    });
+    if (!rows.some(({ left, right }) => left || right))
+      add('left-0', '줄을 1개 이상 적어 주세요.', true);
+    if (sheet.rotateYn === 'Y' && rows.filter(({ right }) => right).length < 2)
+      add('rotate', '매주 돌리기는 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있어요.');
+    return errors;
+  });
+
+/** 원산지를 안 적은 줄은 저장하지 않는다 */
+export const cleanOrigin = (rows: OriginItem[]): OriginItem[] =>
+  rows
+    .map(({ name, origin }) => ({ name: name.trim(), origin: origin.trim() }))
+    .filter(({ origin }) => origin);
+
+export interface OriginError {
+  row: number;
+  message: string;
+}
+
+export const checkOrigin = (rows: OriginItem[]): OriginError[] => {
+  const errors = rows.flatMap(({ name, origin }, row) =>
+    !name.trim() && origin.trim() ? [{ row, message: '재료 없이 원산지만 적은 줄이 있어요.' }] : [],
+  );
+  if (cleanOrigin(rows).length > ORIGIN_MAX.rows)
+    errors.push({
+      row: rows.length - 1,
+      message: `원산지는 ${ORIGIN_MAX.rows}줄까지 쓸 수 있어요.`,
+    });
+  return errors;
+};
+
+/** 고칠 줄: 저장된 줄이 없으면 의무 재료를 원산지 빈 채로 깐다 */
+export const originDraft = (saved: OriginItem[]): OriginItem[] =>
+  saved.length > 0 ? saved : ORIGIN_DEFAULT_NAMES.map((name) => ({ name, origin: '' }));
+
+/** '2026-12-25' → '2026.12.25' */
+export const dotDate = (iso: string) => iso.slice(0, 10).replace(/-/g, '.');

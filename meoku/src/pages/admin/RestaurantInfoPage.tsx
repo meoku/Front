@@ -1,4 +1,4 @@
-// SCR-RESTAURANT-0003 식당 정보: 식당 이름 바꾸기, 이용자 주소 복사 (BR-RESTAURANT-0001, 0004)
+// SCR-RESTAURANT-0003 식당 정보: 식당 이름과 위치 바꾸기, 이용자 접속 링크 복사 (BR-RESTAURANT-0001, 0004, REQ-10)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
@@ -15,6 +15,8 @@ import AdminButton from '../../components/admin/AdminButton';
 import AdminHeader from '../../components/admin/AdminHeader';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import AvailabilityField from '../../components/admin/AvailabilityField';
+import GuideNotice from '../../components/admin/GuideNotice';
+import LocationFields from '../../components/admin/LocationFields';
 import Toast from '../../components/admin/Toast';
 import {
   codeCss,
@@ -25,9 +27,82 @@ import {
 } from '../../components/admin/adminStyles';
 import Loading from '../../components/common/Loading';
 import { useAvailability } from '../../hooks/useAvailability';
+import { useLocationEditor } from '../../hooks/useLocationEditor';
 import { myAccountQuery, useAdminRestaurant } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
 import { shortAddress, userAddress } from '../../utils/restaurantAddress';
+
+/** 바로 고칠 수 없는 값과 오른쪽 버튼 */
+const valueBoxCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space_3);
+  box-sizing: border-box;
+  height: 50px;
+  padding: 0 6px 0 14px;
+  border: var(--border_default);
+  border-radius: var(--radius_mobile);
+  background: var(--background_color_01);
+`;
+
+/** 거의 안 바뀌는 값이라 [바꾸기]를 눌러야 고치는 칸이 열린다 */
+const LocationSection = ({ restaurantId }: { restaurantId: number }) => {
+  const editor = useLocationEditor(restaurantId);
+  const [open, setOpen] = useState(false);
+  const name = editor.saved?.locationName;
+  return (
+    <div
+      css={[
+        fieldCss,
+        css`
+          margin-top: var(--space_4);
+        `,
+      ]}
+    >
+      <label>식당 위치</label>
+      {open ? (
+        <LocationFields
+          editor={editor}
+          footer={
+            <>
+              <AdminButton
+                type="button"
+                onClick={() => {
+                  editor.reset();
+                  setOpen(false);
+                }}
+              >
+                취소
+              </AdminButton>
+              <AdminButton
+                type="button"
+                primary
+                aria-disabled={!editor.changed || editor.saving}
+                onClick={() => editor.submit(() => setOpen(false))}
+              >
+                위치 저장
+              </AdminButton>
+            </>
+          }
+        />
+      ) : (
+        <div css={valueBoxCss}>
+          <span>{name ?? (editor.saved && '정한 위치가 없어요')}</span>
+          <AdminButton
+            type="button"
+            small
+            aria-disabled={!editor.saved}
+            onClick={() => editor.saved && setOpen(true)}
+          >
+            {name ? '바꾸기' : '정하기'}
+          </AdminButton>
+        </div>
+      )}
+      <GuideNotice editor={editor} />
+    </div>
+  );
+};
 
 interface InfoFormProps {
   restaurantId: number;
@@ -39,7 +114,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
   const queryClient = useQueryClient();
   const [name, setName] = useState(info.restaurantName);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
   const [pending, setPending] = useState(false);
   const newName = name.trim();
   const changed = newName !== info.restaurantName;
@@ -50,7 +125,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     (value) => checkNewRestaurantName(restaurantId, value),
   );
   const ready = changed && status === 'available';
-  const notify = (text: string) => setNotice({ id: Date.now(), text });
+  const notify = (text: string, done = false) => setNotice({ id: Date.now(), text, done });
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,7 +134,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     setError(null);
     try {
       await changeRestaurantName(restaurantId, newName);
-      notify('이름을 저장했어요.');
+      notify('저장 완료됐습니다', true);
       // 머리와 식당 관리의 이름도 새 이름으로
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
@@ -74,8 +149,8 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
   const copyAddress = () =>
     navigator.clipboard
       .writeText(userAddress(info.addressCode))
-      .then(() => notify('주소를 복사했어요.'))
-      .catch(() => notify('주소를 복사하지 못했어요.'));
+      .then(() => notify('링크 복사 완료됐습니다', true))
+      .catch(() => notify('링크를 복사하지 못했어요.'));
 
   return (
     <section
@@ -125,6 +200,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
           }
         />
       </form>
+      <LocationSection restaurantId={restaurantId} />
       <div
         css={[
           fieldCss,
@@ -133,31 +209,18 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
           `,
         ]}
       >
-        <label>이용자 주소</label>
-        <div
-          css={css`
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: var(--space_3);
-            box-sizing: border-box;
-            height: 50px;
-            padding: 0 6px 0 14px;
-            border: var(--border_default);
-            border-radius: var(--radius_mobile);
-            background: var(--background_color_01);
-          `}
-        >
+        <label>이용자 접속 링크</label>
+        <div css={valueBoxCss}>
           <span css={codeCss}>{shortAddress(info.addressCode)}</span>
           <AdminButton type="button" small onClick={copyAddress}>
             <Copy size={16} aria-hidden="true" />
-            주소 복사
+            링크 복사
           </AdminButton>
         </div>
-        <p css={msgCss()}>주소는 바꿀 수 없어요.</p>
+        <p css={msgCss()}>링크는 바꿀 수 없어요.</p>
       </div>
       {notice && (
-        <Toast key={notice.id} onClose={() => setNotice(null)}>
+        <Toast key={notice.id} done={notice.done} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}
@@ -196,9 +259,7 @@ const RestaurantInfoPage = () => {
       <AdminHeader />
       <main
         css={css`
-          display: flex;
-          justify-content: center;
-          padding: 64px var(--space_4) 56px;
+          padding: 28px 40px 56px;
         `}
       >
         {content}

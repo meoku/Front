@@ -1,6 +1,6 @@
 import styled from '@emotion/styled';
 import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { css } from '@emotion/react';
 import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
@@ -13,9 +13,21 @@ import RestaurantName from '../restaurant/RestaurantName';
 import MobileMealMenu from './MobileMealMenu';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
+import MobileBriefing from '../guide/MobileBriefing';
+import OriginNote from '../guide/OriginNote';
+import SiteFooter from '../guide/SiteFooter';
+import { MobileBell } from '../notice/NoticeBell';
+import NoticeSheet from '../notice/NoticeSheet';
+import Loading from '../common/Loading';
+import { useNotices } from '../../hooks/useNotices';
+import { MobileWeather } from '../guide/WeatherBox';
+import { hasTemperature, useWeather } from '../../hooks/useWeather';
+import { mondayOf, sheetsForWeek } from '../../utils/briefing';
 
+// 화면 높이를 머리 → 요일 → 하루 식단 순서로 나눈다. 하루 식단 스크롤이 화면 맨 아래까지 닿는다
 const PageContainer = styled.div`
-  height: 100vh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   position: fixed;
   top: 0;
@@ -25,8 +37,18 @@ const PageContainer = styled.div`
 `;
 
 const ContentWrapper = styled.div`
-  height: 100%;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
+`;
+
+const DayArea = styled.div`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 `;
 
 const MobileHeader = styled.div`
@@ -90,11 +112,22 @@ const MobileDayBtnSelectedToday = styled.div`
 `;
 const SliderContainer = styled.div`
   position: relative;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  /* 옆으로 밀기 틀의 칸들도 남은 높이를 다 쓴다 */
+  .slick-slider,
+  .slick-list,
+  .slick-track,
+  .slick-slide,
+  .slick-slide > div,
+  .slick-slide > div > div {
+    height: 100%;
+  }
 `;
 
 const SliderContent = styled.div`
-  max-height: calc(100vh - 180px);
+  box-sizing: border-box;
+  height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 `;
@@ -106,10 +139,24 @@ interface MobileAppProps {
 }
 
 const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
-  const { date, setDate, columns, boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
+  const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
+    useWeekBoard(restaurant);
   // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
   const [selectedIso, setSelectedIso] = useState<string | null>(null);
   const sliderRef = useRef<Slider | null>(null);
+  const sliderBoxRef = useRef<HTMLDivElement>(null);
+  // 안 보이는 날(복제한 날 포함)의 원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다
+  const syncHiddenDays = () =>
+    sliderBoxRef.current
+      ?.querySelectorAll('.slick-slide')
+      .forEach((slide) =>
+        slide
+          .querySelector('[data-day-bottom]')
+          ?.toggleAttribute('inert', !slide.classList.contains('slick-current')),
+      );
+  useEffect(syncHiddenDays);
+  const notices = useNotices(restaurant.addressCode);
+  const weather = useWeather(restaurant.addressCode);
 
   const today = formatDate(new Date());
   const pickedIndex = columns.findIndex(({ iso }) => iso === selectedIso);
@@ -129,26 +176,36 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
     sliderRef?.current?.slickGoTo(index);
   };
 
+  // 원산지·배너는 하루 식단 맨 아래에 있다. 식단을 못 불러와도 보인다
+  const bottom = (
+    <div data-day-bottom>
+      <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} mobile />
+      <SiteFooter mobile weatherSource={hasTemperature(weather)} />
+    </div>
+  );
+
   const settings = {
-    dots: true,
+    // 요일 점은 배너와 겹쳐 없앤다. 요일은 위 요일 버튼과 옆으로 밀기로 바꾼다
+    dots: false,
     infinite: true,
     speed: 500,
     slidesToShow: 1,
     initialSlide: selectedIndex,
     slidesToScroll: 1,
+    afterChange: syncHiddenDays,
     beforeChange: (_: number, next: number) => {
       if (columns[next]) setSelectedIso(columns[next].iso);
     },
   };
   return (
     <PageContainer>
-      <MobileTopBar>
+      <MobileTopBar addressCode={restaurant.addressCode} bell={<MobileBell notices={notices} />}>
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
       </MobileTopBar>
       <ContentWrapper>
         <MobileHeader>
-          {/* 날씨 자리는 비워 둔다 */}
-          <MobileSideBtn />
+          {/* 기온이 없거나 못 불러오면 자리만 비운다 */}
+          <MobileSideBtn>{weather && <MobileWeather weather={weather} />}</MobileSideBtn>
           <MobileDay>
             <img
               src={leftarrow}
@@ -185,18 +242,11 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
             />
           </MobileDay>
           <MobileSideBtn>
-            {/* 식당 게시판 자리 (R-0104). 지금 배식 띠와 같은 크기의 빈 상자 */}
-            <div
-              css={css`
-                width: 92px;
-                height: 48px;
-                border-radius: var(--radius_mobile_sm);
-                background: var(--color_02);
-              `}
-            />
+            {/* 없거나 못 불러오면 자리만 비운다 (BR-NOTICE-0004) */}
+            <MobileBriefing sheets={sheetsForWeek(restaurant.briefing ?? [], mondayOf(date))} />
           </MobileSideBtn>
         </MobileHeader>
-        <div>
+        <DayArea>
           <MobileDays>
             {columns.map((column, index) => {
               const DayButton =
@@ -226,15 +276,24 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
             })}
           </MobileDays>
           {isError ? (
-            <div
+            <SliderContent
               css={css`
-                padding: 0 16px;
+                flex: 1;
+                height: auto;
+                min-height: 0;
               `}
             >
-              <ErrorNotice onRetry={() => refetch()} />
-            </div>
+              <div
+                css={css`
+                  padding: 0 16px;
+                `}
+              >
+                <ErrorNotice onRetry={() => refetch()} />
+              </div>
+              {bottom}
+            </SliderContent>
           ) : (
-            <SliderContainer>
+            <SliderContainer ref={sliderBoxRef}>
               {/* 주·요일 수가 바뀌면 다시 만들어 고른 날에서 시작한다 */}
               <Slider key={columns.map(({ iso }) => iso).join()} {...settings} ref={sliderRef}>
                 {boardDays.map((day, index) => (
@@ -243,15 +302,18 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
                       {meals.map((meal, mealIndex) => (
                         <MobileMealMenu key={meal} day={day} meal={meal} first={mealIndex === 0} />
                       ))}
+                      {bottom}
                     </SliderContent>
                   </div>
                 ))}
               </Slider>
             </SliderContainer>
           )}
-        </div>
+        </DayArea>
       </ContentWrapper>
       <MobileFloatingButton />
+      {isLoading && <Loading />}
+      {notices.view && <NoticeSheet notices={notices} mobile />}
     </PageContainer>
   );
 };

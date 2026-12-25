@@ -11,10 +11,13 @@ interface DayProps {
   showArrows?: boolean;
   /** 라벨(점심/저녁)을 주차 아래에 붙일지. 화면이 따로 라벨을 그릴 땐 false. */
   showLabel?: boolean;
+  /** 관리자 메인 화면 고치기: 전역 날짜 대신 이 날짜의 주를 보인다 */
+  fixedDate?: Date;
 }
 
-const Day = ({ time, showArrows = true, showLabel = true }: DayProps) => {
-  const [date, setDate] = useRecoilState(timeState);
+const Day = ({ time, showArrows = true, showLabel = true, fixedDate }: DayProps) => {
+  const [shownDate, setDate] = useRecoilState(timeState);
+  const date = fixedDate ?? shownDate;
   return (
     <div
       css={css`

@@ -4,6 +4,13 @@ import { css } from '@emotion/react';
 /** 오류 글자·테두리 */
 export const ERROR = '#c62828';
 
+/** 지우기·삭제 버튼: [저장하기]와 같은 채운 모양에 색만 빨강 */
+export const dangerCss = css`
+  border-color: ${ERROR};
+  background: ${ERROR};
+  color: var(--background_color_02);
+`;
+
 export const panelCss = css`
   box-sizing: border-box;
   padding: 28px;
@@ -70,6 +77,37 @@ export const inputCss = (state?: 'err' | 'ok') => css`
 export const toolbarCss = css`
   border-bottom: var(--border_default);
   background: var(--background_color_02);
+`;
+
+/** 도구 줄의 탭: 글자와 아래 막대. 식당 안내가 쓴다 */
+export const toolTabCss = css`
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_16);
+  color: var(--color_05);
+  white-space: nowrap;
+  cursor: pointer;
+  &[aria-selected='true'] {
+    font-weight: var(--font_weight_bold);
+    color: #000;
+  }
+  &[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: var(--color_06);
+  }
 `;
 
 /** 도구 줄 안 버튼·선택 상자: 높이 40, 둥글기 10, 좌우 14, 글자 14 굵게 */

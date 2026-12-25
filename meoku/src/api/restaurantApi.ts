@@ -1,6 +1,8 @@
 import axiosInstance from './axiosConfig';
 import { Available } from './adminApi';
 import { RestaurantTemplate } from '../type/restaurant';
+import { BriefingSheet, OriginItem } from '../utils/briefing';
+import { PublicNotice } from './publicApi';
 
 export const fetchTemplates = async (restaurantId: number): Promise<RestaurantTemplate[]> => {
   const response = await axiosInstance.get<RestaurantTemplate[]>(
@@ -51,6 +53,11 @@ export const fetchRestaurantInfo = async (restaurantId: number): Promise<Restaur
   return response.data;
 };
 
+export const restaurantInfoQuery = (restaurantId: number) => ({
+  queryKey: ['restaurantInfo', restaurantId],
+  queryFn: () => fetchRestaurantInfo(restaurantId),
+});
+
 /** 이름을 바꿀 때의 중복 확인. 지금 이름은 쓸 수 있다고 나온다 */
 export const checkNewRestaurantName = async (
   restaurantId: number,
@@ -65,3 +72,102 @@ export const checkNewRestaurantName = async (
 export const changeRestaurantName = async (restaurantId: number, restaurantName: string) => {
   await axiosInstance.put(`/restaurants/${restaurantId}/name`, { restaurantName });
 };
+
+export interface RestaurantGuide {
+  briefing: BriefingSheet[];
+  origin: OriginItem[];
+  originUpdatedDate?: string;
+  /** 저장한 적이 없으면 없음. 받은 그대로 돌려준다 */
+  version?: string;
+}
+
+export const fetchGuide = async (restaurantId: number): Promise<RestaurantGuide> => {
+  const response = await axiosInstance.get<RestaurantGuide>(`/restaurants/${restaurantId}/guide`);
+  return {
+    ...response.data,
+    briefing: response.data.briefing ?? [],
+    origin: response.data.origin ?? [],
+  };
+};
+
+/** 보낸 것만 바꾼다. version 이 다르면 409 */
+export const saveGuide = async (
+  restaurantId: number,
+  body: { version?: string; briefing?: BriefingSheet[]; origin?: OriginItem[] },
+): Promise<RestaurantGuide> => {
+  const response = await axiosInstance.put<RestaurantGuide>(
+    `/restaurants/${restaurantId}/guide`,
+    body,
+  );
+  return {
+    ...response.data,
+    briefing: response.data.briefing ?? [],
+    origin: response.data.origin ?? [],
+  };
+};
+
+export interface AdminNotice extends PublicNotice {
+  /** 받은 그대로 돌려준다 */
+  version: string;
+}
+
+/** 최신순 전부 */
+export const fetchNotices = async (restaurantId: number): Promise<AdminNotice[]> => {
+  const response = await axiosInstance.get<AdminNotice[]>(`/restaurants/${restaurantId}/notices`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const createNotice = async (
+  restaurantId: number,
+  body: { title: string; content: string },
+): Promise<AdminNotice> =>
+  (await axiosInstance.post<AdminNotice>(`/restaurants/${restaurantId}/notices`, body)).data;
+
+/** version 이 다르면 409, 없으면 404 */
+export const updateNotice = async (
+  restaurantId: number,
+  noticeId: number,
+  body: { title: string; content: string; version: string },
+): Promise<AdminNotice> =>
+  (await axiosInstance.put<AdminNotice>(`/restaurants/${restaurantId}/notices/${noticeId}`, body))
+    .data;
+
+export const deleteNotice = async (restaurantId: number, noticeId: number, version: string) => {
+  await axiosInstance.delete(`/restaurants/${restaurantId}/notices/${noticeId}`, {
+    params: { version },
+  });
+};
+
+export interface RestaurantLocation {
+  locationCode?: string;
+  locationName?: string;
+  /** 검색 결과의 전체 이름 (시도 시군구 동) */
+  fullName?: string;
+}
+
+/** 정하지 않았으면 {} */
+export const fetchLocation = async (restaurantId: number): Promise<RestaurantLocation> =>
+  (await axiosInstance.get<RestaurantLocation>(`/restaurants/${restaurantId}/location`)).data ?? {};
+
+/** 띄어쓰기를 무시하고 최대 10개 */
+export const searchLocations = async (
+  restaurantId: number,
+  q: string,
+): Promise<RestaurantLocation[]> => {
+  const response = await axiosInstance.get<RestaurantLocation[]>(
+    `/restaurants/${restaurantId}/location/search`,
+    { params: { q } },
+  );
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+/** null 이면 지운다. 없는 코드는 400 */
+export const saveLocation = async (
+  restaurantId: number,
+  locationCode: string | null,
+): Promise<RestaurantLocation> =>
+  (
+    await axiosInstance.put<RestaurantLocation>(`/restaurants/${restaurantId}/location`, {
+      locationCode,
+    })
+  ).data ?? {};

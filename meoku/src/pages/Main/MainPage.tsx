@@ -13,15 +13,48 @@ import { toMealSections } from '../../utils/menuSections';
 import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
+import BriefingBox from '../../components/guide/BriefingBox';
+import OriginNote from '../../components/guide/OriginNote';
+import SiteFooter from '../../components/guide/SiteFooter';
+import Dim from '../../components/common/Dim';
+import Loading from '../../components/common/Loading';
+import NoticeBell from '../../components/notice/NoticeBell';
+import NoticeSheet from '../../components/notice/NoticeSheet';
+import { useNotices } from '../../hooks/useNotices';
+import WeatherBox from '../../components/guide/WeatherBox';
+import { hasTemperature, useWeather } from '../../hooks/useWeather';
+import { ReactNode } from 'react';
+import { mondayOf, sheetsForWeek } from '../../utils/briefing';
+
+/** 관리자 "메인 화면"(SCR-NOTICE-0006): 고칠 곳만 또렷하고 나머지는 흐리며 눌리지 않는다 */
+export interface MainEdit {
+  /** 메뉴 등록과 같은 식당별 조회로 식단표를 그린다 (비공개 식당도 보이게) */
+  restaurantId: number;
+  /** 화면을 연 날. 그 주를 보인다 */
+  date: Date;
+  briefing: ReactNode;
+  origin: ReactNode;
+  /** 맨 윗줄 나팔 자리 */
+  bell: ReactNode;
+}
 
 interface MainPageProps {
   restaurant: PublicRestaurant;
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
+  edit?: MainEdit;
 }
 
-const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
-  const { boardDays, meals, isError, refetch } = useWeekBoard(restaurant);
+const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
+  const { date, boardDays, meals, isLoading, isError, refetch } = useWeekBoard(restaurant, edit);
+  const editing = Boolean(edit);
+  // 고치기 화면은 공지를 이용자처럼 보지 않는다
+  const notices = useNotices(restaurant.addressCode, !editing);
+  const weather = useWeather(restaurant.addressCode);
+  // 기온이 없거나 못 불러오면 자리만 비우고 배너의 출처도 숨긴다
+  const showWeather = hasTemperature(weather);
+  // 보는 주 순서로 돌린다 (BR-NOTICE-0003)
+  const briefing = sheetsForWeek(restaurant.briefing ?? [], mondayOf(date));
 
   // NEW 태그: 메인 코너마다 앞 2줄만 확인한다 (기존 화면과 같은 범위)
   const tagTargetIds = boardDays.flatMap((day) =>
@@ -51,7 +84,8 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
         min-width: 1240px;
       `}
     >
-      <Navbar>
+      {isLoading && <Loading />}
+      <Navbar bell={edit?.bell ?? <NoticeBell notices={notices} />} dim={editing}>
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
       </Navbar>
       <div
@@ -68,7 +102,19 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
           margin: 1.25rem auto 10px;
         `}
       >
-        <Day time={'점심'} showLabel={false} />
+        <div
+          css={css`
+            position: absolute;
+            left: 10px;
+            display: flex;
+            align-items: center;
+          `}
+        >
+          <Dim on={editing}>{weather && showWeather && <WeatherBox weather={weather} />}</Dim>
+        </div>
+        <Dim on={editing}>
+          <Day time={'점심'} showLabel={false} showArrows={!editing} fixedDate={edit?.date} />
+        </Dim>
         <div
           css={css`
             display: flex;
@@ -80,21 +126,23 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
             justify-content: space-between;
           `}
         >
-          {/* 식당 게시판 자리 (R-0104). 지금 배식 안내와 같은 자리·크기의 빈 상자 */}
-          <div
-            css={css`
-              box-sizing: border-box;
-              width: 285px;
-              height: 96px;
-              border: var(--border_default);
-              border-radius: var(--radius_widget);
-              background: var(--background_color_02);
-              box-shadow: var(--shadow_card);
-            `}
-          />
-          <LunchBtn addressCode={restaurant.addressCode} />
+          {/* 없거나 못 불러오면 자리만 비운다 (BR-NOTICE-0004) */}
+          {edit?.briefing ??
+            (briefing.length > 0 ? (
+              <BriefingBox sheets={briefing} />
+            ) : (
+              <div
+                css={css`
+                  width: 324px;
+                `}
+              />
+            ))}
+          <Dim on={editing}>
+            <LunchBtn addressCode={restaurant.addressCode} />
+          </Dim>
         </div>
       </div>
+      {/* 못 불러오면 고치기 화면에서도 [다시 시도]를 누를 수 있다 */}
       {isError ? (
         <>
           <SectionLabel>{meals[0]}</SectionLabel>
@@ -109,14 +157,19 @@ const MainPage = ({ restaurant, canSwitch }: MainPageProps) => {
           </div>
         </>
       ) : (
-        <WeekMenu
-          days={boardDays}
-          meals={meals}
-          template={restaurant.template}
-          newTagIds={newTagIds}
-        />
+        <Dim on={editing}>
+          <WeekMenu
+            days={boardDays}
+            meals={meals}
+            template={restaurant.template}
+            newTagIds={newTagIds}
+          />
+        </Dim>
       )}
-      <FloatingButton />
+      {edit?.origin ?? <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} />}
+      <SiteFooter dim={editing} weatherSource={showWeather} />
+      {notices.view?.kind === 'list' && <NoticeSheet notices={notices} />}
+      {!editing && <FloatingButton />}
     </div>
   );
 };

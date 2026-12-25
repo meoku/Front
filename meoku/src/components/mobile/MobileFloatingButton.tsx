@@ -230,7 +230,7 @@ const MobileFloatingButton: React.FC<FloatingButtonProps> = ({ onClick }) => {
       },
     },
     {
-      text: '맛집 리스트',
+      text: '맛집지도',
       onClick: () => {
         setIsModalOpen(true);
         setIsMenuVisible(false);

@@ -1,6 +1,7 @@
 // 날 카드(DayCard)와 메뉴 등록이 쓰는 확인 말풍선
 import { css, keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
+import { ERROR } from './adminStyles';
 
 const bubbleIn = keyframes`
   from {
@@ -60,7 +61,7 @@ const ConfirmYes = styled.button`
   padding: 0 8px;
   border: none;
   border-radius: 7px;
-  background: #c62a00;
+  background: ${ERROR};
   color: #fff;
   font-size: 12px;
   font-weight: 700;

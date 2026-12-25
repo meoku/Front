@@ -1,6 +1,7 @@
 // 이용자 화면용 공개 API (로그인 없이)
 import axiosInstance from './axiosConfig';
 import { TemplateContent } from '../type/restaurant';
+import { BriefingSheet, OriginItem } from '../utils/briefing';
 
 export interface PublicRestaurant {
   restaurantName: string;
@@ -9,6 +10,12 @@ export interface PublicRestaurant {
   template: TemplateContent | null;
   /** 날씨·배식 안내를 보여줄 첫 식당인가 */
   firstRestaurantYn: 'Y' | 'N';
+  /** 배식 안내. 비었으면 없음 */
+  briefing?: BriefingSheet[];
+  /** 원산지. 비었으면 없음 */
+  origin?: OriginItem[];
+  /** 원산지 수정 날짜 '2026-12-25' */
+  originUpdatedDate?: string;
 }
 
 export interface RestaurantSearchItem {
@@ -34,4 +41,40 @@ export const searchRestaurants = async (name: string): Promise<RestaurantSearchI
     params: { name },
   });
   return Array.isArray(response.data) ? response.data : [];
+};
+
+export interface PublicNotice {
+  noticeId: number;
+  title: string;
+  content: string;
+  /** '2026-12-25' */
+  createdDate: string;
+}
+
+/** 최신순 100개 */
+export const fetchPublicNotices = async (addressCode: string): Promise<PublicNotice[]> => {
+  const response = await axiosInstance.get<PublicNotice[]>(
+    `/public/restaurants/${encodeURIComponent(addressCode)}/notices`,
+  );
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+/** 모르는 값은 필드가 없다. 위치를 안 정했으면 {}, 오늘 값이 없으면 locationName 만 */
+export interface PublicWeather {
+  locationName?: string;
+  temperature?: number;
+  minTemperature?: number;
+  maxTemperature?: number;
+  /** 기상청 코드 문자열 */
+  skyCondition?: string;
+  precipitationType?: string;
+  feelsLikeTemperature?: number;
+  uvIndex?: number;
+}
+
+export const fetchPublicWeather = async (addressCode: string): Promise<PublicWeather> => {
+  const response = await axiosInstance.get<PublicWeather>(
+    `/public/restaurants/${encodeURIComponent(addressCode)}/weather`,
+  );
+  return response.data ?? {};
 };

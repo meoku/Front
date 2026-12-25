@@ -1,10 +1,16 @@
 // ToggleSwitch.tsx
 import styled from '@emotion/styled';
+import { InputHTMLAttributes } from 'react';
 
 interface ToggleSwitchProps {
   checked: boolean;
   onToggle: (state: boolean) => void;
   label?: string;
+  /** 옆 글자의 label htmlFor 로 이을 때 */
+  id?: string;
+  disabled?: boolean;
+  /** 오류 설명·찾기용 속성 (aria-describedby, data-*) */
+  inputProps?: InputHTMLAttributes<HTMLInputElement> & Record<`data-${string}`, string>;
 }
 
 const SwitchContainer = styled.label`
@@ -24,6 +30,14 @@ const SwitchInput = styled.input`
   }
   &:checked + span:before {
     transform: translateX(20px);
+  }
+  &:disabled + span {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  &:focus-visible + span {
+    outline: 2px solid var(--color_06);
+    outline-offset: 2px;
   }
 `;
 
@@ -51,14 +65,22 @@ const Slider = styled.span`
   }
 `;
 
-function ToggleSwitch({ checked, onToggle, label }: ToggleSwitchProps) {
+function ToggleSwitch({ checked, onToggle, label, id, disabled, inputProps }: ToggleSwitchProps) {
   const handleToggle = () => {
     onToggle(!checked);
   };
 
   return (
     <SwitchContainer>
-      <SwitchInput type="checkbox" aria-label={label} checked={checked} onChange={handleToggle} />
+      <SwitchInput
+        {...inputProps}
+        id={id}
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={handleToggle}
+      />
       <Slider />
     </SwitchContainer>
   );

@@ -1,74 +1,87 @@
 import { css } from '@emotion/react';
-import styled from '@emotion/styled';
 import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
-import { TextR16 } from '../common/Text';
+import ServicePrepareModal from '../modal/ServicePrepareModal';
+import ShareModal from '../modal/ShareModal';
 
-const MobileMain = styled.div`
+const menuItemCss = css`
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100vw;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-  background-color: var(--background_color_02);
-  height: 44px;
-  position: relative;
-  z-index: 50;
-`;
-
-const NavigationMenu = styled.div<NavigationMenuProps>`
-  position: absolute;
-  top: 44px;
-  left: 0;
   width: 100%;
-  background-color: var(--background_color_02);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  transition: max-height 0.3s ease-in-out;
-  overflow: hidden;
-  max-height: ${({ isOpen }) => (isOpen ? '500px' : '0')};
-  z-index: 2;
-  padding: 10px 0 10px 0;
+  height: 44px;
+  padding: 0 20px 0 42px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_16);
+  color: var(--color_06);
 `;
-const MenuItem = styled.div`
-  padding: 10px 0 10px 42px;
-  /* border-bottom: 1px solid #f0f0f0; */
 
-  a {
-    text-decoration: none;
-    color: #000;
-    font-size: var(--font_size_18);
-  }
+const accountButtonCss = css`
+  flex: 1;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color_03);
+  border-radius: var(--radius_mobile_sm);
+  background: var(--background_color_02);
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  color: var(--color_06);
 `;
-interface NavigationMenuProps {
-  isOpen: boolean;
+
+const loginButtonCss = css`
+  border-color: var(--color_01);
+  background: var(--color_01);
+  color: var(--background_color_02);
+`;
+
+interface MobileTopBarProps {
+  /** 로고 옆 식당 이름 */
+  children?: ReactNode;
+  /** 식당 화면의 주소 코드. 있을 때만 공유하기가 나온다 */
+  addressCode?: string;
+  /** 메뉴 버튼 왼쪽의 나팔. 식당 화면에만 있다 */
+  bell?: ReactNode;
 }
 
-/** 모바일 맨 윗줄: 로고와 메뉴 */
-const MobileTopBar = ({ children }: { children?: ReactNode }) => {
-  const [isHamOpen, setIsHamOpen] = useState(false);
-  const toggleHamburger = () => {
-    setIsHamOpen(!isHamOpen);
+/** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 화면이 주간 식단 하나뿐이라 탭 줄은 없다 */
+const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [modal, setModal] = useState<'prepare' | 'share' | null>(null);
+
+  const openModal = (next: 'prepare' | 'share') => {
+    setIsMenuOpen(false);
+    setModal(next);
   };
 
   return (
     <>
-      <MobileMain>
+      <div
+        css={css`
+          position: relative;
+          z-index: 50;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          width: 100vw;
+          height: 44px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+          background: var(--background_color_02);
+        `}
+      >
         <Link to="/">
           <img
             css={css`
-              display: flex;
-              justify-content: center;
-              align-items: center;
+              display: block;
               width: 148px;
               height: 32px;
-              white-space: nowrap;
-              position: relative;
-              left: 10px;
+              margin-left: 10px;
             `}
             src={icNav}
-            alt="image"
+            alt="먹어요 구내식당 홈"
           />
         </Link>
         {/* 로고 오른쪽 10에 식당 이름. 남는 폭만큼 쓴다 */}
@@ -76,56 +89,114 @@ const MobileTopBar = ({ children }: { children?: ReactNode }) => {
           css={css`
             flex: 1;
             min-width: 0;
-            margin-left: 20px;
+            margin-left: 10px;
           `}
         >
           {children}
         </div>
-        <img
+        {bell}
+        <button
+          type="button"
+          aria-label="메뉴"
+          aria-expanded={isMenuOpen}
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
           css={css`
+            flex: none;
             display: flex;
-            justify-content: center;
             align-items: center;
-            white-space: nowrap;
-            position: relative;
-            right: 10px;
+            justify-content: center;
+            width: 44px;
+            height: 43px;
+            margin-right: 4px;
+            padding: 0;
+            border: 0;
+            background: none;
           `}
-          onClick={() => {
-            toggleHamburger();
-          }}
-          src={icHamburger}
-          alt="image"
-        />
-      </MobileMain>
-      {isHamOpen && (
-        <>
-          <div
+        >
+          <img src={icHamburger} alt="" />
+        </button>
+        {isMenuOpen && (
+          <nav
+            aria-label="대메뉴"
             css={css`
-              position: fixed;
-              top: 0;
+              position: absolute;
+              top: 44px;
               left: 0;
               width: 100%;
-              height: 100%;
-              background-color: rgba(0, 0, 0, 0.6);
-              z-index: 1;
+              padding: 0 0 8px;
+              background: var(--background_color_02);
+              box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
             `}
-            onClick={toggleHamburger}
-          />
-          <NavigationMenu isOpen={isHamOpen}>
-            <MenuItem>
-              <TextR16>구내식당표</TextR16>
-              {/* <Link to="/menu1">구내식당표</Link> */}
-            </MenuItem>
-            <MenuItem>
-              <TextR16>맛집리스트</TextR16>
-              {/* <Link to="/menu2">맛집리스트</Link> */}
-            </MenuItem>
-            <MenuItem>
-              <TextR16>AI 추천</TextR16>
-              {/* <Link to="/menu3">AI 추천</Link> */}
-            </MenuItem>
-          </NavigationMenu>
-        </>
+          >
+            {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
+            <div
+              css={css`
+                display: flex;
+                gap: 8px;
+                margin-bottom: 8px;
+                padding: 16px 20px 16px 42px;
+                border-bottom: 1px solid var(--color_02);
+              `}
+            >
+              <button
+                type="button"
+                css={[accountButtonCss, loginButtonCss]}
+                onClick={() => openModal('prepare')}
+              >
+                로그인
+              </button>
+              <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                회원가입
+              </button>
+            </div>
+            <span
+              aria-current="page"
+              css={[
+                menuItemCss,
+                css`
+                  box-sizing: border-box;
+                  font-weight: var(--font_weight_bold);
+                  &::after {
+                    content: '';
+                    width: 6px;
+                    height: 6px;
+                    margin-left: 8px;
+                    border-radius: 50%;
+                    background: var(--color_01);
+                  }
+                `,
+              ]}
+            >
+              구내식당표
+            </span>
+            <button type="button" css={menuItemCss} onClick={() => openModal('prepare')}>
+              맛집지도
+            </button>
+            <button type="button" css={menuItemCss} onClick={() => openModal('prepare')}>
+              AI추천
+            </button>
+            {addressCode && (
+              <button type="button" css={menuItemCss} onClick={() => openModal('share')}>
+                공유하기
+              </button>
+            )}
+          </nav>
+        )}
+      </div>
+      {isMenuOpen && (
+        <div
+          css={css`
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0, 0, 0, 0.6);
+          `}
+          onClick={() => setIsMenuOpen(false)}
+        />
+      )}
+      <ServicePrepareModal isOpen={modal === 'prepare'} onClose={() => setModal(null)} />
+      {modal === 'share' && addressCode && (
+        <ShareModal addressCode={addressCode} onClose={() => setModal(null)} />
       )}
     </>
   );

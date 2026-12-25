@@ -1,9 +1,38 @@
-import axios, { isAxiosError } from 'axios';
+import axios, { InternalAxiosRequestConfig, isAxiosError } from 'axios';
+import { changePending } from './pendingRequests';
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 10000,
 });
+
+/** POST 지만 조회이거나 뒤에서 도는 요청. 로딩을 띄우지 않는다 */
+const QUIET_POSTS = [
+  '/meokumenu/weekdaysmenu',
+  '/meokumenu/searchMenuTag',
+  '/auth/refreshAccessToken',
+  '/auth/checkDuplicateId',
+];
+const showsLoading = (config?: InternalAxiosRequestConfig) =>
+  Boolean(config) &&
+  config?.method !== 'get' &&
+  !QUIET_POSTS.some((url) => config?.url?.startsWith(url));
+
+// 다른 인터셉터보다 먼저 등록해, 토큰 갱신을 기다리는 동안에도 짝이 맞게 센다
+axiosInstance.interceptors.request.use((config) => {
+  if (showsLoading(config)) changePending(1);
+  return config;
+});
+axiosInstance.interceptors.response.use(
+  (response) => {
+    if (showsLoading(response.config)) changePending(-1);
+    return response;
+  },
+  (error) => {
+    if (showsLoading(error?.config)) changePending(-1);
+    return Promise.reject(error);
+  },
+);
 
 // 요청 인터셉터 추가
 axiosInstance.interceptors.request.use(
