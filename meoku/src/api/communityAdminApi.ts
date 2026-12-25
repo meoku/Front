@@ -1,6 +1,6 @@
 // 관리 화면의 게시판·제안
 import axiosInstance from './axiosConfig';
-import { Post, PostKind } from './communityApi';
+import { Post, PostKind, ReportReason } from './communityApi';
 
 export interface CommunitySettings {
   boardYn: 'Y' | 'N';
@@ -20,11 +20,42 @@ export const saveCommunitySettings = async (
 
 export type HiddenBy = 'MANAGER' | 'ADMIN' | 'REPORT';
 
+export interface ReasonCount {
+  reason: ReportReason;
+  count: number;
+}
+
+/** 처리할 신고 하나. 댓글이면 commentId 가 있다 */
+export interface Report {
+  postId: number;
+  commentId: number | null;
+  text: string;
+  hiddenBy: HiddenBy | null;
+  reports: ReasonCount[];
+}
+
+export const fetchReports = async (restaurantId: number): Promise<Report[]> =>
+  (await axiosInstance.get<Report[]>(`${path(restaurantId)}/reports`)).data;
+
+/** [문제없음]: 다시 보이고, 고치기 전에는 더 신고해도 숨지 않는다 */
+export const clearPostReports = async (restaurantId: number, postId: number): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/posts/${postId}/cleared`);
+};
+
+export const clearCommentReports = async (
+  restaurantId: number,
+  commentId: number,
+): Promise<void> => {
+  await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}/cleared`);
+};
+
 /** 관리 화면의 글. locked 면 최고 관리자가 숨긴 것이라 title·content·nickname 이 null 이다 */
 export interface AdminPost extends Omit<Post, 'title'> {
   title: string | null;
   hiddenBy: HiddenBy | null;
   locked: boolean;
+  /** 처리할 신고. 처리했거나 없으면 비어 있다 */
+  reports: ReasonCount[];
 }
 
 export const fetchAdminPosts = async (
@@ -57,6 +88,8 @@ export interface AdminComment {
   gone: boolean;
   hiddenBy: HiddenBy | null;
   locked: boolean;
+  /** 처리할 신고. 처리했거나 없으면 비어 있다 */
+  reports: ReasonCount[];
   replies: AdminComment[];
 }
 

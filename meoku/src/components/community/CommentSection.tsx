@@ -3,7 +3,14 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
-import { Comment, deleteComment, editComment, writeComment } from '../../api/communityApi';
+import {
+  Comment,
+  deleteComment,
+  editComment,
+  reportComment,
+  ReportReason,
+  writeComment,
+} from '../../api/communityApi';
 import { useComments, useMemberAction } from '../../hooks/useCommunity';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
@@ -14,6 +21,7 @@ import CommentForm from './CommentForm';
 import { ConfirmDialog } from './CommunityDialog';
 import LoginPrompt from './LoginPrompt';
 import MoreMenu from './MoreMenu';
+import ReportDialog from './ReportDialog';
 import {
   buttonCss,
   commentCss,
@@ -55,6 +63,7 @@ const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
   } = useComments(addressCode, postId);
   const [open, setOpen] = useState<Open>(null);
   const [deleting, setDeleting] = useState<Comment | null>(null);
+  const [reporting, setReporting] = useState<Comment | null>(null);
   const [pending, setPending] = useState(false);
   // 새로 단 댓글은 맨 끝에 있다. 붙은 칸이나 화면 밖에 가려지지 않게 그 자리를 보인다
   const endRef = useRef<HTMLDivElement>(null);
@@ -124,6 +133,22 @@ const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
     if (deleted) await refetch();
     setPending(false);
     setDeleting(null);
+  };
+
+  const report = async (reason: ReportReason) => {
+    if (!reporting) return;
+    setPending(true);
+    const reported = await run(
+      () => reportComment(addressCode, reporting.commentId, reason),
+      '신고하지 못했어요. 다시 시도해 주세요.',
+    );
+    if (reported) {
+      // ⋯ 안의 [신고 완료]는 접혀 있어 알림으로 알린다
+      notify('신고했어요', true);
+      refetch();
+    }
+    setPending(false);
+    setReporting(null);
   };
 
   const slot = `${memberId}:${addressCode}:${postId}:comment`;
@@ -204,6 +229,17 @@ const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
                             },
                           ]),
                       { label: '삭제', onClick: () => setDeleting(comment) },
+                    ]}
+                  />
+                )}
+                {!comment.mine && !comment.restaurant && canTry && (
+                  <MoreMenu
+                    items={[
+                      {
+                        label: comment.reported ? '신고 완료' : '신고하기',
+                        disabled: comment.reported,
+                        onClick: () => check() && setReporting(comment),
+                      },
                     ]}
                   />
                 )}
@@ -351,6 +387,9 @@ const CommentSection = ({ postId, count, onExpired }: CommentSectionProps) => {
               </div>
             )
           : writeBox)}
+      {reporting && (
+        <ReportDialog pending={pending} onCancel={() => setReporting(null)} onReport={report} />
+      )}
       {deleting && (
         <ConfirmDialog
           title="댓글을 삭제할까요?"

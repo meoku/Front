@@ -1,3 +1,5 @@
+import { ReportReason } from '../api/communityApi';
+
 /** 탈퇴한 사람의 글은 남고 이름만 바뀐다 (BR-COMMUNITY-0009) */
 export const writerName = (nickname: string | null) => nickname ?? '탈퇴한 회원';
 
@@ -14,3 +16,10 @@ export const postDay = (createdDate: string) => {
 /** '10.01 12:48' */
 export const postTime = (createdDate: string) =>
   `${postDay(createdDate)} ${createdDate.slice(11, 16)}`;
+
+export const REPORT_REASONS: Record<ReportReason, string> = {
+  ABUSE: '욕설·비방',
+  AD: '광고·도배',
+  PRIVACY: '개인정보',
+  ETC: '기타',
+};

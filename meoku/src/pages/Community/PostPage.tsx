@@ -5,12 +5,13 @@ import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { deletePost } from '../../api/communityApi';
+import { deletePost, reportPost, ReportReason } from '../../api/communityApi';
 import { ConfirmDialog } from '../../components/community/CommunityDialog';
 import CommunityLayout from '../../components/community/CommunityLayout';
 import CommentSection from '../../components/community/CommentSection';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
+import ReportDialog from '../../components/community/ReportDialog';
 import {
   buttonCss,
   emptyCss,
@@ -20,7 +21,7 @@ import {
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
-import { isNotFound, usePost } from '../../hooks/useCommunity';
+import { isNotFound, useMemberAction, usePost } from '../../hooks/useCommunity';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
@@ -32,7 +33,9 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const navigate = useNavigate();
   const { state } = useLocation();
   const queryClient = useQueryClient();
+  const { canTry, check, loginNeeded, closeLogin } = useMemberAction();
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [pending, setPending] = useState(false);
   const postId = Number(useParams().postId);
   const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
@@ -62,6 +65,23 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
       setPending(false);
       setDeleting(false);
     }
+  };
+
+  const report = async (reason: ReportReason) => {
+    setPending(true);
+    try {
+      await reportPost(addressCode, postId, reason);
+      // ⋯ 안의 [신고 완료]는 접혀 있어 알림으로 알린다
+      notify('신고했어요', true);
+    } catch (err) {
+      if (getErrorStatus(err) === 401) onExpired();
+      else notify(getErrorMessage(err, '신고하지 못했어요. 다시 시도해 주세요.'));
+    }
+    setPending(false);
+    setReporting(false);
+    // 세 번째 신고면 글이 숨어 볼 수 없게 된다
+    refetch();
+    queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'posts'] });
   };
 
   return (
@@ -105,6 +125,17 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
               ]}
             />
           )}
+          {!post.mine && canTry && (
+            <MoreMenu
+              items={[
+                {
+                  label: post.reported ? '신고 완료' : '신고하기',
+                  disabled: post.reported,
+                  onClick: () => check() && setReporting(true),
+                },
+              ]}
+            />
+          )}
         </div>
         {post.hidden && (
           <p
@@ -131,6 +162,10 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
         >
           {post.content}
         </p>
+        {reporting && (
+          <ReportDialog pending={pending} onCancel={() => setReporting(false)} onReport={report} />
+        )}
+        {loginNeeded && <LoginPrompt onClose={closeLogin} />}
         {deleting && (
           <ConfirmDialog
             title="글을 삭제할까요?"

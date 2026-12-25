@@ -1,9 +1,10 @@
 // 관리 화면의 댓글: 식당 이름으로 달고 고치고 지우며, 회원 댓글은 숨기기만 한다 (BR-COMMUNITY-0004·0006)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AdminComment,
+  clearCommentReports,
   deleteRestaurantComment,
   editRestaurantComment,
   fetchAdminComments,
@@ -25,6 +26,7 @@ import {
 } from '../../community/communityStyles';
 import AdminButton from '../AdminButton';
 import AdminDialog from '../AdminDialog';
+import ReportStrip from './ReportStrip';
 
 const MAX = 500;
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
@@ -36,6 +38,10 @@ interface AdminCommentsProps {
   writer: string;
   postId: number;
   notify: (text: string) => void;
+  /** 신고 목록에서 고른 댓글. 그 자리로 내려간다 */
+  focusId: number | null;
+  /** 신고를 처리했다 */
+  onHandled: () => void;
 }
 
 const AdminComments = ({
@@ -44,6 +50,8 @@ const AdminComments = ({
   writer,
   postId,
   notify,
+  focusId,
+  onHandled,
 }: AdminCommentsProps) => {
   const queryClient = useQueryClient();
   const {
@@ -72,6 +80,7 @@ const AdminComments = ({
     } catch (error) {
       notify(getErrorMessage(error, failed));
       refetch();
+      queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'reports'] });
       return false;
     } finally {
       setPending(false);
@@ -79,6 +88,21 @@ const AdminComments = ({
   };
 
   const close = () => setOpen(null);
+
+  const loaded = comments !== undefined;
+  useEffect(() => {
+    if (loaded && focusId !== null)
+      document.getElementById(`comment-${focusId}`)?.scrollIntoView({ block: 'center' });
+  }, [loaded, focusId]);
+
+  /** 숨기기·되돌리기·[문제없음] */
+  const change = (comment: AdminComment, task: () => Promise<void>) =>
+    run(async () => {
+      await task();
+      await refetch();
+    }).then((saved) => {
+      if (saved && comment.reports.length > 0) onHandled();
+    });
 
   if (!comments) return isError ? <ErrorNotice onRetry={() => refetch()} /> : <Loading />;
 
@@ -97,7 +121,7 @@ const AdminComments = ({
         : null;
     return (
       <div key={commentId}>
-        <div css={commentCss(reply)}>
+        <div id={`comment-${commentId}`} css={commentCss(reply)}>
           {placeholder ? (
             <p css={goneCss}>{placeholder}</p>
           ) : (
@@ -129,19 +153,20 @@ const AdminComments = ({
                       </AdminButton>
                     </>
                   ) : (
-                    <AdminButton
-                      type="button"
-                      small
-                      aria-disabled={pending}
-                      onClick={() =>
-                        run(async () => {
-                          await setCommentHidden(restaurantId, commentId, !hiddenBy);
-                          await refetch();
-                        })
-                      }
-                    >
-                      {hiddenBy ? '되돌리기' : '숨기기'}
-                    </AdminButton>
+                    comment.reports.length === 0 && (
+                      <AdminButton
+                        type="button"
+                        small
+                        aria-disabled={pending}
+                        onClick={() =>
+                          change(comment, () =>
+                            setCommentHidden(restaurantId, commentId, !hiddenBy),
+                          )
+                        }
+                      >
+                        {hiddenBy ? '되돌리기' : '숨기기'}
+                      </AdminButton>
+                    )
                   )}
                 </span>
               </div>
@@ -177,6 +202,19 @@ const AdminComments = ({
                 >
                   {comment.content}
                 </p>
+              )}
+              {comment.reports.length > 0 && (
+                <ReportStrip
+                  reports={comment.reports}
+                  hidden={hiddenBy !== null}
+                  pending={pending}
+                  onHide={() =>
+                    change(comment, () => setCommentHidden(restaurantId, commentId, true))
+                  }
+                  onClear={() =>
+                    change(comment, () => clearCommentReports(restaurantId, commentId))
+                  }
+                />
               )}
               {!reply && !hiddenBy && !isOpen('edit') && (
                 <button

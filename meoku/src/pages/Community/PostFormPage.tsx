@@ -21,6 +21,7 @@ import { isNotFound, useMemberAction, usePost } from '../../hooks/useCommunity';
 import { useDraft } from '../../hooks/useDraft';
 import { useMember } from '../../hooks/useMember';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { rememberReturnTo } from '../../utils/returnTo';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 const MAX_TITLE = 40;
@@ -226,11 +227,20 @@ const EditForm = ({ writer, postId }: { writer: string; postId: number }) => {
   return <ErrorNotice onRetry={() => refetch()} />;
 };
 
+/** 비로그인이 글쓰기에 오면 바로 로그인 화면으로. 로그인하면 이 화면으로 돌아온다 */
+const ToLogin = () => {
+  const navigate = useNavigate();
+  useEffect(() => {
+    rememberReturnTo();
+    navigate('/login', { replace: true });
+  }, [navigate]);
+  return null;
+};
+
 const FormGate = () => {
   const { postId } = useParams();
   const { addressCode } = useRestaurant().restaurant;
   const board = `/restaurants/${addressCode}/board`;
-  const navigate = useNavigate();
   const { status, me, isMyRestaurant } = useMember();
   const { canTry } = useMemberAction();
   // 쓰는 동안 로그인이 풀려도 누가 쓰던 글인지 기억한다
@@ -252,7 +262,7 @@ const FormGate = () => {
   }
   if (status === 'member' && !writer) return <Loading />;
   if (status === 'guest' && canTry) {
-    return <LoginPrompt replace onClose={() => navigate(board, { replace: true })} />;
+    return <ToLogin />;
   }
   return <Navigate to={board} replace />;
 };

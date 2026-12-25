@@ -1,22 +1,26 @@
 // 관리 화면의 글: 왼쪽 목록, 오른쪽 고른 글. 숨긴 것도 모두 보인다 (BR-COMMUNITY-0006)
 import { css } from '@emotion/react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
   AdminPost,
+  clearPostReports,
   fetchAdminPost,
   fetchAdminPosts,
+  fetchReports,
+  Report,
   setPostHidden,
 } from '../../../api/communityAdminApi';
 import { getErrorMessage, getErrorStatus } from '../../../utils/apiError';
-import { postDay, postTime, writerName } from '../../../utils/postText';
+import { postDay, postTime, REPORT_REASONS, writerName } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import { darkTagCss, emptyCss, metaCss, tagCss } from '../../community/communityStyles';
 import AdminButton from '../AdminButton';
 import Toast from '../Toast';
-import { panelCss } from '../adminStyles';
+import { panelCss, toolbarCss } from '../adminStyles';
 import AdminComments from './AdminComments';
+import ReportStrip, { reportTotal } from './ReportStrip';
 
 const listItemCss = css`
   display: block;
@@ -106,6 +110,66 @@ const ListItem = ({ post, selected, onSelect }: ListItemProps) => (
   </button>
 );
 
+const listTitleCss = css`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const ReportItem = ({
+  report,
+  selected,
+  onSelect,
+}: {
+  report: Report;
+  selected: boolean;
+  onSelect: () => void;
+}) => (
+  <button type="button" aria-current={selected} onClick={onSelect} css={listItemCss}>
+    <span
+      css={css`
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 24px;
+        font-size: var(--font_size_16);
+      `}
+    >
+      <span
+        css={[
+          listTitleCss,
+          selected &&
+            css`
+              font-weight: var(--font_weight_bold);
+            `,
+        ]}
+      >
+        {report.text}
+      </span>
+      {report.hiddenBy && <span css={darkTagCss}>숨김</span>}
+      <span css={tagCss}>{report.commentId === null ? '글' : '댓글'}</span>
+    </span>
+    <span
+      css={css`
+        display: flex;
+        gap: 10px;
+        margin-top: 4px;
+        font-size: var(--font_size_12);
+        line-height: 18px;
+        color: var(--color_05);
+      `}
+    >
+      <span>신고 {reportTotal(report.reports)}</span>
+      {report.reports.map(({ reason, count }) => (
+        <span key={reason}>
+          {REPORT_REASONS[reason]} {count}
+        </span>
+      ))}
+    </span>
+  </button>
+);
+
 interface PostDetailProps {
   restaurantId: number;
   restaurantName: string;
@@ -113,9 +177,21 @@ interface PostDetailProps {
   postId: number;
   /** 실패한 이유 */
   notify: (text: string) => void;
+  /** 신고 목록에서 고른 댓글 */
+  focusId: number | null;
+  /** 신고를 처리했다 */
+  onHandled: () => void;
 }
 
-const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: PostDetailProps) => {
+const PostDetail = ({
+  restaurantId,
+  restaurantName,
+  postId,
+  notify,
+  writer,
+  focusId,
+  onHandled,
+}: PostDetailProps) => {
   const queryClient = useQueryClient();
   const queryKey = ['adminCommunity', restaurantId, 'post', postId];
   const {
@@ -124,11 +200,12 @@ const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: Po
     refetch,
   } = useQuery({ queryKey, queryFn: () => fetchAdminPost(restaurantId, postId) });
   const [pending, setPending] = useState(false);
-  // 그사이 지워졌거나 최고 관리자가 숨겼으면 왼쪽 목록도 다시 읽는다
+  // 그사이 지워졌거나 최고 관리자가 숨겼으면 왼쪽의 두 목록도 다시 읽는다
   const lost = getErrorStatus(error) === 404 || post?.locked === true;
   useEffect(() => {
-    if (lost)
-      queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'posts'] });
+    if (!lost) return;
+    queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'posts'] });
+    queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'reports'] });
   }, [lost, queryClient, restaurantId]);
 
   if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 글이에요</p>;
@@ -136,17 +213,20 @@ const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: Po
   // 보는 사이에 최고 관리자가 숨겼다
   if (post.locked) return <p css={emptyCss}>운영자가 숨긴 글이에요</p>;
 
-  const toggle = async () => {
+  /** 숨기기·되돌리기·[문제없음] */
+  const change = async (task: () => Promise<unknown>) => {
     if (pending) return;
     setPending(true);
     try {
       // 저장하기 전에 읽던 옛 값이 늦게 와서 덮지 않게 한다
       await queryClient.cancelQueries({ queryKey });
-      const saved = await setPostHidden(restaurantId, postId, !post.hiddenBy);
-      queryClient.setQueryData(queryKey, saved);
+      await task();
+      await refetch();
+      if (post.reports.length > 0) onHandled();
     } catch (err) {
       notify(getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'));
       refetch();
+      queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'reports'] });
     } finally {
       setPending(false);
       queryClient.invalidateQueries({ queryKey: ['adminCommunity', restaurantId, 'posts'] });
@@ -181,17 +261,19 @@ const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: Po
         <span>{postTime(post.createdDate)}</span>
         {post.edited && <span>수정됨</span>}
         <span>좋아요 {post.likeCount}</span>
-        <AdminButton
-          type="button"
-          small
-          aria-disabled={pending}
-          onClick={toggle}
-          css={css`
-            margin-left: auto;
-          `}
-        >
-          {post.hiddenBy ? '되돌리기' : '숨기기'}
-        </AdminButton>
+        {post.reports.length === 0 && (
+          <AdminButton
+            type="button"
+            small
+            aria-disabled={pending}
+            onClick={() => change(() => setPostHidden(restaurantId, postId, !post.hiddenBy))}
+            css={css`
+              margin-left: auto;
+            `}
+          >
+            {post.hiddenBy ? '되돌리기' : '숨기기'}
+          </AdminButton>
+        )}
       </div>
       <p
         css={css`
@@ -206,26 +288,101 @@ const PostDetail = ({ restaurantId, restaurantName, postId, notify, writer }: Po
       >
         {post.content}
       </p>
+      {post.reports.length > 0 && (
+        <ReportStrip
+          reports={post.reports}
+          hidden={post.hiddenBy !== null}
+          pending={pending}
+          onHide={() => change(() => setPostHidden(restaurantId, postId, true))}
+          onClear={() => change(() => clearPostReports(restaurantId, postId))}
+        />
+      )}
       <AdminComments
         restaurantId={restaurantId}
         restaurantName={restaurantName}
         writer={writer}
         postId={postId}
         notify={notify}
+        focusId={focusId}
+        onHandled={onHandled}
       />
     </>
   );
 };
+
+const listCss = [
+  panelCss,
+  css`
+    flex: none;
+    width: 420px;
+    padding: 0;
+    overflow: hidden;
+  `,
+];
+
+const tabCss = css`
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_14);
+  color: var(--color_05);
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    border-color: var(--color_06);
+    background: var(--background_color_02);
+    font-weight: var(--font_weight_bold);
+    color: #000;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: 1px;
+  }
+`;
 
 interface PostManagerProps {
   restaurantId: number;
   restaurantName: string;
   /** 쓰는 관리자의 아이디 */
   writer: string;
+  /** 탭과 같은 줄 오른쪽의 켜고 끄기 */
+  switches: ReactNode;
 }
 
-const PostManager = ({ restaurantId, restaurantName, writer }: PostManagerProps) => {
+type Tab = 'report' | 'board';
+
+const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
+
+const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostManagerProps) => {
+  const [tab, setTab] = useState<Tab | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  const [pickedReport, setPickedReport] = useState<Report | null>(null);
+  const {
+    data: reports,
+    isError: reportsFailed,
+    refetch: refetchReports,
+  } = useQuery({
+    queryKey: ['adminCommunity', restaurantId, 'reports'],
+    queryFn: () => fetchReports(restaurantId),
+  });
+  // 처리할 신고가 있으면 신고부터 연다. 보는 사이에 탭이 바뀌지 않게 한 번만 정한다
+  useEffect(() => {
+    if (reports || reportsFailed) setTab((prev) => prev ?? (reports?.length ? 'report' : 'board'));
+  }, [reports, reportsFailed]);
+  useEffect(() => {
+    if (reports) setPickedReport((prev) => prev ?? reports[0] ?? null);
+  }, [reports]);
+  /** 보던 신고를 처리했으면 다음 신고를 연다. 아직 목록에 있으면(그사이 다른 것을 골랐거나 같은 글의 다른 신고) 그대로 둔다 */
+  const openNext = async () => {
+    const left = (await refetchReports()).data;
+    if (left) {
+      setPickedReport((prev) =>
+        prev && left.some((report) => isSame(report, prev)) ? prev : (left[0] ?? null),
+      );
+    }
+  };
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const {
     data,
@@ -250,93 +407,145 @@ const PostManager = ({ restaurantId, restaurantName, writer }: PostManagerProps)
     if (first !== undefined) setPicked((prev) => prev ?? first);
   }, [first]);
 
+  const reportList = !reports ? (
+    reportsFailed ? (
+      <ErrorNotice onRetry={() => refetchReports()} />
+    ) : (
+      <Loading />
+    )
+  ) : (
+    <section aria-label="처리할 신고" css={listCss}>
+      {reports.length === 0 && <p css={emptyCss}>처리할 신고가 없어요</p>}
+      {reports.map((report) => (
+        <ReportItem
+          key={`${report.postId}-${report.commentId}`}
+          report={report}
+          selected={pickedReport !== null && isSame(report, pickedReport)}
+          onSelect={() => setPickedReport(report)}
+        />
+      ))}
+    </section>
+  );
+
+  const postList = !posts ? (
+    isError ? (
+      <ErrorNotice onRetry={() => refetch()} />
+    ) : (
+      <Loading />
+    )
+  ) : (
+    <section aria-label="글 목록" css={listCss}>
+      {posts.length === 0 && <p css={emptyCss}>아직 글이 없어요.</p>}
+      {posts.map((post) => (
+        <ListItem
+          key={post.postId}
+          post={post}
+          selected={post.postId === picked}
+          onSelect={() => setPicked(post.postId)}
+        />
+      ))}
+      {hasNextPage && (
+        <div
+          css={css`
+            display: flex;
+            justify-content: center;
+            padding: 12px;
+          `}
+        >
+          <AdminButton
+            type="button"
+            aria-disabled={isFetchingNextPage}
+            onClick={() => !isFetchingNextPage && fetchNextPage()}
+          >
+            {isFetchNextPageError ? '다시 시도' : '더보기'}
+          </AdminButton>
+        </div>
+      )}
+      {isFetchingNextPage && <Loading />}
+    </section>
+  );
+
+  const shownId = tab === 'report' ? pickedReport?.postId : picked;
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'report', label: reports ? `신고 ${reports.length}` : '신고' },
+    { key: 'board', label: '게시판' },
+  ];
+
   return (
-    <main
-      css={css`
-        display: flex;
-        align-items: flex-start;
-        gap: 20px;
-        padding: 28px 40px 56px;
-      `}
-    >
-      {!posts ? (
-        isError ? (
-          <ErrorNotice onRetry={() => refetch()} />
-        ) : (
-          <Loading />
-        )
-      ) : (
-        <>
+    <>
+      <div
+        css={[
+          toolbarCss,
+          css`
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: border-box;
+            height: 68px;
+            padding: 0 40px;
+          `,
+        ]}
+      >
+        <div
+          css={css`
+            display: flex;
+            gap: 8px;
+          `}
+        >
+          {tabs.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => setTab(key)}
+              css={tabCss}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {switches}
+      </div>
+      <main
+        css={css`
+          display: flex;
+          align-items: flex-start;
+          gap: 20px;
+          padding: 28px 40px 56px;
+        `}
+      >
+        {tab === null ? <Loading /> : tab === 'report' ? reportList : postList}
+        {tab !== null && shownId != null && (
           <section
-            aria-label="글 목록"
+            aria-label="고른 글"
             css={[
               panelCss,
               css`
-                flex: none;
-                width: 420px;
-                padding: 0;
-                overflow: hidden;
+                flex: 1;
+                min-width: 0;
+                padding: 28px 32px;
               `,
             ]}
           >
-            {posts.length === 0 && <p css={emptyCss}>아직 글이 없어요.</p>}
-            {posts.map((post) => (
-              <ListItem
-                key={post.postId}
-                post={post}
-                selected={post.postId === picked}
-                onSelect={() => setPicked(post.postId)}
-              />
-            ))}
-            {hasNextPage && (
-              <div
-                css={css`
-                  display: flex;
-                  justify-content: center;
-                  padding: 12px;
-                `}
-              >
-                <AdminButton
-                  type="button"
-                  aria-disabled={isFetchingNextPage}
-                  onClick={() => !isFetchingNextPage && fetchNextPage()}
-                >
-                  {isFetchNextPageError ? '다시 시도' : '더보기'}
-                </AdminButton>
-              </div>
-            )}
-            {isFetchingNextPage && <Loading />}
+            <PostDetail
+              key={shownId}
+              restaurantId={restaurantId}
+              restaurantName={restaurantName}
+              writer={writer}
+              postId={shownId}
+              notify={(text) => setNotice({ id: Date.now(), text })}
+              focusId={tab === 'report' ? (pickedReport?.commentId ?? null) : null}
+              onHandled={openNext}
+            />
           </section>
-          {picked !== null && (
-            <section
-              aria-label="고른 글"
-              css={[
-                panelCss,
-                css`
-                  flex: 1;
-                  min-width: 0;
-                  padding: 28px 32px;
-                `,
-              ]}
-            >
-              <PostDetail
-                key={picked}
-                restaurantId={restaurantId}
-                restaurantName={restaurantName}
-                writer={writer}
-                postId={picked}
-                notify={(text) => setNotice({ id: Date.now(), text })}
-              />
-            </section>
-          )}
-        </>
-      )}
+        )}
+      </main>
       {notice && (
         <Toast key={notice.id} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}
-    </main>
+    </>
   );
 };
 

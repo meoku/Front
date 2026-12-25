@@ -1,4 +1,4 @@
-// SCR-AUTH-0006 로그인 안내 창
+// SCR-AUTH-0006 로그인 안내 창. 보던 화면에서 바로 하는 일(좋아요, 댓글, 신고)과 쓰다가 로그인이 풀린 때 (REQ-0007)
 import { css } from '@emotion/react';
 import { isMobile } from 'react-device-detect';
 import { useNavigate } from 'react-router-dom';
@@ -53,7 +53,7 @@ const LoginPrompt = ({ onClose, replace = false }: LoginPromptProps) => {
           color: var(--color_05);
         `}
       >
-        좋아요와 글쓰기는
+        좋아요와 댓글은
         <br />
         로그인한 뒤에 할 수 있어요.
       </p>

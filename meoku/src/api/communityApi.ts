@@ -145,3 +145,21 @@ export const editComment = async (
 export const deleteComment = async (addressCode: string, commentId: number): Promise<void> => {
   await axiosInstance.delete(commentPath(addressCode, commentId));
 };
+
+export type ReportReason = 'ABUSE' | 'AD' | 'PRIVACY' | 'ETC';
+
+export const reportPost = async (
+  addressCode: string,
+  postId: number,
+  reason: ReportReason,
+): Promise<void> => {
+  await axiosInstance.post(`${postsPath(addressCode, true)}/${postId}/reports`, { reason });
+};
+
+export const reportComment = async (
+  addressCode: string,
+  commentId: number,
+  reason: ReportReason,
+): Promise<void> => {
+  await axiosInstance.post(`${commentPath(addressCode, commentId)}/reports`, { reason });
+};

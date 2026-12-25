@@ -5,7 +5,6 @@ import { isMobile } from 'react-device-detect';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Post } from '../../api/communityApi';
 import CommunityLayout from '../../components/community/CommunityLayout';
-import LoginPrompt from '../../components/community/LoginPrompt';
 import {
   buttonCss,
   emptyCss,
@@ -203,7 +202,7 @@ const BoardList = () => {
 const WriteButton = () => {
   const { addressCode } = useRestaurant().restaurant;
   const navigate = useNavigate();
-  const { canTry, check, loginNeeded, closeLogin } = useMemberAction();
+  const { status, canTry, check } = useMemberAction();
   if (!canTry) return null;
   return (
     <div
@@ -217,14 +216,14 @@ const WriteButton = () => {
       <button
         type="button"
         onClick={() =>
-          check() &&
+          // 다른 화면으로 가는 일이라 비로그인이면 안내 창 없이 글쓰기 화면이 로그인으로 보낸다 (REQ-0007)
+          (status === 'guest' || check()) &&
           navigate(`/restaurants/${addressCode}/board/new`, { state: { fromList: true } })
         }
         css={[buttonCss, primaryButtonCss]}
       >
         글쓰기
       </button>
-      {loginNeeded && <LoginPrompt onClose={closeLogin} />}
     </div>
   );
 };
