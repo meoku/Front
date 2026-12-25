@@ -10,6 +10,8 @@ export interface SignUpValues extends Profile {
   email: string;
   /** 인증번호를 보낸 이메일. 화면을 오가도 받은 번호를 쓸 수 있다 */
   codeSentTo: string;
+  /** 적은 인증번호. 확인된 뒤에도 그대로 보인다 */
+  code: string;
   /** 인증번호를 확인하고 받은 것. 이메일을 고치면 지운다 */
   emailToken: string;
   termsAgreed: boolean;
@@ -22,6 +24,7 @@ export const EMPTY: SignUpValues = {
   passwordConfirm: '',
   email: '',
   codeSentTo: '',
+  code: '',
   emailToken: '',
   termsAgreed: false,
   over14: false,

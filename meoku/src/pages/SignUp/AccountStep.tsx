@@ -31,12 +31,11 @@ const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice | 
 
 const AccountStep = () => {
   const { values, errors, change, notice, toInfo } = useSignUp();
-  const { id, password, passwordConfirm, email, emailToken, codeSentTo: sentTo } = values;
+  const { id, password, passwordConfirm, email, code, emailToken, codeSentTo: sentTo } = values;
   const { status: idStatus, recheck } = useAvailability(id, isId(id), 'memberId', (value) =>
     checkAvailable('id', value),
   );
 
-  const [code, setCode] = useState('');
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [emailNotice, setEmailNotice] = useState<Notice | null>(null);
@@ -46,6 +45,8 @@ const AccountStep = () => {
   // 늦게 온 응답이 그사이 고친 이메일을 확인된 것으로 만들지 않게 한다
   const latestEmail = useRef(email);
   latestEmail.current = email;
+  const latestCode = useRef(code);
+  latestCode.current = code;
 
   const passwordOk = isPassword(password);
   const same = password !== '' && password === passwordConfirm;
@@ -69,8 +70,7 @@ const AccountStep = () => {
     try {
       await sendEmailCode(email);
       if (latestEmail.current === email) {
-        change({ codeSentTo: email });
-        setCode('');
+        change({ codeSentTo: email, code: '', emailToken: '' });
         setCodeNotice(null);
         setEmailNotice({ text: '메일을 보냈어요. 1분 뒤에 다시 받을 수 있어요.' });
         setWaiting(true);
@@ -90,7 +90,7 @@ const AccountStep = () => {
   const enterCode = async (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 6);
     if (digits === code) return; // 같은 번호를 다시 보내 틀린 횟수를 쓰지 않는다
-    setCode(digits);
+    change({ code: digits });
     if (digits.length < 6) {
       setCodeNotice(null);
       return;
@@ -98,15 +98,15 @@ const AccountStep = () => {
     setCodeNotice({ text: '확인하고 있어요...' });
     try {
       const token = await checkEmailCode(sentTo, digits);
-      if (latestEmail.current === sentTo) change({ emailToken: token });
+      if (latestEmail.current === sentTo) change({ emailToken: token, code: digits });
     } catch (err) {
-      if (latestEmail.current !== sentTo) return;
+      if (latestEmail.current !== sentTo || latestCode.current !== digits) return;
       const text = getErrorMessage(err, '확인하지 못했어요. 다시 적어 주세요.');
       setCodeNotice({ state: 'err', text });
     }
   };
 
-  // 확인되면 인증번호 칸이 꺼져 포커스를 잃는다. 누를 수 있으면 [다음]으로 옮긴다
+  // 확인되면 더 적을 것이 없으니, 누를 수 있으면 [다음]으로 옮긴다
   const form = useRef<HTMLFormElement>(null);
   const wasConfirmed = useRef(emailToken !== '');
   useEffect(() => {
@@ -125,17 +125,22 @@ const AccountStep = () => {
       ? { state: 'good', text: '사용할 수 있는 비밀번호입니다.' }
       : { state: 'err', text: PASSWORD_RULE_TEXT };
 
-  const confirmNotice: Notice | null = !passwordConfirm
-    ? null
-    : same
-      ? { state: 'good', text: '비밀번호가 일치합니다.' }
-      : { state: 'err', text: '비밀번호가 일치하지 않습니다.' };
+  // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
+  const confirmNotice: Notice | null =
+    !passwordConfirm || !passwordOk
+      ? null
+      : same
+        ? { state: 'good', text: '비밀번호가 일치합니다.' }
+        : { state: 'err', text: '비밀번호가 일치하지 않습니다.' };
 
   const shownEmailNotice: Notice | null = errors.email
     ? { state: 'err', text: errors.email }
     : emailToken
-      ? { state: 'good', text: '이메일이 확인됐습니다.' }
+      ? null
       : emailNotice;
+  const shownCodeNotice: Notice | null = emailToken
+    ? { state: 'good', text: '이메일이 확인됐습니다.' }
+    : codeNotice;
 
   return (
     <form
@@ -226,11 +231,10 @@ const AccountStep = () => {
           maxLength={100}
           value={email}
           onChange={(e) => {
-            change({ email: e.target.value, emailToken: '', codeSentTo: '' });
+            change({ email: e.target.value, emailToken: '', codeSentTo: '', code: '' });
             // 1분 제한은 이메일마다 따로다. 같은 이메일이면 서버가 막는다
             setWaiting(false);
             clearTimeout(timer.current);
-            setCode('');
             setCodeNotice(null);
             setEmailNotice(null);
           }}
@@ -243,36 +247,35 @@ const AccountStep = () => {
           state={shownEmailNotice?.state}
           message={shownEmailNotice?.text}
           beside={
-            !emailToken && (
-              <button
-                type="button"
-                onClick={send}
-                disabled={waiting}
-                css={[
-                  secondaryCss,
-                  css`
-                    width: 104px;
-                    height: ${FIELD_HEIGHT}px;
-                    padding: 0;
-                  `,
-                ]}
-              >
-                {sentTo ? '다시 받기' : '인증번호 받기'}
-              </button>
-            )
+            <button
+              type="button"
+              onClick={send}
+              disabled={waiting || emailToken !== ''}
+              css={[
+                secondaryCss,
+                css`
+                  width: 104px;
+                  height: ${FIELD_HEIGHT}px;
+                  padding: 0;
+                `,
+              ]}
+            >
+              {sentTo ? '다시 받기' : '인증번호 받기'}
+            </button>
           }
         />
-        {/* 메일을 보낸 뒤에만 보이고, 확인되면 사라진다 */}
-        {sentTo && !emailToken && (
+        {/* 메일을 보낸 뒤에 나오고, 확인되면 적은 번호 그대로 잠긴다 */}
+        {sentTo && (
           <TextField
             label="인증번호"
             hint="메일로 받은 6자리 숫자"
             inputMode="numeric"
             autoComplete="one-time-code"
             value={code}
+            readOnly={emailToken !== ''}
             onChange={(e) => enterCode(e.target.value)}
-            state={codeNotice?.state}
-            message={codeNotice?.text}
+            state={shownCodeNotice?.state}
+            message={shownCodeNotice?.text}
           />
         )}
       </div>

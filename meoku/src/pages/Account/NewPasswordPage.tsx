@@ -181,8 +181,13 @@ const NewPasswordPage = () => {
           '새 비밀번호 확인',
           confirm,
           setConfirm,
-          !confirm ? undefined : matches ? 'good' : 'err',
-          !confirm ? '' : matches ? '비밀번호가 일치합니다.' : '비밀번호가 일치하지 않습니다.',
+          !confirm || !ruleMet ? undefined : matches ? 'good' : 'err',
+          // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
+          !confirm || !ruleMet
+            ? ''
+            : matches
+              ? '비밀번호가 일치합니다.'
+              : '비밀번호가 일치하지 않습니다.',
         )}
         <button
           type="submit"

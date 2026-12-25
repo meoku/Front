@@ -27,6 +27,9 @@ export const boxCss = (error: boolean) => css`
   font-size: var(--font_size_16);
   line-height: 24px;
   color: #000;
+  &[readonly] {
+    background: var(--color_02);
+  }
   &:focus-visible {
     outline: 2px solid ${error ? ERROR : 'var(--color_06)'};
     outline-offset: -1px;

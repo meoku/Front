@@ -73,7 +73,7 @@ const SignUpPage = () => {
         navigate('/signup', { replace: true });
       } else if (error?.field === 'token' || error?.field === 'email') {
         // 이메일을 확인한 지 60분이 지났거나 그사이 가입된 이메일이다
-        setValues((v) => ({ ...v, emailToken: '', codeSentTo: '' }));
+        setValues((v) => ({ ...v, emailToken: '', codeSentTo: '', code: '' }));
         setErrors({ email: error.message });
         backToAccount();
       } else if (error?.field === 'id') {
