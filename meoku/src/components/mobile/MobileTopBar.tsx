@@ -1,10 +1,13 @@
 import { css } from '@emotion/react';
 import { ReactNode, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
 import ShareModal from '../modal/ShareModal';
+import { useMember } from '../../hooks/useMember';
+import { homePathOf } from '../../hooks/useMyAccount';
+import { rememberReturnTo } from '../../utils/returnTo';
 
 const menuItemCss = css`
   display: flex;
@@ -30,6 +33,7 @@ const accountButtonCss = css`
   font-size: var(--font_size_14);
   font-weight: var(--font_weight_bold);
   color: var(--color_06);
+  text-decoration: none;
 `;
 
 const loginButtonCss = css`
@@ -51,6 +55,13 @@ interface MobileTopBarProps {
 const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [modal, setModal] = useState<'prepare' | 'share' | null>(null);
+
+  const navigate = useNavigate();
+  const { status, me } = useMember();
+  const goLogin = () => {
+    rememberReturnTo();
+    navigate('/login');
+  };
 
   const openModal = (next: 'prepare' | 'share') => {
     setIsMenuOpen(false);
@@ -128,26 +139,48 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
               box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
             `}
           >
-            {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
             <div
               css={css`
                 display: flex;
                 gap: 8px;
+                min-height: 44px;
                 margin-bottom: 8px;
                 padding: 16px 20px 16px 42px;
                 border-bottom: 1px solid var(--color_02);
               `}
             >
-              <button
-                type="button"
-                css={[accountButtonCss, loginButtonCss]}
-                onClick={() => openModal('prepare')}
-              >
-                로그인
-              </button>
-              <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
-                회원가입
-              </button>
+              {status === 'guest' && (
+                <>
+                  <button type="button" css={[accountButtonCss, loginButtonCss]} onClick={goLogin}>
+                    로그인
+                  </button>
+                  {/* 가입 화면을 만들면 잇는다 (R-023 Slice 2) */}
+                  <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                    회원가입
+                  </button>
+                </>
+              )}
+              {/* 내 정보 화면을 만들면 잇는다 (R-023 Slice 3) */}
+              {status === 'member' && (
+                <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                  {me?.nickname}
+                </button>
+              )}
+              {status === 'admin' && me && (
+                <Link
+                  to={homePathOf(me)}
+                  css={[
+                    accountButtonCss,
+                    css`
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                    `,
+                  ]}
+                >
+                  관리 화면
+                </Link>
+              )}
             </div>
             <span
               aria-current="page"

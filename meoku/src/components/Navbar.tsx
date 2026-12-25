@@ -1,9 +1,12 @@
 import { css } from '@emotion/react';
 import icNav from '../assets/icNav.svg';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 import Dim from './common/Dim';
+import { useMember } from '../hooks/useMember';
+import { homePathOf } from '../hooks/useMyAccount';
+import { rememberReturnTo } from '../utils/returnTo';
 
 // 본문 카드와 좌우 끝이 같다 (폭 1200, 안쪽 여백 10)
 const innerCss = css`
@@ -34,6 +37,14 @@ const onCss = css`
   color: var(--color_01);
 `;
 
+/** 맨 윗줄 오른쪽의 로그인 자리 */
+const accountCss = css`
+  max-width: 200px;
+  font-size: var(--font_size_16);
+  color: var(--color_05);
+  text-decoration: none;
+`;
+
 /** 흐리게 묶어도 한 줄로 놓인다 */
 const rowCss = css`
   display: flex;
@@ -58,6 +69,15 @@ interface NavbarProps {
 
 const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const { status, me } = useMember();
+  // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
+  const account = dim ? 'guest' : status;
+
+  const goLogin = () => {
+    rememberReturnTo();
+    navigate('/login');
+  };
 
   return (
     <header
@@ -138,30 +158,46 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
           >
             {bell}
             <Dim on={dim} css={rowCss}>
-              {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
               <div
                 css={css`
                   display: flex;
                   gap: 20px;
                 `}
               >
-                {['로그인', '회원가입'].map((label) => (
+                {account === 'guest' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={goLogin}
+                      css={[menuItemCss, menuButtonCss, accountCss]}
+                    >
+                      로그인
+                    </button>
+                    {/* 가입 화면을 만들면 잇는다 (R-023 Slice 2) */}
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(true)}
+                      css={[menuItemCss, menuButtonCss, accountCss]}
+                    >
+                      회원가입
+                    </button>
+                  </>
+                )}
+                {/* 내 정보 화면을 만들면 잇는다 (R-023 Slice 3) */}
+                {account === 'member' && (
                   <button
-                    key={label}
                     type="button"
                     onClick={() => setIsModalOpen(true)}
-                    css={[
-                      menuItemCss,
-                      menuButtonCss,
-                      css`
-                        font-size: var(--font_size_16);
-                        color: var(--color_05);
-                      `,
-                    ]}
+                    css={[menuItemCss, menuButtonCss, accountCss]}
                   >
-                    {label}
+                    {me?.nickname}
                   </button>
-                ))}
+                )}
+                {account === 'admin' && me && (
+                  <Link to={homePathOf(me)} css={[menuItemCss, menuButtonCss, accountCss]}>
+                    관리 화면
+                  </Link>
+                )}
               </div>
             </Dim>
           </div>

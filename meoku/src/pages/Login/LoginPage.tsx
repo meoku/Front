@@ -1,18 +1,18 @@
 import styled from '@emotion/styled';
 import icLogoText from '/icLogoText.svg';
-import { css } from '@emotion/react';
-import { TextB20 } from '../../components/common/Text';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { setSession } from '../../api/session';
-import { loginCheckApi } from '../../api/userApi';
-import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
-import { FormEvent, useId, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { login } from '../../api/authApi';
+import { useHasSession } from '../../api/session';
+import { myAccountQuery } from '../../hooks/useMyAccount';
+import { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import icClose from '/icClose.svg';
-import Modal from '../../components/modal/Modal';
+import Loading from '../../components/common/Loading';
+import ServicePrepareModal from '../../components/modal/ServicePrepareModal';
 import PasswordInput from '../../components/common/PasswordInput';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
-import { getErrorStatus } from '../../utils/apiError';
+import { MyAccount } from '../../type/restaurant';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { takeReturnTo } from '../../utils/returnTo';
 
 const LoginMain = styled.div`
   display: flex;
@@ -49,82 +49,87 @@ const LogoImg = styled.img`
   margin: 0 auto 32px;
 `;
 
-const KeepLogin = styled.button`
+// 누르는 칸은 PC 24, 모바일 44이고 보이는 상자는 18이다 (시안 3-1, M3-1)
+const KeepLogin = styled.label`
   display: flex;
   align-items: center;
   align-self: flex-start;
   gap: 8px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
+  min-height: 24px;
+  margin-left: -3px;
   font-size: 14px;
-  color: var(--color_05);
+  color: var(--color_06);
   cursor: pointer;
-  &::before {
+  input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  input::before {
     content: '';
+    grid-area: 1 / 1;
     box-sizing: border-box;
     width: 18px;
     height: 18px;
-    border: 1px solid var(--color_03);
+    border: 1px solid var(--color_04);
     border-radius: 6px;
     background: var(--background_color_02);
+  }
+  input:checked::before {
+    border-color: var(--color_01);
+    background: var(--color_01);
+  }
+  input:checked::after {
+    content: '';
+    grid-area: 1 / 1;
+    place-self: center;
+    width: 9px;
+    height: 5px;
+    margin-top: -2px;
+    border-bottom: 2px solid #fff;
+    border-left: 2px solid #fff;
+    transform: rotate(-45deg);
+  }
+  input:focus-visible {
+    outline: 2px solid var(--color_06);
+  }
+  @media (max-width: 768px) {
+    min-height: 44px;
+    margin-left: 0;
+    input {
+      width: 44px;
+      height: 44px;
+      margin: 0 -8px 0 -13px;
+    }
   }
 `;
 
 const SubMenu = styled.div`
   display: flex;
   justify-content: center;
-  gap: 10px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--color_05);
+  gap: 12px;
   button {
-    padding: 0;
+    min-height: 32px;
+    padding: 0 4px;
     border: 0;
     background: none;
-    font: inherit;
-    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--color_05);
     cursor: pointer;
   }
-`;
-
-const DividerWithText = styled.div`
-  display: flex;
-  align-items: center;
-  width: 100%;
-  margin: 48px 0;
-`;
-
-const Line = styled.div`
-  flex-grow: 1;
-  height: 1px;
-  background-color: #ccc;
-`;
-
-const Text = styled.span`
-  margin: 0 16px;
-  font-size: 12px;
-  color: var(--color_04);
-  white-space: nowrap;
-`;
-
-const SnsIconContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 20px;
-`;
-
-const SnsIcon = styled.img`
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  cursor: pointer;
-  background-color: white;
-  object-fit: cover;
-  border: 1px solid #eee;
+  @media (max-width: 768px) {
+    gap: 8px;
+    button {
+      min-height: 44px;
+      padding: 0 8px;
+    }
+  }
 `;
 
 // 틀림: 아이디가 있는지는 알려 주지 않는다 (BR-AUTH-0008)
@@ -138,30 +143,54 @@ const LoginPage = () => {
   const formId = useId();
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
+  const [keep, setKeep] = useState(true);
   const [notice, setNotice] = useState<{ state: 'err' | 'ok'; text: string } | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // 로그인한 채로 이 화면에 오면 확인하는 동안 칸을 보이지 않고 바로 돌려보낸다
+  const hasSession = useHasSession();
+  const [checking] = useState(hasSession);
+  const left = useRef(false);
+  const leave = (account: MyAccount) => {
+    if (left.current) return;
+    left.current = true;
+    navigate(takeReturnTo(account), { replace: true });
+  };
 
   // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
   const sending = useRef(false);
   const { mutate: loginMutate, isPending } = useMutation({
     // 오프라인이면 기다리지 않고 바로 알린다
     networkMode: 'always',
-    mutationFn: () => loginCheckApi(id, password),
-    onSuccess: async (data) => {
-      setSession(data.access_token, data.refresh_token);
+    mutationFn: () => {
       // 같은 탭에서 다른 계정으로 로그인해도 앞 계정의 조회 결과를 쓰지 않는다
       queryClient.clear();
+      return login(id, password, keep);
+    },
+    onSuccess: async () => {
       try {
-        const me = await queryClient.fetchQuery(myAccountQuery);
-        navigate(homePathOf(me), { replace: true });
+        leave(await queryClient.fetchQuery(myAccountQuery));
       } catch {
         setNotice(UNAVAILABLE);
       }
     },
-    onError: (err) => setNotice(getErrorStatus(err) === 400 ? WRONG : UNAVAILABLE),
+    onError: (err) => {
+      const status = getErrorStatus(err);
+      if (status === 400) setNotice(WRONG);
+      // 5번 틀려 막힘 (BR-AUTH-0028)
+      else if (status === 429)
+        setNotice({ state: 'err', text: getErrorMessage(err, UNAVAILABLE.text) });
+      else setNotice(UNAVAILABLE);
+    },
   });
+
+  // 로그인하는 동안에는 앞 계정으로 묻지 않는다. 로그인한 뒤의 조회는 위에서 한다
+  const { data: me, isError } = useQuery({ ...myAccountQuery, enabled: hasSession && !isPending });
+  useEffect(() => {
+    if (hasSession && me) leave(me);
+  }, [hasSession, me]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -172,6 +201,8 @@ const LoginPage = () => {
     sending.current = true;
     loginMutate(undefined, { onSettled: () => (sending.current = false) });
   };
+
+  if (checking && hasSession && !isError && !isPending) return <Loading />;
 
   return (
     <LoginMain>
@@ -210,96 +241,28 @@ const LoginPage = () => {
               {notice?.text}
             </p>
           </div>
-          {/* 로그인 상태 유지 기능을 만들기 전까지 준비중 창을 띄운다 */}
-          <KeepLogin type="button" onClick={() => setIsModalOpen(true)}>
+          <KeepLogin>
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
             로그인 상태 유지
           </KeepLogin>
           <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
             {isPending ? '로그인하는 중...' : '로그인'}
           </button>
+          {/* 찾기는 Slice 3, 회원가입은 Slice 2에서 화면을 만들면 잇는다 */}
           <SubMenu>
             <button type="button" onClick={() => setIsModalOpen(true)}>
               아이디 찾기
             </button>
-            <span aria-hidden="true">|</span>
             <button type="button" onClick={() => setIsModalOpen(true)}>
               비밀번호 찾기
             </button>
-            <span aria-hidden="true">|</span>
             <button type="button" onClick={() => setIsModalOpen(true)}>
               회원가입
             </button>
           </SubMenu>
         </LoginForm>
-        <div
-          css={css`
-            width: 100%;
-          `}
-        >
-          <DividerWithText>
-            <Line />
-            <Text>SNS 계정으로 로그인</Text>
-            <Line />
-          </DividerWithText>
-          <SnsIconContainer>
-            <SnsIcon
-              src="/snsLogo/IcNaver.svg"
-              alt="Naver Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcKakao.svg"
-              alt="Kakao Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcApple.svg"
-              alt="Apple Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcGoogle.svg"
-              alt="Google Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-          </SnsIconContainer>
-        </div>
       </LoginDiv>
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        width="372px"
-        height="164px"
-      >
-        <div
-          css={css`
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100%;
-            position: relative;
-          `}
-        >
-          <img
-            src="/icMain.svg"
-            css={css`
-              margin-bottom: 10px;
-            `}
-          />
-          <TextB20>서비스 준비중...</TextB20>
-          <img
-            src={icClose}
-            css={css`
-              position: absolute;
-              top: 10px;
-              right: 10px;
-              cursor: pointer;
-            `}
-            onClick={() => setIsModalOpen(false)}
-          />
-        </div>
-      </Modal>
+      <ServicePrepareModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </LoginMain>
   );
 };

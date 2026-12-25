@@ -4,6 +4,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  server: {
+    // 로그인 쿠키가 오가는 요청은 같은 주소로 보내 서버로 중계한다. 배포한 곳에서는 vercel.json이 한다
+    proxy: {
+      '/api/v1/auth': {
+        target: `http://localhost:${process.env.MEOKU_API_PORT ?? 8080}`,
+        changeOrigin: false,
+      },
+    },
+  },
   plugins: [
     react({
       jsxImportSource: '@emotion/react',

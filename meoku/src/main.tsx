@@ -20,6 +20,7 @@ import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import GuidePage from './pages/admin/GuidePage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
+import { onOtherTabLogin } from './api/session.ts';
 import RequestLoading from './components/common/RequestLoading.tsx';
 import { registerSW } from 'virtual:pwa-register';
 
@@ -137,6 +138,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// 한 브라우저에는 한 계정만 로그인된다 (BR-AUTH-0010). 다른 탭에서 바뀌면 앞 계정의 정보를 버리고 다시 읽는다
+onOtherTabLogin(() => queryClient.resetQueries());
 
 enableMocking().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(

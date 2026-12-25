@@ -3,14 +3,15 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setSession } from '../../api/session';
-import { changePassword } from '../../api/userApi';
+import { changePassword } from '../../api/authApi';
+import { clearSession } from '../../api/session';
 import AdminHeader from '../../components/admin/AdminHeader';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
 import PasswordInput from '../../components/common/PasswordInput';
-import { homePathOf, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
+import { myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
+import { takeReturnTo } from '../../utils/returnTo';
 
 // 회원가입과 같은 규칙 (서버도 같은 규칙으로 다시 검사한다)
 const RULES = [/^.{8,64}$/, /[A-Za-z]/, /\d/, /[@$!%*#?&]/];
@@ -46,15 +47,15 @@ const PasswordPage = () => {
     if (!current || !rulesMet || sameAsCurrent || !matches) return;
     setPending(true);
     try {
-      const tokens = await changePassword(current, next);
-      // 비밀번호를 바꾸면 이전 갱신 토큰은 쓸 수 없으므로 새 토큰으로 바꾼다
-      setSession(tokens.access_token, tokens.refresh_token);
+      await changePassword(current, next);
       const updated = { ...me, passwordChangeYn: 'N' as const };
       queryClient.setQueryData(myAccountQuery.queryKey, updated);
-      navigate(homePathOf(updated), { replace: true });
+      navigate(takeReturnTo(updated), { replace: true });
     } catch (err) {
       // 나머지 조건은 화면이 먼저 검사했으므로 400은 지금 비밀번호가 틀린 것이다
       if (getErrorStatus(err) === 400) setCurrentWrong(true);
+      else if (getErrorStatus(err) === 401)
+        return clearSession(); // 로그인이 풀렸다. ProtectedRoute 가 로그인 화면으로 보낸다
       else setFailed(true);
       setPending(false);
     }
