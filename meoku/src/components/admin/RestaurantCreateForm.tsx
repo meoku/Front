@@ -92,7 +92,7 @@ const RestaurantCreateForm = ({ onCreated, onCancel }: RestaurantCreateFormProps
             color: var(--color_05);
           `}
         >
-          이용자 주소는 등록하면 자동으로 만들어지고, 나중에 바꿀 수 없어요. 새 식당은 비공개로
+          이용자 접속 링크는 등록하면 자동으로 만들어지고, 나중에 바꿀 수 없어요. 새 식당은 비공개로
           시작해요.
         </p>
       </div>

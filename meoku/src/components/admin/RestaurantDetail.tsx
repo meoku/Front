@@ -262,7 +262,7 @@ const Accounts = ({ restaurantId, onSecret }: AccountsProps) => {
 interface RestaurantDetailProps {
   restaurant: AdminRestaurant;
   onSecret: (secret: OneTimeSecret) => void;
-  onNotice: (text: string) => void;
+  onNotice: (text: string, done?: boolean) => void;
 }
 
 /** 식당 관리의 오른쪽 상세. 고른 식당의 일을 한곳에 모은다 */
@@ -296,8 +296,8 @@ const RestaurantDetail = ({ restaurant, onSecret, onNotice }: RestaurantDetailPr
   const copyAddress = () =>
     navigator.clipboard
       .writeText(userAddress(addressCode))
-      .then(() => onNotice('주소를 복사했어요.'))
-      .catch(() => onNotice('주소를 복사하지 못했어요.'));
+      .then(() => onNotice('링크 복사 완료됐습니다', true))
+      .catch(() => onNotice('링크를 복사하지 못했어요.'));
 
   return (
     <article aria-labelledby={`${id}-title`} css={detailCss}>
@@ -339,10 +339,13 @@ const RestaurantDetail = ({ restaurant, onSecret, onNotice }: RestaurantDetailPr
         </AdminButton>
       </div>
       <Section title="기본 정보">
-        <Row label="이용자 주소" value={<span css={codeCss}>{shortAddress(addressCode)}</span>}>
+        <Row
+          label="이용자 접속 링크"
+          value={<span css={codeCss}>{shortAddress(addressCode)}</span>}
+        >
           <AdminButton type="button" small onClick={copyAddress}>
             <Copy size={16} aria-hidden="true" />
-            주소 복사
+            링크 복사
           </AdminButton>
         </Row>
         <Row label="식당 이름" value={restaurantName}>

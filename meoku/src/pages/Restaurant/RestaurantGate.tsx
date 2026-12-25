@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import App from '../../App';
 import { fetchOnlyRestaurant, fetchPublicRestaurant } from '../../api/publicApi';
 import ErrorNotice from '../../components/common/ErrorNotice';
+import Loading from '../../components/common/Loading';
 import { getErrorStatus } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
@@ -96,10 +97,10 @@ const RestaurantGate = () => {
   if (notFound) return <RestaurantSearchPage notVisible />;
   if (data) {
     const isOnly = only.data?.addressCode === data.addressCode;
-    return <App restaurant={data} canSwitch={!isOnly && !only.isPending} />;
+    // 식당을 바꾸면 앞 식당의 상태(본 공지, 보던 장)를 버리고 새로 그린다
+    return <App key={data.addressCode} restaurant={data} canSwitch={!isOnly && !only.isPending} />;
   }
-  // 조회 중: 잠깐이므로 빈 화면 (돌아가는 표시가 깜빡이지 않게)
-  return error ? <LoadFailed onRetry={() => refetch()} /> : null;
+  return error ? <LoadFailed onRetry={() => refetch()} /> : <Loading />;
 };
 
 export default RestaurantGate;

@@ -1,123 +1,226 @@
 import { css } from '@emotion/react';
 import icNav from '../assets/icNav.svg';
-import { TextR20 } from './common/Text';
 import { Link } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
+import Dim from './common/Dim';
 
-/** children: 로고 옆 식당 이름 칸 (식당 주소 화면에서만) */
-const Navbar = ({ children }: { children?: ReactNode }) => {
-  // const Text = styled.h2`
-  //   font-size: 16px;
-  //   /* margin: 0 50px; */
-  //   margin-left: 100px;
-  //   min-width: 100px;
-  //   color: #666666;
-  //   &:hover {
-  //     font-weight: bold;
-  //     cursor: pointer;
-  //   }
-  // `;
+// 본문 카드와 좌우 끝이 같다 (폭 1200, 안쪽 여백 10)
+const innerCss = css`
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  max-width: var(--layout_content_width);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 10px;
+`;
 
+const menuItemCss = css`
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font_size_20);
+  white-space: nowrap;
+  color: var(--color_06);
+`;
+
+const onCss = css`
+  font-weight: var(--font_weight_bold);
+  color: var(--color_01);
+`;
+
+/** 흐리게 묶어도 한 줄로 놓인다 */
+const rowCss = css`
+  display: flex;
+  align-items: center;
+`;
+
+const menuButtonCss = css`
+  cursor: pointer;
+  &:hover {
+    color: var(--color_01);
+  }
+`;
+
+interface NavbarProps {
+  /** 탭 줄 오른쪽 끝의 식당 이름. 식당 고르기 화면에는 없고, 그때는 탭 줄도 없다 */
+  children?: ReactNode;
+  /** 로그인 왼쪽의 나팔. 식당 화면에만 있다 */
+  bell?: ReactNode;
+  /** 관리자 메인 화면 고치기: 나팔만 또렷하고 나머지는 흐리다 */
+  dim?: boolean;
+}
+
+const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
-    <div
+    <header
       css={css`
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-        background-color: #ffffff;
-        height: 80px;
+        background: var(--background_color_02);
       `}
     >
-      <div css={css``}>
-        <Link to="/">
-          <img
+      <div
+        css={css`
+          box-sizing: border-box;
+          height: 80px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+        `}
+      >
+        {/* 메인 화면 고치기의 공지 칸이 이 줄 아래에 붙는다 */}
+        <div
+          css={[
+            innerCss,
+            css`
+              position: relative;
+            `,
+          ]}
+        >
+          <Dim on={dim} css={rowCss}>
+            <Link to="/">
+              <img
+                // 그림 안쪽 여백만큼 당겨 로고 왼쪽 끝을 카드와 맞춘다
+                css={css`
+                  display: block;
+                  width: 252px;
+                  height: 60px;
+                  margin-left: -5px;
+                `}
+                src={icNav}
+                alt="먹어요 구내식당 홈"
+              />
+            </Link>
+            <nav
+              aria-label="대메뉴"
+              css={css`
+                display: flex;
+                gap: 48px;
+                margin-left: 72px;
+              `}
+            >
+              <span aria-current="page" css={[menuItemCss, onCss]}>
+                구내식당표
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                css={[
+                  menuItemCss,
+                  css`
+                    color: var(--color_04);
+                    cursor: pointer;
+                  `,
+                ]}
+              >
+                맛집지도
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                css={[menuItemCss, menuButtonCss]}
+              >
+                AI추천
+              </button>
+            </nav>
+          </Dim>
+          <div
             css={css`
-              /* display: flex;
-            justify-content: center;
-            align-items: center; */
-              /* margin: 0 auto; */
-              margin-left: -30px;
-              width: 252px;
-              height: 60px;
-              white-space: nowrap;
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              margin-left: auto;
             `}
-            src={icNav}
-            alt="image"
-          />
-        </Link>
+          >
+            {bell}
+            <Dim on={dim} css={rowCss}>
+              {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
+              <div
+                css={css`
+                  display: flex;
+                  gap: 20px;
+                `}
+              >
+                {['로그인', '회원가입'].map((label) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    css={[
+                      menuItemCss,
+                      menuButtonCss,
+                      css`
+                        font-size: var(--font_size_16);
+                        color: var(--color_05);
+                      `,
+                    ]}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Dim>
+          </div>
+        </div>
       </div>
       {children && (
         <div
           css={css`
-            width: 300px;
-            margin-left: 14px;
+            box-sizing: border-box;
+            height: 52px;
+            border-bottom: var(--border_default);
           `}
         >
-          {children}
+          <Dim
+            on={dim}
+            css={css`
+              height: 100%;
+            `}
+          >
+            <div css={innerCss}>
+              <nav
+                aria-label="구내식당표 메뉴"
+                css={css`
+                  display: flex;
+                  gap: 32px;
+                  height: 100%;
+                `}
+              >
+                {/* 탭은 화면이 바뀌는 것만 둔다 (design.md 2절). 월간 식단 등은 화면을 만들면 넣는다 */}
+                <span
+                  aria-current="page"
+                  css={[
+                    onCss,
+                    css`
+                      display: flex;
+                      align-items: center;
+                      padding: 0 2px;
+                      font-size: var(--font_size_16);
+                      box-shadow: inset 0 -2px 0 var(--color_01);
+                    `,
+                  ]}
+                >
+                  주간 식단
+                </span>
+              </nav>
+              <div
+                css={css`
+                  max-width: 360px;
+                  margin-left: auto;
+                `}
+              >
+                {children}
+              </div>
+            </div>
+          </Dim>
         </div>
       )}
-      <div
-        css={css`
-          display: flex;
-          align-items: center;
-          /* min-width: 300px; */
-          margin-left: ${children ? 196 : 510}px;
-        `}
-      >
-        <TextR20
-          css={css`
-            color: var(--color_06);
-            white-space: nowrap;
-            word-break: keep-all;
-            &:hover {
-              font-weight: bold;
-              cursor: pointer;
-            }
-          `}
-        >
-          구내식당표
-        </TextR20>
-        <TextR20
-          onClick={() => {
-            setIsModalOpen(true);
-          }}
-          css={css`
-            color: var(--color_06);
-            margin-left: 90px;
-            white-space: nowrap;
-            word-break: keep-all;
-            &:hover {
-              font-weight: bold;
-              cursor: pointer;
-            }
-          `}
-        >
-          맛집리스트
-        </TextR20>
-        <TextR20
-          onClick={() => {
-            setIsModalOpen(true);
-          }}
-          css={css`
-            color: var(--color_06);
-            margin-left: 90px;
-            white-space: nowrap;
-            word-break: keep-all;
-            &:hover {
-              font-weight: bold;
-              cursor: pointer;
-            }
-          `}
-        >
-          AI추천
-        </TextR20>
-      </div>
       <ServicePrepareModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-    </div>
+    </header>
   );
 };
 export default Navbar;

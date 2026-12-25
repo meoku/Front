@@ -17,8 +17,10 @@ import TemplatePage from './pages/admin/TemplatePage.tsx';
 import RestaurantManagePage from './pages/admin/RestaurantManagePage.tsx';
 import PasswordPage from './pages/admin/PasswordPage.tsx';
 import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
+import GuidePage from './pages/admin/GuidePage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
+import RequestLoading from './components/common/RequestLoading.tsx';
 import { registerSW } from 'virtual:pwa-register';
 
 registerSW({
@@ -83,6 +85,14 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: '/admin/guide',
+    element: (
+      <ProtectedRoute>
+        <GuidePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/admin/template',
     element: (
       <ProtectedRoute>
@@ -134,6 +144,7 @@ enableMocking().then(() => {
       <QueryClientProvider client={queryClient}>
         <RecoilRoot>
           <RouterProvider router={router} />
+          <RequestLoading />
         </RecoilRoot>
       </QueryClientProvider>
     </React.StrictMode>,

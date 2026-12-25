@@ -1,9 +1,17 @@
 // 주간 식단 표 (PC). 메인 화면과 관리자 미리보기가 같이 쓴다.
-// 요일 = 열, n번째 코너 = 행. CSS grid subgrid 로 같은 위치의 코너 높이를 모든 요일이 공유한다.
+// 요일 = 열, n번째 칸 = 행. CSS grid subgrid 로 같은 위치의 칸 높이를 모든 요일이 공유한다.
+// 하루만 끼어든 특식은 바로 아래 코너와 한 칸을 써서 다른 요일과 줄이 맞는다(toCornerCells).
 // 코너는 관리자가 놓은 차례대로 그린다(audit 77). 메인은 크게, 사이드는 작게.
 import { css } from '@emotion/react';
+import { Fragment } from 'react';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
-import { BoardDetail, isMainCorner, toMealSections } from '../../utils/menuSections';
+import {
+  BoardDetail,
+  CornerCell,
+  isMainCorner,
+  toCornerCells,
+  toMealSections,
+} from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
 
 export interface BoardDay {
@@ -216,6 +224,8 @@ const MenuItems = ({
 // 메인 메뉴 칸: 기존처럼 폭 242 상자 안에 [제목·메뉴·구분선]을 가운데 정렬.
 interface Placed {
   detail: BoardDetail;
+  /** 같은 칸 위쪽에 먼저 그리는 끼어든 코너 */
+  extras: BoardDetail[];
   main: boolean;
   /** 0부터. 같은 위치(n번째 코너)끼리 같은 줄 */
   row: number;
@@ -225,12 +235,17 @@ interface Placed {
 }
 
 // 하루의 이 식사 코너를 관리자가 놓은 차례대로 줄에 놓는다 (audit 77)
-const placeCorners = (list: BoardDetail[], maxMain: number, canMerge: boolean): Placed[] => {
-  const mains = list.filter(isMainCorner).length;
+const placeCorners = (
+  list: CornerCell<BoardDetail>[],
+  maxMain: number,
+  canMerge: boolean,
+): Placed[] => {
+  const mains = list.filter(({ detail }) => isMainCorner(detail)).length;
   // 특식 병합: 메인이 1개뿐이고 맨 위에 있을 때만. 메인을 섞어 놓은 날은 병합하지 않는다
-  const mergeFirst = canMerge && mains === 1 && maxMain > 1 && isMainCorner(list[0]);
-  return list.map((detail, i) => ({
+  const mergeFirst = canMerge && mains === 1 && maxMain > 1 && isMainCorner(list[0].detail);
+  return list.map(({ detail, extras }, i) => ({
     detail,
+    extras,
     main: isMainCorner(detail),
     row: mergeFirst && i > 0 ? i + maxMain - 1 : i,
     span: mergeFirst && i === 0 ? maxMain : 1,
@@ -247,16 +262,20 @@ const WeekMenuBoard = ({
 }: WeekMenuBoardProps) => {
   const layout = LAYOUT[layoutName];
   // 하루의 이 식사 코너(차례 그대로). 준비 안 된 날은 null
-  const listByDay = days.map((day) => {
-    if (!isReady(day)) return null;
-    return toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)?.all ?? [];
-  });
-  const maxMain = Math.max(0, ...listByDay.map((list) => list?.filter(isMainCorner).length ?? 0));
+  const cornersByDay = days.map((day) =>
+    isReady(day)
+      ? (toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)?.all ?? [])
+      : null,
+  );
+  const cells = toCornerCells(cornersByDay.map((list) => list ?? []));
+  const listByDay = cornersByDay.map((list, i) => list && cells[i]);
+  const isMainCell = ({ detail }: CornerCell<BoardDetail>) => isMainCorner(detail);
+  const maxMain = Math.max(0, ...listByDay.map((list) => list?.filter(isMainCell).length ?? 0));
   // 특식 병합은 모든 날이 메인을 위에 모아 둔 주에서만 한다(지금 화면과 같은 경우).
   // 메인·사이드를 섞어 놓은 주는 합칠 줄이 메인 줄이 아니므로 병합하지 않고 차례대로 그린다
   const mainsFirst = listByDay.every(
     (list) =>
-      !list || list.every((d, i) => isMainCorner(d) === i < list.filter(isMainCorner).length),
+      !list || list.every((cell, i) => isMainCell(cell) === i < list.filter(isMainCell).length),
   );
   const placedByDay = listByDay.map((list) =>
     list ? placeCorners(list, maxMain, mainsFirst) : null,
@@ -292,7 +311,7 @@ const WeekMenuBoard = ({
           ? placed.length === 0
           : day.holidayFg !== 'Y' && day.meals !== undefined && !day.meals.includes(meal);
         const sticker = (placed ?? [])
-          .map(({ detail }) => detail)
+          .flatMap(({ detail, extras }) => [...extras, detail])
           .find((d) => d.dailyMenuCategory?.trim())
           ?.dailyMenuCategory?.trim();
         return (
@@ -332,7 +351,7 @@ const WeekMenuBoard = ({
               >{`${day.dayWeek}(${day.day})`}</TextB16>
             </div>
             {placed && !closed ? (
-              placed.map(({ detail, main, row, span, merged }, index) => (
+              placed.map(({ detail, extras, main, row, span, merged }, index) => (
                 // 칸은 그 줄 높이를 다 쓰고(같은 순번끼리 요일 높이가 같음) 메뉴는 칸 가운데,
                 // 코너 사이 구분선은 칸 맨 아래라 요일끼리 같은 높이에 그어진다
                 <div
@@ -343,9 +362,34 @@ const WeekMenuBoard = ({
                     flex-direction: column;
                     align-items: center;
                     padding-top: ${row === 0 ? (main ? 20 : 10) : main ? layout.main.gap : 10}px;
-                    ${layoutName === 'dinner' && row === 0 && main ? 'padding-top: 0;' : ''}
+                    ${layoutName === 'dinner' && row === 0 && main && extras.length === 0
+                      ? 'padding-top: 0;'
+                      : ''}
                   `}
                 >
+                  {extras.map((extra, i) => (
+                    <Fragment key={i}>
+                      <MenuItems
+                        detail={extra}
+                        merged={false}
+                        side={!isMainCorner(extra)}
+                        isFirstBlock
+                        isLastBlock={false}
+                        firstItemGap={12}
+                        isToday={day.isToday}
+                        newTagIds={isMainCorner(extra) ? newTagIds : []}
+                        width={width}
+                      />
+                      <hr
+                        css={css`
+                          width: 88%;
+                          margin: 16px 0;
+                          border: none;
+                          border-top: 1px dashed var(--color_03);
+                        `}
+                      />
+                    </Fragment>
+                  ))}
                   <div
                     css={css`
                       display: flex;
@@ -354,7 +398,7 @@ const WeekMenuBoard = ({
                       justify-content: center;
                       align-items: center;
                       width: 100%;
-                      min-height: ${main
+                      min-height: ${main && extras.length === 0
                         ? mainHeight(row, merged)
                         : layoutName === 'dinner'
                           ? 60

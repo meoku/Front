@@ -1,12 +1,16 @@
 import { css } from '@emotion/react';
+import { Check } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
-
-const SHOW_MS = 6000;
+import { ERROR } from './adminStyles';
 
 interface ToastProps {
   /** 뒤에 붙는 링크나 버튼까지 넣을 수 있다 */
   children: ReactNode;
   onClose: () => void;
+  /** 저장·삭제·복사가 끝났다: 주황 체크, 2초. 아니면 느낌표, 4초 */
+  done?: boolean;
+  /** 누를 것이 있으면 6초 */
+  hasAction?: boolean;
   /** 저절로 사라지지 않는다 */
   persist?: boolean;
   /** 놓을 자리. 넘기지 않으면 머리 아래 가운데 */
@@ -18,12 +22,19 @@ interface ToastProps {
  * 마우스를 올리거나 안의 링크에 초점이 있는 동안은 사라지지 않는다.
  * 같은 문장을 다시 띄울 때는 key 를 바꾼다.
  */
-const Toast = ({ children, onClose, className, persist = false }: ToastProps) => {
+const Toast = ({
+  children,
+  onClose,
+  className,
+  done = false,
+  hasAction = false,
+  persist = false,
+}: ToastProps) => {
   const [held, setHeld] = useState(false);
 
   useEffect(() => {
     if (held || persist) return;
-    const timer = setTimeout(onClose, SHOW_MS);
+    const timer = setTimeout(onClose, hasAction ? 6000 : done ? 2000 : 4000);
     return () => clearTimeout(timer);
   }, [held]);
 
@@ -43,35 +54,54 @@ const Toast = ({ children, onClose, className, persist = false }: ToastProps) =>
         transform: translateX(-50%);
         display: flex;
         align-items: center;
-        gap: 18px;
+        gap: 14px;
         box-sizing: border-box;
-        height: 48px;
-        padding: 0 18px;
-        border-radius: 10px;
-        background: var(--color_06);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-        font-size: var(--font_size_14);
-        color: var(--background_color_02);
+        height: 64px;
+        padding: 0 24px;
+        border: var(--border_default);
+        border-radius: 16px;
+        background: var(--background_color_02);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+        font-size: var(--font_size_18);
+        font-weight: var(--font_weight_bold);
+        color: #000;
         white-space: nowrap;
         a,
         button {
           display: inline-flex;
           align-items: center;
           box-sizing: border-box;
-          height: 32px;
-          padding: 0 10px;
-          border: 1px solid var(--background_color_02);
+          height: 36px;
+          margin-left: 6px;
+          padding: 0 12px;
+          border: 1px solid var(--color_06);
           border-radius: 8px;
           background: none;
           font-family: inherit;
-          font-size: 13px;
+          font-size: var(--font_size_14);
           font-weight: var(--font_weight_bold);
-          color: var(--background_color_02);
+          color: var(--color_06);
           text-decoration: none;
           cursor: pointer;
         }
       `}
     >
+      <span
+        aria-hidden="true"
+        css={css`
+          display: flex;
+          flex: none;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          font-size: 28px;
+          font-weight: 900;
+          line-height: 1;
+          color: ${done ? 'var(--color_01)' : ERROR};
+        `}
+      >
+        {done ? <Check size={28} strokeWidth={4} /> : '!'}
+      </span>
       {children}
     </div>
   );

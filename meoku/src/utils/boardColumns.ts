@@ -1,7 +1,7 @@
 // 이용자 식단표의 열(요일)과 행(식사). PC·모바일이 같이 쓴다.
 import type { TemplateContent } from '../type/restaurant';
 import { formatDate } from './dateUtils';
-import { BoardDetail, toMealSections } from './menuSections';
+import { BoardDetail, isMainCorner, toCornerCells, toMealSections } from './menuSections';
 import { weekDates } from './menuWeek';
 import { dayName } from './template';
 
@@ -65,7 +65,7 @@ export const weekMeals = (
   return meals.length > 0 ? meals : ['점심', '저녁'];
 };
 
-/** 그 식사의 메인 코너가 가장 많은 날의 개수 (템플릿과 그 주 식단 중 큰 쪽) */
+/** 그 식사의 메인 칸이 가장 많은 날의 개수 (템플릿과 그 주 식단 중 큰 쪽). 끼어든 특식은 세지 않는다 */
 export const maxMainCorners = (
   meal: string,
   template: TemplateContent | null | undefined,
@@ -76,11 +76,12 @@ export const maxMainCorners = (
     ...(template?.days ?? []).map(
       (day) => day.corners.filter((c) => c.mealName === meal && c.mainMealYn === 'Y').length,
     ),
-    ...days.map(
-      (day) =>
-        toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)?.main.length ??
-        0,
-    ),
+    ...toCornerCells(
+      days.map(
+        (day) =>
+          toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)?.all ?? [],
+      ),
+    ).map((cells) => cells.filter(({ detail }) => isMainCorner(detail)).length),
   );
 
 /** 열 폭 [확정]: 5일 이하 220, 6일 180, 7일 152 */

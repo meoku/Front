@@ -10,7 +10,7 @@ interface ServicePrepareModalProps {
 
 const ServicePrepareModal = ({ isOpen, onClose }: ServicePrepareModalProps) => {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} width="372px" height="240px">
+    <Modal isOpen={isOpen} onClose={onClose} width="min(372px, calc(100vw - 32px))" height="240px">
       <div
         css={css`
           display: flex;

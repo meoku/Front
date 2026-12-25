@@ -58,6 +58,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
       tabs.push(
         { label: '메뉴 등록', path: '/admin', search, lock: templateSaved === false },
         { label: '템플릿', path: '/admin/template', search },
+        { label: '식당 안내', path: '/admin/guide', search },
         { label: '식당 정보', path: '/admin/info', search },
       );
     }

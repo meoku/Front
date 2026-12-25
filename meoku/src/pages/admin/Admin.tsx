@@ -11,6 +11,7 @@ import {
   uploadMenuData,
   uploadMenuFile,
 } from '../../api/menuApi';
+import { changePending } from '../../api/pendingRequests';
 import { fetchTemplates } from '../../api/restaurantApi';
 import AdminButton from '../../components/admin/AdminButton';
 import AdminDialog from '../../components/admin/AdminDialog';
@@ -71,7 +72,7 @@ interface MenuInputProps {
 }
 
 // 다른 주·다른 템플릿으로 갈 때는 화면을 통째로 다시 깔고, 하루를 지웠을 때는 그날만 다시 깐다
-type ResetMode = 'all' | { date: string } | null;
+type ResetMode = 'all' | { dates: string[] } | null;
 
 const MenuInput = ({
   restaurantId,
@@ -90,13 +91,19 @@ const MenuInput = ({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [confirmUpload, setConfirmUpload] = useState(false);
   const [confirmReload, setConfirmReload] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [week, setWeek] = useState<InputWeek>({ meals: [], days: [] });
   const [editMealId, setEditMealId] = useState<number | null>(null);
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   const [sticker, setSticker] = useState<{ day: string; index: number } | null>(null);
   const [failed, setFailed] = useState(false);
   // 화면의 알림은 늘 하나다. 잠깐 뜨는 알림(toast)이 있으면 그것을, 없으면 충돌 알림(conflict)을 보인다
-  const [toast, setToast] = useState<{ id: number; text: string; go?: () => void } | null>(null);
+  const [toast, setToast] = useState<{
+    id: number;
+    text: string;
+    done?: boolean;
+    go?: () => void;
+  } | null>(null);
   // 다른 사람이 먼저 고쳤을 때의 알림. [새로 불러오기]를 누를 때까지 남는다 (audit 74)
   const [conflict, setConflict] = useState<string | null>(null);
   const notice = toast ?? (conflict ? { id: 0, text: conflict, reload: true } : null);
@@ -137,17 +144,9 @@ const MenuInput = ({
           .map(({ menuDate }) => menuDate)
       : [];
   const unsaved = changedDates.length > 0;
-  // 등록할 것: 고친 등록한 날, 또는 메뉴를 적었거나 공휴일로 정한 빈 날. 빈 주에서 식사 이름·차례만 바꾼 것은 아니다
-  const hasWork = current.some(
-    (day) =>
-      changedDates.includes(day.menuDate) &&
-      (isRegistered(day.menuDate) ||
-        day.holidayFg === 'Y' ||
-        (day.menuDetailsList ?? []).some((detail) =>
-          detail.subBridgeList.some((row) => row.menuItemName?.trim()),
-        )),
-  );
   const registered = (saved.data ?? []).length > 0;
+  // 이미 등록한 주면 [수정하기]. 새로 등록할 날을 바꾸면 [등록하기]
+  const editing = unsaved ? changedDates.every(isRegistered) : registered;
 
   useEffect(() => {
     if (!base || !baseWeek) return;
@@ -156,9 +155,9 @@ const MenuInput = ({
     setSyncedKey(baseKey);
     setWeek((prev) => {
       if (mode === 'all' || mode === null || prev.days.length === 0) return baseWeek;
-      // 지운 날만 새로 깔고 나머지 날의 고친 내용은 남긴다
+      // 지우거나 저장한 날만 새로 깔고 나머지 날의 고친 내용은 남긴다
       const days = prev.days.map((day) =>
-        day.menuDate === mode.date
+        mode.dates.includes(day.menuDate)
           ? (base.find((d) => d.menuDate === day.menuDate) ?? fromInputDay(day, prev.meals))
           : fromInputDay(day, prev.meals),
       );
@@ -206,22 +205,32 @@ const MenuInput = ({
   // 같은 순간 여러 번 눌러도 한 번만 보낸다
   const posting = useRef(false);
 
-  const postMenuData = async () => {
-    setConfirmUpload(false);
-    if (posting.current) return;
-    // 고친 날만 그날 내용 전체(version 포함)를 보낸다. 서버가 바뀐 줄만 고친다
-    const { payload, error, menuDate } = toUploadPayload(
+  // 고친 날만 그날 내용 전체(version 포함)를 보낸다. 서버가 바뀐 줄만 고친다
+  const uploadPayload = () =>
+    toUploadPayload(
       current.filter(({ menuDate }) => changedDates.includes(menuDate)),
       (saved.data ?? []).map(({ menuDate }) => menuDate),
     );
-    if (error) {
-      setToast({ id: Date.now(), text: error, go: menuDate ? () => showDay(menuDate) : undefined });
+
+  // 무엇이든 바뀌면 누를 수 있다. 빠진 것이 있으면 묻기 전에 어디인지 알려 준다
+  const askUpload = () => {
+    const { payload, error, menuDate } = uploadPayload();
+    const target = menuDate ?? changedDates[0];
+    if (error || payload.length === 0) {
+      setToast({
+        id: Date.now(),
+        text: error ?? '메뉴를 한 줄 이상 적어야 등록할 수 있어요.',
+        go: target ? () => showDay(target) : undefined,
+      });
       return;
     }
-    if (payload.length === 0) {
-      setToast({ id: Date.now(), text: '등록할 메뉴가 없습니다. 메뉴를 적은 날만 등록됩니다.' });
-      return;
-    }
+    setConfirmUpload(true);
+  };
+
+  const postMenuData = async () => {
+    setConfirmUpload(false);
+    if (posting.current) return;
+    const { payload } = uploadPayload();
     try {
       posting.current = true;
       setIsLoading(true);
@@ -235,8 +244,9 @@ const MenuInput = ({
         setConflict(`${m}월 ${d}일 식단은 다른 사람이 먼저 등록해서 저장하지 않았어요.`);
       } else {
         setConflict(null);
-        resetAll();
-        setToast({ id: Date.now(), text: '등록했어요.' });
+        // 보낸 날만 저장된 내용으로 바꾸고, 메뉴를 아직 안 적은 날의 바꾼 틀은 남긴다
+        resetMode.current = { dates: savedDates };
+        setToast({ id: Date.now(), text: '저장 완료됐습니다', done: true });
       }
       await saved.refetch();
     } catch (err) {
@@ -276,9 +286,10 @@ const MenuInput = ({
     try {
       setIsLoading(true);
       await deleteMenuData(restaurantId, menuDate, version);
-      resetMode.current = { date: menuDate };
+      resetMode.current = { dates: [menuDate] };
       await saved.refetch();
       setResetTick((tick) => tick + 1);
+      setToast({ id: Date.now(), text: '삭제 완료됐습니다', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {
@@ -289,6 +300,45 @@ const MenuInput = ({
         setToast({ id: Date.now(), text: getErrorMessage(err, '메뉴 삭제에 실패했습니다.') });
       }
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 이 주의 등록한 날을 모두 지우고 템플릿 빈칸으로 되돌린다
+  const resetWeek = async () => {
+    setConfirmReset(false);
+    if (posting.current) return;
+    const removed: string[] = [];
+    posting.current = true;
+    setIsLoading(true);
+    changePending(1); // 하루씩 지우는 사이사이에 로딩이 깜빡이지 않게 끝까지 잡아 둔다
+    try {
+      for (const { menuDate, version } of saved.data ?? []) {
+        await deleteMenuData(restaurantId, menuDate, version);
+        removed.push(menuDate);
+      }
+      resetAll();
+      if (removed.length > 0) await saved.refetch();
+      setConflict(null);
+      setFailed(false);
+      setToast({ id: Date.now(), text: '초기화 완료됐습니다', done: true });
+    } catch (err) {
+      // 이미 지운 날만 빈칸으로 바꾸고 나머지 날은 화면에 그대로 둔다
+      if (removed.length > 0) {
+        resetMode.current = { dates: removed };
+        await saved.refetch();
+      }
+      if (getErrorStatus(err) === 409) {
+        setConflict('다른 사람이 먼저 고친 날이 있어요. 새로 불러온 뒤 다시 초기화해 주세요.');
+      } else {
+        setToast({
+          id: Date.now(),
+          text: getErrorMessage(err, '초기화하지 못했어요. 다시 시도해 주세요.'),
+        });
+      }
+    } finally {
+      changePending(-1);
+      posting.current = false;
       setIsLoading(false);
     }
   };
@@ -358,9 +408,11 @@ const MenuInput = ({
 
   return (
     <>
-      {(isLoading || saved.isFetching) && <Loading />}
+      {saved.isFetching && <Loading />}
       <InputToolbar
+        date={weekDate}
         week={getWeekOfMonth(weekDate)}
+        rangeOf={(day) => weekRange(buildWeek(day, [], template).map(({ menuDate }) => menuDate))}
         range={weekRange(
           // 옮겨 갈 주를 불러오는 동안 화면은 옛 주라, 새 주의 날(등록한 날·운영 요일)로 쓴다
           current.some(({ menuDate }) => dates.includes(menuDate))
@@ -369,12 +421,15 @@ const MenuInput = ({
         )}
         onPrev={() => setDate(new Date(weekDate.getTime() - 7 * 86400000))}
         onNext={() => setDate(new Date(weekDate.getTime() + 7 * 86400000))}
-        onThisWeek={() => setDate(new Date())}
+        onPickWeek={setDate}
+        onReset={() => setConfirmReset(true)}
+        canReset={!isLoading && (registered || unsaved)}
         onGuide={coach.start}
         onPreview={() => setIsPreviewOpen(true)}
-        onRegister={() => setConfirmUpload(true)}
-        // 등록할 것이 있으면(등록 전·고침·실패 뒤) 켜진다
-        canRegister={!isLoading && (hasWork || failed)}
+        onRegister={askUpload}
+        // 무엇이든 바뀌면 켜진다. 처음 깔린 그대로면 꺼진다
+        canRegister={!isLoading && (unsaved || failed)}
+        editing={editing}
         registering={posting.current && isLoading}
         template={
           // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)
@@ -396,9 +451,7 @@ const MenuInput = ({
             display: flex;
             align-items: center;
             gap: 8px;
-            width: 1200px;
-            max-width: calc(100% - 40px);
-            margin: 12px auto 0;
+            margin: 12px 40px 0;
           `}
         >
           <input
@@ -430,13 +483,13 @@ const MenuInput = ({
           <div
             css={css`
               display: flex;
-              justify-content: center;
               align-items: flex-start;
               gap: 12px;
               width: max-content;
               min-width: 100%;
               box-sizing: border-box;
-              padding: 28px 20px 40px;
+              /* 오른쪽 20: 카드 다섯 장이 1368 안에 들어가 가로 스크롤이 안 생긴다 */
+              padding: 28px 20px 40px 40px;
             `}
           >
             {week.days.map((day, index) => {
@@ -672,6 +725,8 @@ const MenuInput = ({
         <Toast
           key={notice.id}
           persist={'reload' in notice}
+          done={'done' in notice && notice.done}
+          hasAction={'go' in notice && Boolean(notice.go)}
           onClose={() => setToast(null)}
           // 도구 줄을 가리지 않게 그 아래에 뜬다
           css={css`
@@ -737,13 +792,29 @@ const MenuInput = ({
       )}
       {confirmUpload && (
         <AdminDialog
-          title="등록할까요?"
+          title={editing ? '수정할까요?' : '등록할까요?'}
           description={
-            changedDates.some(isRegistered) ? '등록한 날을 고친 내용도 저장돼요.' : undefined
+            !editing && changedDates.some(isRegistered)
+              ? '등록한 날을 고친 내용도 저장돼요.'
+              : undefined
           }
-          confirmText="등록하기"
+          confirmText={editing ? '수정하기' : '등록하기'}
           onCancel={() => setConfirmUpload(false)}
           onConfirm={postMenuData}
+        />
+      )}
+      {confirmReset && (
+        <AdminDialog
+          title={`${getWeekOfMonth(weekDate)} 식단을 초기화할까요?`}
+          description={
+            registered
+              ? `등록한 ${saved.data?.length}일치 식단이 지워지고 빈칸으로 돌아가요. 이용자 화면에서도 바로 사라지고, 되돌릴 수 없어요.`
+              : '적은 내용이 지워지고 템플릿 빈칸으로 돌아가요.'
+          }
+          confirmText="초기화"
+          danger
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={resetWeek}
         />
       )}
       {confirmReload && (
@@ -795,6 +866,7 @@ const TemplateFirst = ({ search }: { search: string }) => {
       {/* 도구 줄은 같은 자리에 흐리게 잠가 둔다 */}
       <InputToolbar
         locked
+        date={new Date()}
         week={getWeekOfMonth(new Date())}
         range=""
         canRegister={false}
