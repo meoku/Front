@@ -320,7 +320,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
         </DayArea>
       </ContentWrapper>
       <MobileFloatingButton />
-      {isLoading && <Loading />}
+      {isLoading && <Loading clickThrough />}
       {notices.view && <NoticeSheet notices={notices} mobile />}
     </PageContainer>
   );

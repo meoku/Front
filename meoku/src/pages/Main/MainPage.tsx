@@ -61,7 +61,7 @@ const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
         min-width: 1240px;
       `}
     >
-      {isLoading && <Loading />}
+      {isLoading && <Loading clickThrough={!editing} />}
       <Navbar bell={edit?.bell ?? <NoticeBell notices={notices} />} dim={editing}>
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
       </Navbar>
