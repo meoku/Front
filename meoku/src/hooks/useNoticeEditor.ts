@@ -59,8 +59,8 @@ export const useNoticeEditor = (restaurantId: number) => {
     draft.content !== base.content ||
     draft.pinnedYn !== base.pinnedYn ||
     draft.bubbleText !== base.bubbleText;
-  /** 지금 말풍선이 떠 있는 다른 공지. 이 공지에 문구를 적어 저장하면 내려간다 */
-  const otherBubble = list.find((n) => n.bubbleText && n.noticeId !== current?.noticeId);
+  /** 다른 공지의 말풍선이 떠 있다. 이 공지에 문구를 적어 저장하면 내려간다 */
+  const otherBubble = list.some((n) => n.bubbleText && n.noticeId !== current?.noticeId);
 
   /** 고른 글로 칸을 다시 깐다. 없으면 맨 위 글, 0개면 새 공지 */
   const select = (target: number | 'new', from: AdminNotice[] = list) => {

@@ -9,8 +9,8 @@ import { BellIcon } from '../notice/NoticeBell';
 interface BubbleFieldProps {
   value: string;
   onChange: (value: string) => void;
-  /** 말풍선이 떠 있는 다른 공지의 제목 */
-  replacing?: string;
+  /** 다른 공지의 말풍선이 떠 있어, 적으면 그것 대신 뜬다 */
+  replacing: boolean;
 }
 
 const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
@@ -166,12 +166,11 @@ const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
             cut
               ? '말풍선에는 두 줄까지만 들어가요.'
               : value && replacing
-                ? `지금 떠 있는 ‘${replacing}’ 대신 이 공지가 떠요.`
+                ? '저장하면 지금 떠 있는 말풍선 대신 떠요.'
                 : `한 줄에 ${BUBBLE_LINE}자, 두 줄까지 쓸 수 있어요.`
           }
           css={css`
             padding: 0 14px;
-            text-overflow: ellipsis;
           `}
         />
       </div>

@@ -214,7 +214,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         key={editor.selected}
         value={editor.draft.bubbleText}
         onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
-        replacing={editor.otherBubble?.title}
+        replacing={editor.otherBubble}
       />
       <div
         css={css`
