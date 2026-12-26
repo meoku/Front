@@ -1,4 +1,4 @@
-// 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004)
+// 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004). 그 식당의 관리자는 식당 이름으로 단다
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +11,14 @@ import {
   ReportReason,
   writeComment,
 } from '../../api/communityApi';
+import {
+  deleteRestaurantComment,
+  editRestaurantComment,
+  RESTAURANT_COMMENT_MAX,
+  writeRestaurantComment,
+} from '../../api/communityAdminApi';
 import { useComments, useMemberAction } from '../../hooks/useCommunity';
+import { useManagedRestaurant } from '../../hooks/useManagedRestaurant';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, writerName } from '../../utils/postText';
@@ -54,7 +61,10 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
   const { addressCode } = restaurant;
   const queryClient = useQueryClient();
   const { writer, memberId, check, loginNeeded, closeLogin, ...action } = useMemberAction();
+  const manager = useManagedRestaurant(addressCode);
   const canTry = action.canTry && !readOnly;
+  // 답글과 새 댓글을 쓸 수 있다. 신고는 회원만 한다
+  const canWrite = canTry || manager !== undefined;
   const {
     data,
     refetch,
@@ -114,7 +124,10 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
 
   const write = async (content: string, parentId?: number) => {
     const saved = await run(
-      () => writeComment(addressCode, postId, content, parentId),
+      () =>
+        manager
+          ? writeRestaurantComment(manager.restaurantId, postId, content, parentId)
+          : writeComment(addressCode, postId, content, parentId),
       SAVE_FAILED,
     );
     if (!saved) return false;
@@ -130,7 +143,10 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     if (!deleting) return;
     setPending(true);
     const deleted = await run(
-      () => deleteComment(addressCode, deleting.commentId),
+      () =>
+        manager
+          ? deleteRestaurantComment(manager.restaurantId, deleting.commentId)
+          : deleteComment(addressCode, deleting.commentId),
       '삭제하지 못했어요. 다시 시도해 주세요.',
     );
     if (deleted) await refetch();
@@ -154,41 +170,49 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     setReporting(null);
   };
 
-  const slot = `${memberId}:${addressCode}:${postId}:comment`;
+  const slot = `${manager?.managerId ?? memberId}:${addressCode}:${postId}:comment`;
   // 비로그인이거나 내 식당을 다시 골라야 하는 회원: 누르면 안내가 뜬다
-  const writeBox = writer ? (
-    <CommentForm
-      key={slot}
-      slot={slot}
-      label="댓글 쓰기"
-      submitText="등록"
-      bar={isMobile}
-      onSubmit={(content) => write(content)}
-    />
-  ) : (
-    <button
-      type="button"
-      onClick={check}
-      css={[
-        textareaCss,
-        css`
-          height: ${isMobile ? 44 : 88}px;
-          padding: ${isMobile ? '0 12px' : '11px 14px'};
-          text-align: left;
-          color: var(--color_05);
-          cursor: text;
-          ${!isMobile &&
+  const writeBox =
+    writer || manager ? (
+      <CommentForm
+        key={slot}
+        slot={slot}
+        label={
+          !manager
+            ? '댓글 쓰기'
+            : // 좁은 칸에서는 긴 식당 이름이 잘린다
+              `${isMobile ? '식당' : restaurant.restaurantName} 이름으로 댓글 달기`
+        }
+        tag={manager && isMobile && <span css={darkTagCss}>식당</span>}
+        submitText={manager && !isMobile ? '식당 댓글 달기' : '등록'}
+        maxLength={manager && RESTAURANT_COMMENT_MAX}
+        bar={isMobile}
+        onSubmit={(content) => write(content)}
+      />
+    ) : (
+      <button
+        type="button"
+        onClick={check}
+        css={[
+          textareaCss,
           css`
-            display: flex;
-            align-items: flex-start;
-            margin-top: 12px;
-          `}
-        `,
-      ]}
-    >
-      댓글 쓰기
-    </button>
-  );
+            height: ${isMobile ? 44 : 88}px;
+            padding: ${isMobile ? '0 12px' : '11px 14px'};
+            text-align: left;
+            color: var(--color_05);
+            cursor: text;
+            ${!isMobile &&
+            css`
+              display: flex;
+              align-items: flex-start;
+              margin-top: 12px;
+            `}
+          `,
+        ]}
+      >
+        댓글 쓰기
+      </button>
+    );
 
   // 모바일은 댓글 아래에 쓰는 칸이 없어 마지막 줄에 선을 긋지 않는다
   const last = isMobile && !hasNextPage && comments.at(-1);
@@ -196,6 +220,8 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
 
   const renderComment = (comment: Comment, reply: boolean) => {
     const name = comment.restaurant ? restaurant.restaurantName : writerName(comment.nickname);
+    // 식당 댓글은 누가 달았든 그 식당의 관리자가 고치고 지운다 (관리 화면과 같다)
+    const mine = manager ? comment.restaurant : comment.mine;
     const isOpen = (kind: 'reply' | 'edit') =>
       open?.kind === kind && open.commentId === comment.commentId;
     return (
@@ -218,7 +244,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                 {comment.restaurant && <span css={darkTagCss}>식당</span>}
                 <span>{postTime(comment.createdDate as string)}</span>
                 {comment.edited && <span>수정됨</span>}
-                {comment.mine && (
+                {mine && (
                   <MoreMenu
                     items={[
                       // 숨겨진 댓글은 고칠 수 없고 지울 수만 있다
@@ -258,17 +284,21 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                   {hiddenNotice(comment.hidden, '댓글')}
                 </p>
               )}
-              {isOpen('edit') && memberId ? (
+              {isOpen('edit') && (memberId || manager) ? (
                 <CommentForm
                   slot={`${slot}:edit:${comment.commentId}`}
-                  label="댓글 수정"
+                  label={manager ? '식당 댓글 수정' : '댓글 수정'}
                   initial={comment.content ?? ''}
+                  maxLength={manager && RESTAURANT_COMMENT_MAX}
                   submitText="수정"
                   autoFocus
                   onCancel={() => setOpen(null)}
                   onSubmit={async (content) => {
                     const saved = await run(
-                      () => editComment(addressCode, comment.commentId, content),
+                      () =>
+                        manager
+                          ? editRestaurantComment(manager.restaurantId, comment.commentId, content)
+                          : editComment(addressCode, comment.commentId, content),
                       SAVE_FAILED,
                     );
                     if (saved) {
@@ -281,11 +311,11 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
               ) : (
                 <p css={commentTextCss}>{comment.content}</p>
               )}
-              {!reply && !comment.hidden && canTry && !isOpen('edit') && (
+              {!reply && !comment.hidden && canWrite && !isOpen('edit') && (
                 <button
                   type="button"
                   onClick={() =>
-                    check() && setOpen({ kind: 'reply', commentId: comment.commentId })
+                    (manager || check()) && setOpen({ kind: 'reply', commentId: comment.commentId })
                   }
                   css={textButtonCss}
                 >
@@ -296,11 +326,12 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           )}
         </div>
         {comment.replies.map((child) => renderComment(child, true))}
-        {isOpen('reply') && writer && canTry && (
+        {isOpen('reply') && (manager || (writer && canTry)) && (
           <div css={commentCss(true)}>
             <CommentForm
               slot={`${slot}:reply:${comment.commentId}`}
-              label={`${name}님에게 답글`}
+              label={manager ? `${name}님에게 식당 이름으로 답글` : `${name}님에게 답글`}
+              maxLength={manager && RESTAURANT_COMMENT_MAX}
               submitText="등록"
               autoFocus
               onCancel={() => setOpen(null)}
@@ -320,7 +351,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
         css`
           margin-top: ${isMobile ? 12 : 16}px;
           padding: ${isMobile ? '18px 16px 4px' : '24px 40px 28px'};
-          ${isMobile && canTry && `margin-bottom: ${BAR_HEIGHT}px;`}
+          ${isMobile && canWrite && `margin-bottom: ${BAR_HEIGHT}px;`}
         `,
       ]}
     >
@@ -369,7 +400,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           </button>
         </div>
       )}
-      {canTry &&
+      {canWrite &&
         (isMobile
           ? // 답글을 쓰거나 고치는 동안은 숨는다
             !open && (

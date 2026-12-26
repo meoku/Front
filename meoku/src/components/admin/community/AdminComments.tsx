@@ -8,6 +8,7 @@ import {
   deleteRestaurantComment,
   editRestaurantComment,
   fetchAdminComments,
+  RESTAURANT_COMMENT_MAX,
   setCommentHidden,
   writeRestaurantComment,
 } from '../../../api/communityAdminApi';
@@ -28,7 +29,6 @@ import AdminButton from '../AdminButton';
 import AdminDialog from '../AdminDialog';
 import ReportStrip from './ReportStrip';
 
-const MAX = 500;
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
 interface AdminCommentsProps {
@@ -175,7 +175,7 @@ const AdminComments = ({
                   slot={`${slot}:edit:${commentId}`}
                   label="식당 댓글 수정"
                   initial={comment.content ?? ''}
-                  maxLength={MAX}
+                  maxLength={RESTAURANT_COMMENT_MAX}
                   submitText="수정"
                   autoFocus
                   onCancel={close}
@@ -232,7 +232,7 @@ const AdminComments = ({
             <CommentForm
               slot={`${slot}:reply:${commentId}`}
               label={`${name}님에게 식당 이름으로 답글`}
-              maxLength={MAX}
+              maxLength={RESTAURANT_COMMENT_MAX}
               submitText="등록"
               autoFocus
               onCancel={close}
@@ -278,7 +278,7 @@ const AdminComments = ({
       <CommentForm
         slot={slot}
         label={`${restaurantName} 이름으로 댓글 달기`}
-        maxLength={MAX}
+        maxLength={RESTAURANT_COMMENT_MAX}
         submitText="식당 댓글 달기"
         onSubmit={(content) => run(() => writeRestaurantComment(restaurantId, postId, content))}
       />

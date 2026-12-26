@@ -1,6 +1,6 @@
 // 댓글·답글을 쓰거나 고치는 칸. 적던 내용은 이 탭에 지켜 둔다 (REQ-0015)
 import { css } from '@emotion/react';
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, ReactNode, useId, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useDraft } from '../../hooks/useDraft';
 import { FieldNote, NearCount, overCss, overText } from '../common/LimitText';
@@ -20,6 +20,8 @@ interface CommentFormProps {
   autoFocus?: boolean;
   /** 모바일 화면 아래에 붙은 한 줄 칸 */
   bar?: boolean;
+  /** 칸 앞에 붙는 꼬리표. 누구 이름으로 달리는지 */
+  tag?: ReactNode;
 }
 
 const wideCss = css`
@@ -37,6 +39,7 @@ const CommentForm = ({
   onCancel,
   autoFocus = false,
   bar = false,
+  tag,
 }: CommentFormProps) => {
   const id = useId();
   const [content, setContent, clear] = useDraft(slot, initial);
@@ -67,6 +70,7 @@ const CommentForm = ({
         ${isMobile && !bar && 'flex-wrap: wrap; justify-content: flex-end; padding-bottom: 8px;'}
       `}
     >
+      {tag}
       <textarea
         aria-label={label}
         placeholder={label}

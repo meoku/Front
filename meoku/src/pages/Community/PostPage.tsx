@@ -18,6 +18,7 @@ import {
   emptyCss,
   metaCss,
   panelCss,
+  tagCss,
   toolCss,
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -25,6 +26,7 @@ import Loading from '../../components/common/Loading';
 import { isNotFound, useMemberAction, usePost, usePostLike } from '../../hooks/useCommunity';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, writerName } from '../../utils/postText';
+import { useManagedRestaurant } from '../../hooks/useManagedRestaurant';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 /** onExpired: 쓰거나 지우거나 좋아요를 누르는 사이에 로그인이 풀렸다 */
@@ -198,6 +200,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
 
 const PostPage = () => {
   const { restaurant } = useRestaurant();
+  const manager = useManagedRestaurant(restaurant.addressCode);
   const navigate = useNavigate();
   const { state } = useLocation();
   // 로그인이 풀리면 글을 비로그인으로 다시 읽어 PostView 가 새로 그려지므로 안내는 여기서 띄운다
@@ -224,8 +227,10 @@ const PostPage = () => {
           <ChevronLeft size={18} aria-hidden="true" />
           목록
         </button>
+        {manager && <span css={tagCss}>{manager.role}</span>}
       </div>
-      <PostView onExpired={() => setExpired(true)} />
+      {/* 관리자는 로그인이 풀려도 글을 다시 읽지 않으므로 열린 답글 칸이 남지 않게 새로 그린다 */}
+      <PostView key={manager?.managerId} onExpired={() => setExpired(true)} />
       {expired && <LoginPrompt onClose={() => setExpired(false)} />}
     </CommunityLayout>
   );

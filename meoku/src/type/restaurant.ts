@@ -4,6 +4,7 @@ export interface MyAccount {
   restaurant: {
     restaurantId: number;
     restaurantName: string;
+    addressCode: string;
     /** 공개 여부. 머리의 "비공개" 꼬리표에 쓴다 */
     publicYn?: 'Y' | 'N';
   } | null;
