@@ -19,11 +19,11 @@ const NoticeSheet = ({ notices, mobile = false }: { notices: NoticesState; mobil
     // showModal 이 없는 옛 브라우저는 그냥 연다
     if (dialog?.showModal) dialog.showModal();
     else dialog?.setAttribute('open', '');
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     closeRef.current?.focus();
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevOverflow;
       dialog?.close?.();
     };
   }, []);
