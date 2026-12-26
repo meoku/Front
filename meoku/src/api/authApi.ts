@@ -91,20 +91,15 @@ export const socialLogin = (form: SocialLoginForm) =>
     return undefined;
   });
 
-// 서버가 한 번에 준 것을 하나씩 꺼내 쓴다. 다시 뽑기를 계속 눌러도 20번에 한 번만 부른다
-let nicknames: string[] = [];
 /** 방금 서버가 빈 이름이라고 준 것. 다시 묻지 않는다 */
 let offered = '';
 
 export const fetchNewNickname = async () => {
-  if (nicknames.length === 0) {
-    const { data } = await axiosInstance.get<{ nicknames?: string[]; nickname?: string }>(
-      '/auth/nickname',
-    );
-    // shortcut: 하나씩 주던 서버도 받는다. 서버가 모두 새 코드로 바뀌면 nickname 을 지운다
-    nicknames = data.nicknames ?? [data.nickname!];
-  }
-  offered = nicknames.shift()!;
+  const { data } = await axiosInstance.get<{ nickname?: string; nicknames?: string[] }>(
+    '/auth/nickname',
+  );
+  // shortcut: 여러 개를 주던 서버도 받는다. 서버가 모두 새 코드로 바뀌면 nicknames 를 지운다
+  offered = data.nickname ?? data.nicknames![0];
   return offered;
 };
 
