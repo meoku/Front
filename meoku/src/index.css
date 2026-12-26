@@ -12,6 +12,11 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 스크롤바 자리를 늘 비워 둔다. 짧은 화면으로 옮기거나 창이 열려도 좌우로 밀리지 않는다 */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-width: 320px;
