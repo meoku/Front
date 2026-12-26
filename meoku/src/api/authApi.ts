@@ -146,6 +146,19 @@ export const checkResetLink = (token: string) =>
 export const resetPassword = (token: string, newPassword: string) =>
   axiosInstance.post('/auth/password-reset', { token, newPassword });
 
+export const profileOf = (me: MyAccount): Profile => ({
+  nickname: me.nickname,
+  restaurant: me.myRestaurant && {
+    restaurantName: me.myRestaurant.restaurantName,
+    addressCode: me.myRestaurant.addressCode,
+  },
+  // 동의를 받기 전에 저장된 값은 다시 보내지 않는다 (서버가 거절한다)
+  ageRange: me.optionalConsent && me.overseasConsent ? me.ageRange : null,
+  sex: me.optionalConsent && me.overseasConsent ? me.sex : null,
+  optionalConsent: me.optionalConsent,
+  overseasConsent: me.overseasConsent,
+});
+
 /** 바뀐 내 정보를 돌려준다 */
 export const updateProfile = async (profile: Profile) =>
   (await axiosInstance.put<MyAccount>('/user/me', toProfileRequest(profile))).data;

@@ -41,7 +41,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
   const queryClient = useQueryClient();
-  const { canTry, check } = useMemberAction();
+  const { canTry, run } = useMemberAction();
   const toggleLike = usePostLike(addressCode, onExpired);
   const slot = `${writer}:${addressCode}:suggestion:${post?.postId ?? 'new'}`;
   const [name, setName, clearName] = useDraft(`${slot}:name`, post?.title);
@@ -124,7 +124,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
             name={same.title}
             count={same.likeCount}
             liked={same.liked}
-            onToggle={canTry ? () => check() && toggleLike(same) : undefined}
+            onToggle={canTry ? () => run(() => toggleLike(same)) : undefined}
             variant="card"
           />
         </div>

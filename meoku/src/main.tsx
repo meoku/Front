@@ -9,7 +9,7 @@ import SuggestionPage from './pages/Community/SuggestionPage.tsx';
 import RestaurantSearchPage from './pages/Restaurant/RestaurantSearchPage.tsx';
 import './styles/tokens.css';
 import './index.css';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import NotFoundPage from './pages/common/NotFoundPage.tsx';
 import Admin from './pages/admin/Admin.tsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -31,6 +31,7 @@ import SocialStep from './pages/SignUp/SocialStep.tsx';
 import SocialCallbackPage from './pages/Login/SocialCallbackPage.tsx';
 import FindPage from './pages/Account/FindPage.tsx';
 import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
+import { MENU_LIKES_OPEN } from './hooks/useMenuLikes';
 import LikesPage from './pages/Account/LikesPage';
 import MePage from './pages/Account/MePage.tsx';
 import FlashToast from './components/common/FlashToast.tsx';
@@ -166,7 +167,7 @@ const router = createBrowserRouter([
   },
   {
     path: '/me/likes',
-    element: <LikesPage />,
+    element: MENU_LIKES_OPEN ? <LikesPage /> : <Navigate to="/" replace />,
   },
   {
     path: '/terms',

@@ -36,7 +36,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const navigate = useNavigate();
   const { state } = useLocation();
   const queryClient = useQueryClient();
-  const { canTry, check, loginNeeded, closeLogin } = useMemberAction();
+  const { canTry, run, loginNeeded, closeLogin } = useMemberAction();
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [pending, setPending] = useState(false);
@@ -136,7 +136,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
                 {
                   label: post.reported ? '신고 완료' : '신고하기',
                   disabled: post.reported,
-                  onClick: () => check() && setReporting(true),
+                  onClick: () => run(() => setReporting(true)),
                 },
               ]}
             />
@@ -171,7 +171,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
           count={post.likeCount}
           liked={post.liked}
           // 숨겨진 내 글은 좋아요를 받지 않는다
-          onToggle={canTry && !post.hidden ? () => check() && toggleLike(post) : undefined}
+          onToggle={canTry && !post.hidden ? () => run(() => toggleLike(post)) : undefined}
           variant="post"
         />
         {reporting && (

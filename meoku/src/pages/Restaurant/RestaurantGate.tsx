@@ -2,25 +2,33 @@
 // `/`: 식단표를 그리지 않고 식당 주소나 식당 검색으로 옮긴다 (BR-RESTAURANT-0003)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
+import { flushSync } from 'react-dom';
 import {
   Outlet,
   ScrollRestoration,
+  useLocation,
   useNavigate,
   useOutletContext,
   useParams,
 } from 'react-router-dom';
-import { PublicRestaurant } from '../../api/publicApi';
+import { profileOf, updateProfile } from '../../api/authApi';
+import { PublicRestaurant, RestaurantSearchItem } from '../../api/publicApi';
 import {
   isNotFound,
   LAST_RESTAURANT_KEY,
   onlyRestaurantQuery,
   restaurantQuery,
 } from '../../api/restaurantQueries';
+import { fetchMyAccount } from '../../api/userApi';
+import RestaurantPicker from '../../components/auth/RestaurantPicker';
 import ErrorNotice from '../../components/common/ErrorNotice';
+import Loading from '../../components/common/Loading';
 import LoadingPage from '../../components/common/LoadingPage';
 import Toast from '../../components/admin/Toast';
+import { myAccountQuery } from '../../hooks/useMyAccount';
+import { getErrorMessage, getFieldError } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
 /** 볼 수 없게 된 식당이면 기억을 지운다. 그사이 다른 식당을 기억했으면 그대로 둔다 */
@@ -83,6 +91,8 @@ interface RestaurantContext {
   canSwitch: boolean;
   /** 화면을 옮겨도 남는 알림. done 이면 주황 체크 */
   notify: (text: string, done?: boolean, action?: NoticeAction) => void;
+  /** 내 식당이 없는 회원에게 보던 자리에서 고르게 한다. 지금 보는 식당을 고르면 하려던 일(then)을 이어서 한다 */
+  pickRestaurant: (then?: () => void, onCancel?: () => void) => void;
 }
 
 /** 아래 화면에서 지금 식당을 꺼내 쓴다 */
@@ -96,6 +106,22 @@ const RestaurantGate = () => {
     done: boolean;
     action?: NoticeAction;
   } | null>(null);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+  // 뒤로 가기로 화면을 떠나면 창도 닫히게 연 화면을 함께 적는다
+  const [picking, setPicking] = useState<{
+    at: string;
+    then?: () => void;
+    onCancel?: () => void;
+  } | null>(null);
+  const [savingPick, setSavingPick] = useState(false);
+  const savingRef = useRef(false);
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    shownPath.current = pathname;
+    setPicking((prev) => (prev?.at === pathname ? prev : null));
+  }, [pathname]);
   const { data, error, refetch } = useQuery(restaurantQuery(addressCode));
   // 공개 식당이 1곳이면 다른 식당을 찾을 일이 없다
   const only = useQuery(onlyRestaurantQuery);
@@ -114,12 +140,62 @@ const RestaurantGate = () => {
       restaurant: data,
       canSwitch: !isOnly && !only.isPending,
       notify: (text, done = false, action) => setNotice({ id: Date.now(), text, done, action }),
+      pickRestaurant: (then, onCancel) => setPicking({ at: pathname, then, onCancel }),
+    };
+    const { notify } = context;
+    const savePicked = async (restaurant: RestaurantSearchItem) => {
+      if (savingRef.current) return;
+      savingRef.current = true;
+      setSavingPick(true);
+      // 저장하는 사이에 뒤로 갔으면 그만둔다
+      const left = () => shownPath.current !== picking?.at;
+      try {
+        // 다른 기기에서 바꾼 내 정보를 되돌리지 않게 새로 읽고 식당만 바꾼다
+        const profile = profileOf(await fetchMyAccount());
+        if (left()) return;
+        const updated = await updateProfile({ ...profile, restaurant });
+        queryClient.cancelQueries({ queryKey: myAccountQuery.queryKey });
+        // 하려던 일이 바뀐 내 식당을 보고 이어지게 먼저 그린다
+        flushSync(() => {
+          queryClient.setQueryData(myAccountQuery.queryKey, updated);
+          setPicking(null);
+        });
+        if (left()) return;
+        if (restaurant.addressCode === data.addressCode) picking?.then?.();
+        else
+          notify('내 식당을 저장했어요. 글과 좋아요는 내 식당에서 할 수 있어요.', true, {
+            label: '내 식당으로',
+            onClick: () => navigate(`/restaurants/${restaurant.addressCode}`),
+          });
+      } catch (err) {
+        if (left()) return;
+        setPicking(null);
+        picking?.onCancel?.();
+        notify(
+          getFieldError(err)?.message ??
+            getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'),
+        );
+      } finally {
+        savingRef.current = false;
+        setSavingPick(false);
+      }
     };
     return (
       <>
         <Outlet key={data.addressCode} context={context} />
         {/* 뒤로 가면 보던 자리로, 새로 열면 맨 위로. 브라우저에 맡기면 가끔 맨 위로 간다 */}
         <ScrollRestoration />
+        {savingPick && <Loading />}
+        {picking?.at === pathname && (
+          <RestaurantPicker
+            onPick={savePicked}
+            onClose={() => {
+              if (savingRef.current) return;
+              setPicking(null);
+              picking.onCancel?.();
+            }}
+          />
+        )}
         {notice && (
           <Toast
             key={notice.id}

@@ -116,7 +116,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
   const { addressCode } = restaurant;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { writer, memberId, canTry, check, loginNeeded, closeLogin } = useMemberAction();
+  const { writer, memberId, canTry, run: act, loginNeeded, closeLogin } = useMemberAction();
   const toggleLike = usePostLike(addressCode, onExpired);
   const param = useParams().postId;
   const openedId = param === undefined ? undefined : Number(param);
@@ -285,7 +285,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
                   {
                     label: post.reported ? '신고 완료' : '신고하기',
                     disabled: post.reported,
-                    onClick: () => check() && pick('report')(),
+                    onClick: () => act(pick('report')),
                   },
                 ]}
               />
@@ -296,7 +296,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           name={post.title}
           count={post.likeCount}
           liked={post.liked}
-          onToggle={canTry && !post.hidden ? () => check() && toggleLike(post) : undefined}
+          onToggle={canTry && !post.hidden ? () => act(() => toggleLike(post)) : undefined}
           variant="card"
         />
       </li>
@@ -403,7 +403,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
         {canTry && (
           <button
             type="button"
-            onClick={() => check() && setWriting('Y')}
+            onClick={() => act(() => setWriting('Y'))}
             css={[buttonCss, primaryButtonCss]}
           >
             제안하기

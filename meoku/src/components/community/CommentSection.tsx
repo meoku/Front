@@ -61,7 +61,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
   const queryClient = useQueryClient();
-  const { writer, memberId, check, loginNeeded, closeLogin, ...action } = useMemberAction();
+  const { writer, memberId, run: act, loginNeeded, closeLogin, ...action } = useMemberAction();
   const manager = useManagedRestaurant(addressCode);
   const canTry = action.canTry && !readOnly;
   // 답글과 새 댓글을 쓸 수 있다. 신고는 회원만 한다
@@ -192,7 +192,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     ) : (
       <button
         type="button"
-        onClick={check}
+        onClick={() => act(() => undefined)}
         css={[
           textareaCss,
           css`
@@ -267,7 +267,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                       {
                         label: comment.reported ? '신고 완료' : '신고하기',
                         disabled: comment.reported,
-                        onClick: () => check() && setReporting(comment),
+                        onClick: () => act(() => setReporting(comment)),
                       },
                     ]}
                   />
@@ -314,9 +314,11 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
               {!reply && !comment.hidden && canWrite && !isOpen('edit') && (
                 <button
                   type="button"
-                  onClick={() =>
-                    (manager || check()) && setOpen({ kind: 'reply', commentId: comment.commentId })
-                  }
+                  onClick={() => {
+                    const reply = () => setOpen({ kind: 'reply', commentId: comment.commentId });
+                    if (manager) reply();
+                    else act(reply);
+                  }}
                   css={textButtonCss}
                 >
                   답글

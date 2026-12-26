@@ -3,7 +3,7 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Profile, updateProfile } from '../../api/authApi';
+import { Profile, profileOf, updateProfile } from '../../api/authApi';
 import { fetchMyAccount } from '../../api/userApi';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
@@ -33,19 +33,6 @@ import { showPopup } from '../../utils/flash';
 import WithdrawDialog from './WithdrawDialog';
 
 const PROVIDERS = { local: '아이디로 가입', kakao: '카카오로 가입', naver: '네이버로 가입' };
-
-const profileOf = (me: MyAccount): Profile => ({
-  nickname: me.nickname,
-  restaurant: me.myRestaurant && {
-    restaurantName: me.myRestaurant.restaurantName,
-    addressCode: me.myRestaurant.addressCode,
-  },
-  // 동의를 받기 전에 저장된 값은 다시 보내지 않는다 (서버가 거절한다)
-  ageRange: me.optionalConsent && me.overseasConsent ? me.ageRange : null,
-  sex: me.optionalConsent && me.overseasConsent ? me.sex : null,
-  optionalConsent: me.optionalConsent,
-  overseasConsent: me.overseasConsent,
-});
 
 /** 저장되는 값만 비교한다 */
 const picked = (p: Profile) =>
@@ -91,9 +78,9 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
     });
   }, [picked(saved)]);
 
-  // 내 식당이 비공개가 되거나 없어졌으면 다시 고르게 한다 (BR-AUTH-0018)
+  // 내 식당이 비공개가 됐으면 다시 고르게 한다 (BR-AUTH-0018)
   const mine = me.myRestaurant;
-  const lost = !mine || mine.publicYn !== 'Y';
+  const lost = mine?.publicYn === 'N';
   const lostNotice =
     lost && value.restaurant?.addressCode === mine?.addressCode
       ? '지금은 볼 수 없는 식당이에요. 다시 골라 주세요.'

@@ -239,6 +239,14 @@ const ToLogin = () => {
   return null;
 };
 
+/** 내 식당이 없으면 여기서 고르고 이어 쓴다. 그만두면 게시판으로 */
+const PickFirst = ({ board }: { board: string }) => {
+  const { pickRestaurant } = useRestaurant();
+  const navigate = useNavigate();
+  useEffect(() => pickRestaurant(undefined, () => navigate(board, { replace: true })), []);
+  return null;
+};
+
 const FormGate = () => {
   const { postId } = useParams();
   const { addressCode } = useRestaurant().restaurant;
@@ -266,8 +274,8 @@ const FormGate = () => {
   if (status === 'guest' && canTry) {
     return <ToLogin />;
   }
-  // 내 식당이 없으면 내 정보에서 고른다
-  return <Navigate to={noRestaurant && postId === undefined ? '/me' : board} replace />;
+  if (noRestaurant && postId === undefined) return <PickFirst board={board} />;
+  return <Navigate to={board} replace />;
 };
 
 const PostFormPage = () => {

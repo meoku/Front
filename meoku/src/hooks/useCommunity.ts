@@ -1,7 +1,6 @@
 // 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
 import { InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   fetchComments,
   fetchPost,
@@ -13,7 +12,6 @@ import {
 } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorStatus } from '../utils/apiError';
-import { rememberReturnTo } from '../utils/returnTo';
 import { useLike } from './useLike';
 import { useMember } from './useMember';
 
@@ -128,21 +126,15 @@ export const useComments = (addressCode: string, postId: number) => {
 
 /**
  * 이 식당에서 쓰기·좋아요·신고를 할 수 있는지 (BR-COMMUNITY-0001).
- * canTry 면 버튼을 보인다. check() 는 바로 할 수 있으면 true, 아니면 이유를 화면에 띄우고 false 를 준다.
+ * canTry 면 버튼을 보인다. run(일)은 바로 할 수 있으면 하고, 아니면 로그인 안내나 내 식당 고르기 창을 띄운다.
  */
 export const useMemberAction = () => {
-  const navigate = useNavigate();
-  const { restaurant, notify } = useRestaurant();
+  const { restaurant, pickRestaurant } = useRestaurant();
   const { status, me, isMyRestaurant } = useMember();
   const [loginNeeded, setLoginNeeded] = useState(false);
   const mine = isMyRestaurant(restaurant.addressCode);
   // 내 식당이 없거나 비공개가 된 회원은 다시 고르면 쓸 수 있다
   const noRestaurant = status === 'member' && me?.myRestaurant?.publicYn !== 'Y';
-
-  const pickRestaurant = () => {
-    rememberReturnTo();
-    navigate('/me');
-  };
 
   return {
     status,
@@ -153,15 +145,10 @@ export const useMemberAction = () => {
     /** 내 식당이 아니어도 전에 쓴 것은 고칠 수 있다 (BR-COMMUNITY-0010) */
     memberId: status === 'member' ? me?.id : undefined,
     canTry: status === 'guest' || mine || noRestaurant,
-    check: () => {
-      if (mine) return true;
-      if (status === 'guest') setLoginNeeded(true);
-      else if (noRestaurant)
-        notify('내 식당을 골라야 할 수 있어요.', false, {
-          label: '내 정보로',
-          onClick: pickRestaurant,
-        });
-      return false;
+    run: (action: () => void) => {
+      if (mine) action();
+      else if (status === 'guest') setLoginNeeded(true);
+      else if (noRestaurant) pickRestaurant(action);
     },
     loginNeeded,
     openLogin: () => setLoginNeeded(true),

@@ -7,6 +7,9 @@ import { isMainCorner } from '../utils/menuSections';
 import { useMemberAction } from './useCommunity';
 import { Like, useLike } from './useLike';
 
+/** 식단표의 메뉴 하트와 [내가 좋아요한 메뉴]. 메뉴 상세 화면(R-0105)을 만들 때 true 로 바꿔 함께 연다 */
+export const MENU_LIKES_OPEN: boolean = false;
+
 const likedMenuIds = (boardDays: BoardDay[]) => {
   const ids = boardDays.filter(isReady).flatMap((day) =>
     (day.menuDetailsList ?? []).filter(isMainCorner).flatMap((detail) => {
@@ -56,9 +59,10 @@ export const useMenuLikes = (boardDays: BoardDay[]) => {
   const { restaurant, notify } = useRestaurant();
   const { addressCode } = restaurant;
   const queryClient = useQueryClient();
-  const { memberId, canTry, check, loginNeeded, openLogin, closeLogin } = useMemberAction();
+  const { memberId, canTry, run, loginNeeded, openLogin, closeLogin } = useMemberAction();
   const press = useLike(notify);
-  const ids = likedMenuIds(boardDays);
+  // 숨긴 동안에는 하트 수도 부르지 않는다
+  const ids = MENU_LIKES_OPEN ? likedMenuIds(boardDays) : [];
 
   const { queryKey, countsKey, mineKey } = keysOf(addressCode, memberId);
   const counts = useQuery({
@@ -77,15 +81,16 @@ export const useMenuLikes = (boardDays: BoardDay[]) => {
     liked: memberId !== undefined && Boolean(mine.data?.includes(menuItemId)),
   });
   const toggle = (menuItemId: number) => {
-    if (!check()) return;
-    press({
-      id: `${memberId}:${addressCode}:menu:${menuItemId}`,
-      queryKeys: [queryKey, likedMenusKey(memberId)],
-      current: get(menuItemId),
-      show: (like) => showMenuLike(queryClient, addressCode, memberId, menuItemId, like),
-      send: (liked) => likeMenu(addressCode, menuItemId, liked),
-      onExpired: openLogin,
-    });
+    run(() =>
+      press({
+        id: `${memberId}:${addressCode}:menu:${menuItemId}`,
+        queryKeys: [queryKey, likedMenusKey(memberId)],
+        current: get(menuItemId),
+        show: (like) => showMenuLike(queryClient, addressCode, memberId, menuItemId, like),
+        send: (liked) => likeMenu(addressCode, menuItemId, liked),
+        onExpired: openLogin,
+      }),
+    );
   };
 
   // 지금 상태를 알기 전에는 누를 수 없다. 내가 누른 것을 못 불러왔으면 안 누른 것으로 본다
@@ -96,7 +101,7 @@ export const useMenuLikes = (boardDays: BoardDay[]) => {
   };
   return {
     /** 수를 못 불러오면 하트 없이 식단만 보인다 */
-    likes: counts.isError && !counts.data ? undefined : likes,
+    likes: !MENU_LIKES_OPEN || (counts.isError && !counts.data) ? undefined : likes,
     loginNeeded,
     closeLogin,
   };

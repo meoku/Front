@@ -206,6 +206,9 @@ const WriteButton = () => {
   const navigate = useNavigate();
   const { canTry, noRestaurant, pickRestaurant } = useMemberAction();
   if (!canTry) return null;
+  // 비로그인이면 글쓰기 화면이 안내 없이 로그인으로 보낸다 (REQ-0007)
+  const write = () =>
+    navigate(`/restaurants/${addressCode}/board/new`, { state: { fromList: true } });
   return (
     <div
       css={[
@@ -217,12 +220,7 @@ const WriteButton = () => {
     >
       <button
         type="button"
-        onClick={() =>
-          // 다른 화면으로 가는 일이라 안내 없이 옮긴다. 비로그인이면 글쓰기 화면이 로그인으로 보낸다 (REQ-0007)
-          noRestaurant
-            ? pickRestaurant()
-            : navigate(`/restaurants/${addressCode}/board/new`, { state: { fromList: true } })
-        }
+        onClick={() => (noRestaurant ? pickRestaurant(write) : write())}
         css={[buttonCss, primaryButtonCss]}
       >
         글쓰기
