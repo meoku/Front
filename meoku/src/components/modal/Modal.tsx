@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import { ReactNode } from 'react';
+import { usePopupBack } from '../../hooks/usePopupBack';
 
 interface ModalProps {
   isOpen: boolean;
@@ -51,6 +52,7 @@ const ModalContent = styled.div<{
 `;
 
 const Modal = ({ isOpen, onClose, children, position, width, height }: ModalProps) => {
+  usePopupBack(onClose, isOpen);
   if (!isOpen) return null;
 
   const handleOverlayClick = (e: React.MouseEvent) => {

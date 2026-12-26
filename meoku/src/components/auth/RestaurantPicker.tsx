@@ -2,6 +2,7 @@ import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { RestaurantSearchItem } from '../../api/publicApi';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import AdminButton from '../admin/AdminButton';
 import { dialogCss, dialogTitleCss } from '../admin/AdminDialog';
 import RestaurantSearch from '../restaurant/RestaurantSearch';
@@ -15,6 +16,7 @@ interface RestaurantPickerProps {
 /** 내 식당 고르기 창. 같은 화면 위에 떠서 적던 값이 그대로 남는다 */
 const RestaurantPicker = ({ currentCode, onPick, onClose }: RestaurantPickerProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  usePopupBack(onClose);
   const id = useId();
 
   useLayoutEffect(() => {

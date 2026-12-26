@@ -2,6 +2,7 @@ import { css, keyframes } from '@emotion/react';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PublicRestaurant } from '../../api/publicApi';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import RestaurantSearch from './RestaurantSearch';
 
 /** 검색 창의 겉모양. 식당 고르기 화면도 같은 창을 쓴다. 400×200 고정 */
@@ -28,6 +29,7 @@ interface SheetProps {
 /** 모바일: 아래에서 올라오는 창. 390×308 고정 */
 const SearchSheet = ({ currentCode, onClose }: SheetProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  usePopupBack(onClose);
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -198,7 +200,10 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
             css={[
               titleCss,
               css`
+                position: relative;
                 cursor: pointer;
+                /* 보이는 크기는 그대로 두고 누르는 곳만 44로 넓힌다 */
+                ${mobile && "&::before { content: ''; position: absolute; inset: -11px 0; }"}
               `,
             ]}
           >

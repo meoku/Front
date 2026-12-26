@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './hooks/usePopupBack.ts'; // 라우터보다 먼저 뒤로 가기를 받는다
 import RestaurantGate, { HomeRedirect } from './pages/Restaurant/RestaurantGate.tsx';
 import App from './App.tsx';
 import BoardPage from './pages/Community/BoardPage.tsx';
@@ -194,9 +195,6 @@ const queryClient = new QueryClient({
 
 // 한 브라우저에는 한 계정만 로그인된다 (BR-AUTH-0010). 다른 탭에서 바뀌면 앞 계정의 정보를 버리고 다시 읽는다
 onOtherTabLogin(() => queryClient.resetQueries());
-
-// 약관 창을 연 채 새로고침하면 창은 닫히고 쌓은 주소만 남는다. 되돌려 두어야 뒤로 가기가 헛돌지 않는다 (LegalPopup)
-if (window.history.state?.popup) window.history.back();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

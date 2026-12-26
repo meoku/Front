@@ -81,7 +81,17 @@ const MobileDays = styled.div`
   align-items: center;
   margin-top: 8px;
 `;
+/** 보이는 크기는 38 그대로 두고 누르는 곳만 44로 넓힌다 */
+const dayTouchCss = css`
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+`;
 const MobileDayBtn = styled.div`
+  ${dayTouchCss};
   display: flex;
   justify-content: center;
   align-items: center;
@@ -93,6 +103,7 @@ const MobileDayBtn = styled.div`
   box-shadow: var(--shadow_button_mobile);
 `;
 const MobileDayBtnSelected = styled.div`
+  ${dayTouchCss};
   display: flex;
   justify-content: center;
   align-items: center;
@@ -105,6 +116,7 @@ const MobileDayBtnSelected = styled.div`
   box-shadow: var(--shadow_button_mobile);
 `;
 const MobileDayBtnSelectedToday = styled.div`
+  ${dayTouchCss};
   display: flex;
   justify-content: center;
   align-items: center;

@@ -1,7 +1,7 @@
 // SCR-COMMUNITY-0003 글쓰기와 고치기
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FormEvent, useEffect, useId, useState } from 'react';
+import { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isMobile } from 'react-device-detect';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +31,17 @@ import { useRestaurant } from '../Restaurant/RestaurantGate';
 const MAX_TITLE = 40;
 const MAX_CONTENT = 1000;
 
+/** 모바일의 [취소]·[등록] 줄. 글이 길어도 머리(윗줄 44, 탭 44) 바로 아래에 붙어 있다 */
+const stickyToolCss = css`
+  position: sticky;
+  z-index: 20;
+  /* 키보드가 올라와 화면이 통째로 밀리면(--pushed) 그만큼 따라 내려온다 */
+  top: max(88px, var(--pushed, 0px));
+  margin: -12px -16px 0;
+  padding: 12px 16px;
+  background: var(--background_color_01);
+`;
+
 interface PostFormProps {
   /** 쓰는 사람의 아이디. 쓰던 글을 사람마다 따로 지킨다 */
   writer: string;
@@ -52,6 +63,20 @@ const PostForm = ({ writer, post }: PostFormProps) => {
   const [pending, setPending] = useState(false);
   const [loginNeeded, setLoginNeeded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const toolRef = useRef<HTMLDivElement>(null);
+
+  // 휴대폰은 키보드가 올라와도 화면 높이가 그대로라, 붙여 둔 줄이 보이는 곳 위로 밀려난다
+  useEffect(() => {
+    const view = window.visualViewport;
+    const follow = () =>
+      toolRef.current?.style.setProperty('--pushed', `${view?.offsetTop ?? 0}px`);
+    view?.addEventListener('scroll', follow);
+    view?.addEventListener('resize', follow);
+    return () => {
+      view?.removeEventListener('scroll', follow);
+      view?.removeEventListener('resize', follow);
+    };
+  }, []);
   const titleOver = overText(title.trim(), MAX_TITLE);
   const contentOver = overText(content.trim(), MAX_CONTENT);
   const ready =
@@ -131,7 +156,11 @@ const PostForm = ({ writer, post }: PostFormProps) => {
     <>
       <form onSubmit={save}>
         {/* 모바일은 키보드에 가려지지 않게 버튼이 맨 위에 있다 */}
-        {isMobile && <div css={toolCss}>{buttons}</div>}
+        {isMobile && (
+          <div ref={toolRef} css={[toolCss, stickyToolCss]}>
+            {buttons}
+          </div>
+        )}
         <div
           css={[
             panelCss,
@@ -243,7 +272,12 @@ const ToLogin = () => {
 const PickFirst = ({ board }: { board: string }) => {
   const { pickRestaurant } = useRestaurant();
   const navigate = useNavigate();
-  useEffect(() => pickRestaurant(undefined, () => navigate(board, { replace: true })), []);
+  // 앞 화면이 있으면 그리로 돌아간다. 게시판으로 바꿔치기하면 같은 게시판이 두 번 쌓인다
+  const cancel = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(board, { replace: true });
+  };
+  useEffect(() => pickRestaurant(undefined, cancel), []);
   return null;
 };
 

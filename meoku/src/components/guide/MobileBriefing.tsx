@@ -1,6 +1,7 @@
 // 모바일 메인 게시판: 첫 게시글만 보이고(글은 제목과 첫 줄, 표는 첫 줄), 누르면 모두 창으로 보여 준다
 import { css } from '@emotion/react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { BriefingSheet, isTextSheet } from '../../utils/briefing';
 
 const lineCss = css`
@@ -17,6 +18,7 @@ const lineCss = css`
 const Dialog = ({ sheets, onClose }: { sheets: BriefingSheet[]; onClose: () => void }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  usePopupBack(onClose);
 
   // 브라우저 dialog 로 열어 Tab 이 창 뒤로 나가지 않는다. 열려 있는 동안 뒤 화면은 움직이지 않는다
   useLayoutEffect(() => {
@@ -203,7 +205,7 @@ const MobileBriefing = ({ sheets }: { sheets: BriefingSheet[] }) => {
           gap: 6px;
           width: 90px;
           height: 48px;
-          padding: 0;
+          padding: 0 8px;
           overflow: hidden;
           border: 0;
           border-radius: var(--radius_mobile_sm);
