@@ -86,13 +86,6 @@ export const fitBubble = (
   return { text: prev, caret: Math.min(caret, prev.length), cut: true };
 };
 
-/** "12/14자, 13/14자" */
-export const bubbleCount = (text: string) =>
-  text
-    .split('\n')
-    .map((line) => `${line.length}/${BUBBLE_LINE}자`)
-    .join(', ');
-
 // 닫은 말풍선은 그 브라우저에서 다시 뜨지 않는다. 공지 번호로 기억해 문구를 고쳐도 같다
 const closedKey = (noticeId: number) => `noticeBubbleClosed:${noticeId}`;
 

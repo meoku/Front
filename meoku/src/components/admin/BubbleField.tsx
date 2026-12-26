@@ -2,7 +2,7 @@
 import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import meokuFloatingButton from '../../assets/meoku_floating_button.png';
-import { BUBBLE_TEXT_WIDTH, bubbleCount, fitBubble } from '../../utils/bubble';
+import { BUBBLE_LINE, BUBBLE_TEXT_WIDTH, fitBubble } from '../../utils/bubble';
 import { FieldNote } from '../common/LimitText';
 import { BellIcon } from '../notice/NoticeBell';
 
@@ -160,34 +160,20 @@ const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
           `}
         />
       </div>
-      <div
-        id={`${id}-note`}
-        aria-live="polite"
-        css={css`
-          display: flex;
-          gap: 12px;
-          padding: 0 14px;
-          > p {
-            flex: none;
-            padding: 0;
+      <div id={`${id}-note`} aria-live="polite">
+        <FieldNote
+          hint={
+            cut
+              ? '말풍선에는 두 줄까지만 들어가요.'
+              : value && replacing
+                ? `지금 떠 있는 ‘${replacing}’ 대신 이 공지가 떠요.`
+                : `한 줄에 ${BUBBLE_LINE}자, 두 줄까지 쓸 수 있어요.`
           }
-          > p + p {
-            flex: 1;
-            min-width: 0;
+          css={css`
+            padding: 0 14px;
             text-overflow: ellipsis;
-          }
-        `}
-      >
-        <FieldNote hint={bubbleCount(value)} />
-        {(cut || (value && replacing)) && (
-          <FieldNote
-            hint={
-              cut
-                ? '말풍선에는 두 줄까지만 들어가요.'
-                : `지금 떠 있는 ‘${replacing}’ 대신 이 공지가 떠요.`
-            }
-          />
-        )}
+          `}
+        />
       </div>
     </div>
   );
