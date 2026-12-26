@@ -28,6 +28,7 @@ import Loading from '../../components/common/Loading';
 import InputToolbar from '../../components/admin/InputToolbar';
 import TemplateSelect from '../../components/admin/TemplateSelect';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
+import { tagCss, themeTagCss } from '../../components/community/communityStyles';
 import WeekMenu from '../../components/menu/WeekMenu';
 import { toBoardDays } from '../../components/menu/WeekMenuBoard';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
@@ -623,25 +624,13 @@ const MenuInput = ({
                         </span>
                         {tag && (
                           <span
-                            css={css`
-                              box-sizing: border-box;
-                              display: inline-flex;
-                              align-items: center;
-                              height: 20px;
-                              margin-left: 8px;
-                              padding: 0 6px;
-                              border: 1px solid
-                                ${tag === '고침' ? 'var(--color_06)' : 'var(--color_03)'};
-                              border-radius: 5px;
-                              background: ${tag === '고침'
-                                ? 'var(--color_06)'
-                                : 'var(--background_color_02)'};
-                              font-size: 11px;
-                              font-weight: var(--font_weight_bold);
-                              color: ${tag === '고침'
-                                ? 'var(--background_color_02)'
-                                : 'var(--color_05)'};
-                            `}
+                            css={[
+                              tag === '고침' ? themeTagCss : tagCss,
+                              css`
+                                margin-left: 8px;
+                                font-size: var(--font_size_12);
+                              `,
+                            ]}
                           >
                             {tag}
                           </span>
