@@ -2,13 +2,7 @@
 import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
-import {
-  BRIEF_MAX,
-  BriefingError,
-  BriefingSheet,
-  isTextSheet,
-  lineCount,
-} from '../../utils/briefing';
+import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
 import { FieldNote } from '../common/LimitText';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
@@ -124,7 +118,6 @@ const BriefingFields = ({
   const hasText = ({ left, right }: { left: string; right: string }) =>
     Boolean(left.trim() || right.trim());
 
-  const lines = sheet ? lineCount(sheet.rows) : 0;
   const filledRights = sheet ? sheet.rows.filter(({ right }) => right.trim()).length : 0;
   const rotateError = errorOf('rotate');
   const removeButton = (
@@ -297,11 +290,8 @@ const BriefingFields = ({
               />
               <FieldNote
                 id={errorId('text')}
-                error={
-                  errorOf('text') &&
-                  `${errorOf('text')?.message}${lines > BRIEF_MAX.rows ? ` 지금 ${lines}줄이에요.` : ''}`
-                }
-                hint={`${lines}/${BRIEF_MAX.rows}줄 · 한 줄에 ${BRIEF_MAX.line}자`}
+                error={errorOf('text')?.message}
+                hint={`한 줄에 ${BRIEF_MAX.line}자씩 ${BRIEF_MAX.rows}줄까지 쓸 수 있어요.`}
                 css={noteCss}
               />
             </>

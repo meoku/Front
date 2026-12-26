@@ -37,6 +37,31 @@ export const lineCount = (rows: BriefingRow[]) =>
     0,
   );
 
+/**
+ * 넘친 글에서 무엇을 얼마나 줄일지. 한 줄에 20자로 세므로 띄어쓰기나 숫자가 많으면 미리보기에는 더 적은 줄로 보일 수 있다.
+ * 그래서 세어 본 줄 수가 아니라 줄일 글자 수를 알린다
+ */
+const overflowText = (rows: BriefingRow[]) => {
+  const lengths = rows.map(({ left }) => left.trim().length);
+  const written = lengths.filter(Boolean).length;
+  if (written > BRIEF_MAX.rows)
+    return `${BRIEF_MAX.rows}줄까지 쓸 수 있어요. 지금 ${written}줄이니 ${written - BRIEF_MAX.rows}줄을 줄여 주세요.`;
+  // 가장 적게 줄여서 한 줄이 줄어드는 곳부터 줄인다
+  const cuts = lengths.map(() => 0);
+  for (let extra = lineCount(rows) - BRIEF_MAX.rows; extra > 0; extra -= 1) {
+    const costs = lengths.map((length, i) =>
+      length - cuts[i] > BRIEF_MAX.line ? ((length - cuts[i] - 1) % BRIEF_MAX.line) + 1 : Infinity,
+    );
+    const cost = Math.min(...costs);
+    cuts[costs.indexOf(cost)] += cost;
+  }
+  const places = cuts.flatMap((cut, i) => (cut ? [{ cut, i }] : []));
+  const parts = places.map(({ cut, i }) =>
+    written > 1 ? `${i + 1}번째 줄에서 ${cut}자` : `${cut}자`,
+  );
+  return `글이 길어요. ${parts.join(', ')}를 줄여 주세요.`;
+};
+
 /** 저장된 줄이 없을 때 까는 의무 표시 재료 29개 */
 export const ORIGIN_DEFAULT_NAMES = [
   '쌀',
@@ -136,8 +161,7 @@ export const checkSheets = (sheets: BriefingSheet[]): BriefingError[] =>
     const rows = sheet.rows.map(trimRow);
     if (sheet.kind === 'text') {
       if (lineCount(rows) === 0) add('text', '내용을 적어 주세요.', true);
-      else if (lineCount(rows) > BRIEF_MAX.rows)
-        add('text', `${BRIEF_MAX.rows}줄(한 줄 ${BRIEF_MAX.line}자)까지 쓸 수 있어요.`);
+      else if (lineCount(rows) > BRIEF_MAX.rows) add('text', overflowText(rows));
       return errors;
     }
     rows.forEach(({ left, right }, i) => {
