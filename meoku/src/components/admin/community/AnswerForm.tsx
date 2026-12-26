@@ -1,11 +1,18 @@
 // 제안에 답하기: 상태 하나와 한 줄(선택). 적던 답은 이 탭에 지켜 둔다 (BR-COMMUNITY-0013)
 import { css } from '@emotion/react';
-import { FormEvent } from 'react';
+import { FormEvent, useId } from 'react';
 import { AdminPost, answerPost } from '../../../api/communityAdminApi';
 import { AnswerStatus } from '../../../api/communityApi';
 import { useDraft } from '../../../hooks/useDraft';
 import { ANSWER_STATUS } from '../../../utils/postText';
+import { FieldNote, NearCount, overCss, overText } from '../../common/LimitText';
 import { buttonCss, inputCss, primaryButtonCss } from '../../community/communityStyles';
+
+const MAX = 100;
+
+const overNoteCss = css`
+  margin-top: 4px;
+`;
 
 interface AnswerFormProps {
   restaurantId: number;
@@ -18,12 +25,14 @@ interface AnswerFormProps {
 }
 
 const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormProps) => {
+  const id = useId();
   const slot = `${writer}:${restaurantId}:${post.postId}:answer`;
   const savedText = post.answerText ?? '';
   const [status, setStatus, clearStatus] = useDraft(`${slot}:status`, post.answerStatus ?? '');
   const [text, setText, clearText] = useDraft(`${slot}:text`, savedText);
   const changed = status !== (post.answerStatus ?? '') || text.trim() !== savedText;
-  const ready = status !== '' && changed && !pending;
+  const over = overText(text.trim(), MAX);
+  const ready = status !== '' && changed && !over && !pending;
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +119,8 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
           type="text"
           aria-label="한 줄 답 (선택)"
           placeholder="한 줄 답 (선택)"
-          maxLength={100}
+          aria-invalid={Boolean(over)}
+          aria-describedby={over && `${id}-over`}
           value={text}
           onChange={(e) => setText(e.target.value)}
           css={[
@@ -118,12 +128,15 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
             css`
               height: 44px;
             `,
+            over && overCss,
           ]}
         />
+        <NearCount value={text.trim()} max={MAX} />
         <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
           저장
         </button>
       </div>
+      {over && <FieldNote id={`${id}-over`} error={over} css={overNoteCss} />}
     </form>
   );
 };

@@ -143,7 +143,7 @@ export const focusGuideField = (key: string) =>
     (document.querySelector(`[data-guide-field="${key}"]`) as HTMLElement | null)?.focus(),
   );
 
-/** 화면에는 안 보이고 읽어 주기만 하는 오류 문장 (aria-describedby 로 잇는다) */
+/** 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글 */
 export const srOnlyCss = css`
   position: absolute;
   width: 1px;

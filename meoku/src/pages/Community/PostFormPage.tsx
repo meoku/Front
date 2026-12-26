@@ -2,8 +2,10 @@
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { isMobile } from 'react-device-detect';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { logout } from '../../api/authApi';
 import { editPost, Post, writePost } from '../../api/communityApi';
 import CommunityLayout from '../../components/community/CommunityLayout';
 import LoginPrompt from '../../components/community/LoginPrompt';
@@ -17,6 +19,7 @@ import {
   toolCss,
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
+import { FieldNote, noteInGapCss, overCss, overText } from '../../components/common/LimitText';
 import Loading from '../../components/common/Loading';
 import { isNotFound, useMemberAction, usePost } from '../../hooks/useCommunity';
 import { useDraft } from '../../hooks/useDraft';
@@ -49,7 +52,10 @@ const PostForm = ({ writer, post }: PostFormProps) => {
   const [pending, setPending] = useState(false);
   const [loginNeeded, setLoginNeeded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const ready = title.trim() !== '' && content.trim() !== '' && !pending;
+  const titleOver = overText(title.trim(), MAX_TITLE);
+  const contentOver = overText(content.trim(), MAX_CONTENT);
+  const ready =
+    title.trim() !== '' && content.trim() !== '' && !titleOver && !contentOver && !pending;
 
   // 401 이 아닌 답으로 로그인이 풀려도 로그인 안내를 띄운다
   useEffect(() => {
@@ -130,26 +136,28 @@ const PostForm = ({ writer, post }: PostFormProps) => {
           css={[
             panelCss,
             css`
-              padding: ${isMobile ? '18px 16px' : '32px 40px'};
+              padding: ${isMobile ? '18px 16px 28px' : '32px 40px'};
             `,
           ]}
         >
           <div css={fieldLabelCss}>
             <label htmlFor={`${id}-title`}>제목</label>
             <span>
-              {title.length}/{MAX_TITLE}
+              {title.trim().length}/{MAX_TITLE}
             </span>
           </div>
           <input
             id={`${id}-title`}
             type="text"
-            maxLength={MAX_TITLE}
+            aria-invalid={Boolean(titleOver)}
+            aria-describedby={`${id}-title-note`}
             value={title}
             // Enter 로 덜 쓴 글이 등록되지 않게 한다
             onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             onChange={(e) => setTitle(e.target.value)}
-            css={inputCss}
+            css={[inputCss, titleOver && overCss]}
           />
+          <FieldNote id={`${id}-title-note`} error={titleOver} css={noteInGapCss} />
           <div
             css={[
               fieldLabelCss,
@@ -159,11 +167,12 @@ const PostForm = ({ writer, post }: PostFormProps) => {
             ]}
           >
             <label htmlFor={`${id}-content`}>내용</label>
-            <span>{content.length.toLocaleString()}/1,000</span>
+            <span>{content.trim().length.toLocaleString()}/1,000</span>
           </div>
           <textarea
             id={`${id}-content`}
-            maxLength={MAX_CONTENT}
+            aria-invalid={Boolean(contentOver)}
+            aria-describedby={`${id}-content-note`}
             placeholder="이름·연락처는 쓰지 마세요"
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -173,8 +182,10 @@ const PostForm = ({ writer, post }: PostFormProps) => {
                 height: ${isMobile ? 360 : 320}px;
                 line-height: 1.7;
               `,
+              contentOver && overCss,
             ]}
           />
+          <FieldNote id={`${id}-content-note`} error={contentOver} css={noteInGapCss} />
           {!isMobile && (
             <div
               css={css`
@@ -258,10 +269,23 @@ const FormGate = () => {
   return <Navigate to={board} replace />;
 };
 
-const PostFormPage = () => (
-  <CommunityLayout tab="board">
-    <FormGate />
-  </CommunityLayout>
-);
+const PostFormPage = () => {
+  const { addressCode } = useRestaurant().restaurant;
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+
+  // 직접 로그아웃하면 쓰던 글을 화면에서도 치운다. 로그인이 저절로 풀린 때는 이어 쓰게 남긴다
+  const leave = () => {
+    flushSync(() => setLeaving(true));
+    navigate(`/restaurants/${addressCode}/board`, { replace: true });
+    logout();
+  };
+
+  return (
+    <CommunityLayout tab="board" onLogout={leave}>
+      {!leaving && <FormGate />}
+    </CommunityLayout>
+  );
+};
 
 export default PostFormPage;

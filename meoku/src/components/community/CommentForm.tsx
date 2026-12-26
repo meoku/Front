@@ -1,8 +1,9 @@
 // 댓글·답글을 쓰거나 고치는 칸. 적던 내용은 이 탭에 지켜 둔다 (REQ-0015)
 import { css } from '@emotion/react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useId, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useDraft } from '../../hooks/useDraft';
+import { FieldNote, NearCount, overCss, overText } from '../common/LimitText';
 import { buttonCss, primaryButtonCss, textareaCss } from './communityStyles';
 
 interface CommentFormProps {
@@ -21,6 +22,11 @@ interface CommentFormProps {
   bar?: boolean;
 }
 
+const wideCss = css`
+  flex: 0 0 100%;
+  padding: 0;
+`;
+
 const CommentForm = ({
   slot,
   label,
@@ -32,9 +38,11 @@ const CommentForm = ({
   autoFocus = false,
   bar = false,
 }: CommentFormProps) => {
+  const id = useId();
   const [content, setContent, clear] = useDraft(slot, initial);
   const [pending, setPending] = useState(false);
-  const ready = content.trim() !== '' && content.trim() !== initial && !pending;
+  const over = overText(content.trim(), maxLength);
+  const ready = content.trim() !== '' && content.trim() !== initial && !over && !pending;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,6 +62,7 @@ const CommentForm = ({
         display: flex;
         align-items: ${bar ? 'center' : 'flex-end'};
         gap: 8px;
+        ${over && 'flex-wrap: wrap;'}
         ${!bar && 'margin-top: 12px;'}
         ${isMobile && !bar && 'flex-wrap: wrap; justify-content: flex-end; padding-bottom: 8px;'}
       `}
@@ -61,7 +70,8 @@ const CommentForm = ({
       <textarea
         aria-label={label}
         placeholder={label}
-        maxLength={maxLength}
+        aria-invalid={Boolean(over)}
+        aria-describedby={over && `${id}-over`}
         autoFocus={autoFocus}
         value={content}
         onChange={(e) => setContent(e.target.value)}
@@ -80,21 +90,11 @@ const CommentForm = ({
               height: 44px;
               padding: 9px 12px;
             `,
+          over && overCss,
         ]}
       />
-      {/* 칸이 차 가면 말없이 잘리지 않게 글자 수를 보인다 */}
-      {content.length >= maxLength * 0.9 && (
-        <span
-          css={css`
-            align-self: center;
-            font-size: var(--font_size_12);
-            font-variant-numeric: tabular-nums;
-            color: var(--color_05);
-          `}
-        >
-          {content.length}/{maxLength}
-        </span>
-      )}
+      {isMobile && !bar && over && <FieldNote id={`${id}-over`} error={over} css={wideCss} />}
+      <NearCount value={content.trim()} max={maxLength} />
       {onCancel && (
         <button
           type="button"
@@ -110,6 +110,7 @@ const CommentForm = ({
       <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
         {submitText}
       </button>
+      {!(isMobile && !bar) && over && <FieldNote id={`${id}-over`} error={over} css={wideCss} />}
     </form>
   );
 };

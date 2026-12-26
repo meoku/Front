@@ -2,7 +2,14 @@
 import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
-import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
+import {
+  BRIEF_MAX,
+  BriefingError,
+  BriefingSheet,
+  isTextSheet,
+  lineCount,
+} from '../../utils/briefing';
+import { FieldNote } from '../common/LimitText';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
 import { ERROR } from './adminStyles';
@@ -14,7 +21,6 @@ import {
   guideInputCss,
   guideLabelCss,
   guideRemoveCss,
-  srOnlyCss,
 } from './guideStyles';
 
 interface BriefingFieldsProps {
@@ -34,6 +40,19 @@ const lineCss = css`
   display: grid;
   grid-template-columns: 1fr 1fr 44px;
   gap: 8px;
+`;
+
+/** 칸에 바로 붙는 안내 줄. 왼쪽 시작은 칸 안 글자와 같다 */
+const noteCss = css`
+  margin: -4px 0;
+  padding: 0 14px;
+`;
+
+/** 표의 한 줄 아래. 잘못된 칸 바로 밑에 놓는다 */
+const rowNoteCss = css`
+  grid-row: 2;
+  margin-top: -4px;
+  padding: 0 14px;
 `;
 
 const KINDS = [
@@ -58,7 +77,7 @@ const BriefingFields = ({
   // 오류 문장을 그 칸에 잇는다
   const errorId = (field: string) => `${id}-err-${field}`;
   const describe = (field: string) =>
-    errorOf(field) ? { 'aria-describedby': errorId(field), title: errorOf(field)?.message } : {};
+    errorOf(field) ? { 'aria-describedby': errorId(field) } : {};
   const changeSheet = (patch: Partial<BriefingSheet>) =>
     onChange(sheets.map((other, i) => (i === index ? { ...other, ...patch } : other)));
   const changeRow = (row: number, side: 'left' | 'right', value: string) =>
@@ -105,6 +124,7 @@ const BriefingFields = ({
   const hasText = ({ left, right }: { left: string; right: string }) =>
     Boolean(left.trim() || right.trim());
 
+  const lines = sheet ? lineCount(sheet.rows) : 0;
   const filledRights = sheet ? sheet.rows.filter(({ right }) => right.trim()).length : 0;
   const rotateError = errorOf('rotate');
   const removeButton = (
@@ -180,13 +200,6 @@ const BriefingFields = ({
       </div>
       {sheet && (
         <>
-          {errors
-            .filter((e) => e.sheet === index)
-            .map((e) => (
-              <span key={e.field} id={errorId(e.field)} css={srOnlyCss}>
-                {e.message}
-              </span>
-            ))}
           <div
             role="group"
             aria-label="적는 방법"
@@ -238,8 +251,7 @@ const BriefingFields = ({
             aria-label="제목"
             placeholder={isText ? '예: 이번 주 소식' : '예: 점심 배식 순서'}
             aria-invalid={Boolean(errorOf('title'))}
-            {...describe('title')}
-            maxLength={BRIEF_MAX.title}
+            aria-describedby={errorId('title')}
             value={sheet.title}
             onChange={(e) => changeSheet({ title: e.target.value })}
             css={[
@@ -249,33 +261,50 @@ const BriefingFields = ({
               `,
             ]}
           />
+          <FieldNote
+            id={errorId('title')}
+            error={errorOf('title')?.message}
+            hint={`${sheet.title.trim().length}/${BRIEF_MAX.title}자`}
+            css={noteCss}
+          />
           <span aria-hidden="true" css={guideLabelCss}>
             내용
           </span>
           {isText ? (
-            <textarea
-              data-guide-field={`b-${index}-text`}
-              aria-label="내용"
-              placeholder="예: 금요일 점심은 특식이 나와요"
-              rows={3}
-              aria-invalid={Boolean(errorOf('text'))}
-              {...describe('text')}
-              value={sheet.rows.map(({ left }) => left).join('\n')}
-              onChange={(e) =>
-                changeSheet({
-                  rows: e.target.value.split('\n').map((left) => ({ left, right: '' })),
-                })
-              }
-              css={[
-                guideInputCss(Boolean(errorOf('text'))),
-                css`
-                  height: 92px;
-                  padding: 10px 14px;
-                  line-height: 23px;
-                  resize: none;
-                `,
-              ]}
-            />
+            <>
+              <textarea
+                data-guide-field={`b-${index}-text`}
+                aria-label="내용"
+                placeholder="예: 금요일 점심은 특식이 나와요"
+                rows={3}
+                aria-invalid={Boolean(errorOf('text'))}
+                aria-describedby={errorId('text')}
+                value={sheet.rows.map(({ left }) => left).join('\n')}
+                onChange={(e) =>
+                  changeSheet({
+                    rows: e.target.value.split('\n').map((left) => ({ left, right: '' })),
+                  })
+                }
+                css={[
+                  guideInputCss(Boolean(errorOf('text'))),
+                  css`
+                    height: 92px;
+                    padding: 10px 14px;
+                    line-height: 23px;
+                    resize: none;
+                  `,
+                ]}
+              />
+              <FieldNote
+                id={errorId('text')}
+                error={
+                  errorOf('text') &&
+                  `${errorOf('text')?.message}${lines > BRIEF_MAX.rows ? ` 지금 ${lines}줄이에요.` : ''}`
+                }
+                hint={`${lines}/${BRIEF_MAX.rows}줄 · 한 줄에 ${BRIEF_MAX.line}자`}
+                css={noteCss}
+              />
+            </>
           ) : (
             <>
               {sheet.rows.map((row, i) => {
@@ -289,8 +318,6 @@ const BriefingFields = ({
                       placeholder="예: 11:30 ~ 12:30"
                       aria-invalid={Boolean(leftError)}
                       {...describe(`left-${i}`)}
-                      // 오른쪽이 비면 왼쪽만 20자 (BR-NOTICE-0002)
-                      maxLength={row.right.trim() ? BRIEF_MAX.side : BRIEF_MAX.line}
                       value={row.left}
                       onChange={(e) => changeRow(i, 'left', e.target.value)}
                       css={guideInputCss(Boolean(leftError))}
@@ -301,7 +328,6 @@ const BriefingFields = ({
                       placeholder="예: 1·3층"
                       aria-invalid={Boolean(rightError)}
                       {...describe(`right-${i}`)}
-                      maxLength={BRIEF_MAX.side}
                       value={row.right}
                       onChange={(e) => changeRow(i, 'right', e.target.value)}
                       css={guideInputCss(Boolean(rightError))}
@@ -316,9 +342,29 @@ const BriefingFields = ({
                     >
                       <X size={14} strokeWidth={2} aria-hidden="true" />
                     </button>
+                    {[`left-${i}`, `right-${i}`].map(
+                      (field) =>
+                        errorOf(field) && (
+                          <FieldNote
+                            key={field}
+                            id={errorId(field)}
+                            error={errorOf(field)?.message}
+                            css={[
+                              rowNoteCss,
+                              css`
+                                grid-column: ${field.startsWith('left') ? 1 : 2};
+                              `,
+                            ]}
+                          />
+                        ),
+                    )}
                   </div>
                 );
               })}
+              <FieldNote
+                hint={`한 칸에 ${BRIEF_MAX.side}자, 왼쪽만 적으면 ${BRIEF_MAX.line}자`}
+                css={noteCss}
+              />
               {sheet.rows.length < BRIEF_MAX.rows && (
                 <button
                   type="button"
@@ -343,9 +389,7 @@ const BriefingFields = ({
                   color: ${rotateError ? ERROR : 'var(--color_06)'};
                 `}
               >
-                <label htmlFor={`${id}-rotate`} title={rotateError?.message}>
-                  오른쪽 칸을 매주 한 칸씩 돌리기
-                </label>
+                <label htmlFor={`${id}-rotate`}>오른쪽 칸을 매주 한 칸씩 돌리기</label>
                 <span>
                   <ToggleSwitch
                     inputProps={{
@@ -361,6 +405,7 @@ const BriefingFields = ({
                   />
                 </span>
               </div>
+              <FieldNote id={errorId('rotate')} error={rotateError?.message} css={noteCss} />
             </>
           )}
           {footer ? (

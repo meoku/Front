@@ -29,11 +29,11 @@ export const rememberReturnTo = (path?: string) => {
   if (parse(target)) sessionStorage.setItem(KEY, target);
 };
 
-/** 로그인하지 않고 돌아갈 곳. 로고를 누르거나 가입을 그만둘 때 */
+/** 로그인하지 않고 돌아갈 곳. 로고를 누르거나 가입을 그만둘 때. 글쓰기는 회원만 쓰므로 그 식당의 게시판으로 */
 export const returnPath = () => {
   const url = parse(sessionStorage.getItem(KEY));
   return url && !MEMBER_PATHS.some((p) => url.pathname.startsWith(p))
-    ? url.pathname + url.search + url.hash
+    ? url.pathname.replace(/\/board\/(new|\d+\/edit)$/, '/board') + url.search + url.hash
     : '/';
 };
 

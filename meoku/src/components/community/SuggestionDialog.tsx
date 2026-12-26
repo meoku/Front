@@ -8,6 +8,7 @@ import { postKey, useMemberAction, usePost, usePostLike } from '../../hooks/useC
 import { useDraft } from '../../hooks/useDraft';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { FieldNote, noteInGapCss, overCss, overText } from '../common/LimitText';
 import CommunityDialog, { dialogButtonsCss } from './CommunityDialog';
 import LikeButton from './LikeButton';
 import {
@@ -50,7 +51,9 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
   const [sameId, setSameId] = useState<number>();
   const retyping = useRef(false);
   const { data: same } = usePost(addressCode, sameId ?? NaN);
-  const ready = name.trim() !== '' && !pending;
+  const nameOver = overText(name.trim(), MAX_NAME);
+  const reasonOver = overText(reason.trim(), MAX_REASON);
+  const ready = name.trim() !== '' && !nameOver && !reasonOver && !pending;
 
   /** 고치던 것은 [취소]하면 버린다. 새 제안은 남는다 */
   const cancel = () => {
@@ -158,13 +161,14 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
         <div css={fieldLabelCss}>
           <label htmlFor={`${id}-name`}>먹고 싶은 메뉴</label>
           <span>
-            {name.length}/{MAX_NAME}
+            {name.trim().length}/{MAX_NAME}
           </span>
         </div>
         <input
           id={`${id}-name`}
           type="text"
-          maxLength={MAX_NAME}
+          aria-invalid={Boolean(nameOver)}
+          aria-describedby={`${id}-name-note`}
           autoFocus
           // [다른 메뉴 적기]로 돌아오면 겹친 이름을 바로 바꿔 적게 한다
           onFocus={(e) => {
@@ -175,8 +179,9 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           // Enter 로 덜 쓴 제안이 등록되지 않게 한다
           onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
           onChange={(e) => setName(e.target.value)}
-          css={inputCss}
+          css={[inputCss, nameOver && overCss]}
         />
+        <FieldNote id={`${id}-name-note`} error={nameOver} css={noteInGapCss} />
         <div
           css={[
             fieldLabelCss,
@@ -187,12 +192,13 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
         >
           <label htmlFor={`${id}-reason`}>이유 (선택)</label>
           <span>
-            {reason.length}/{MAX_REASON}
+            {reason.trim().length}/{MAX_REASON}
           </span>
         </div>
         <textarea
           id={`${id}-reason`}
-          maxLength={MAX_REASON}
+          aria-invalid={Boolean(reasonOver)}
+          aria-describedby={`${id}-reason-note`}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           css={[
@@ -200,8 +206,10 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
             css`
               height: 96px;
             `,
+            reasonOver && overCss,
           ]}
         />
+        <FieldNote id={`${id}-reason-note`} error={reasonOver} css={noteInGapCss} />
         <div css={dialogButtonsCss}>
           <button type="button" disabled={pending} onClick={cancel} css={buttonCss}>
             취소

@@ -137,18 +137,21 @@ export const checkSheets = (sheets: BriefingSheet[]): BriefingError[] =>
     if (sheet.kind === 'text') {
       if (lineCount(rows) === 0) add('text', '내용을 적어 주세요.', true);
       else if (lineCount(rows) > BRIEF_MAX.rows)
-        add('text', `상자에는 ${BRIEF_MAX.rows}줄(한 줄 ${BRIEF_MAX.line}자)까지 보여요.`);
+        add('text', `${BRIEF_MAX.rows}줄(한 줄 ${BRIEF_MAX.line}자)까지 쓸 수 있어요.`);
       return errors;
     }
     rows.forEach(({ left, right }, i) => {
-      if (!left && right) add(`left-${i}`, '오른쪽만 적은 줄이 있어요. 왼쪽도 적어 주세요.');
+      if (!left && right) add(`left-${i}`, '왼쪽도 적어 주세요.');
       else if (right && left.length > BRIEF_MAX.side)
-        add(`left-${i}`, `오른쪽을 적은 줄의 왼쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
+        add(`left-${i}`, `${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
       else if (left.length > BRIEF_MAX.line)
-        add(`left-${i}`, `왼쪽 칸은 ${BRIEF_MAX.line}자까지 쓸 수 있어요.`);
-      if (right.length > BRIEF_MAX.side)
-        add(`right-${i}`, `오른쪽 칸은 ${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
+        add(`left-${i}`, `${BRIEF_MAX.line}자까지 쓸 수 있어요.`);
+      if (right.length > BRIEF_MAX.side) add(`right-${i}`, `${BRIEF_MAX.side}자까지 쓸 수 있어요.`);
     });
+    // 넷째 줄부터 적힌 것이 있으면 그 줄에서 알린다 (긴 글을 표로 바꾼 때)
+    const extra = rows.flatMap((row, i) => (row.left || row.right ? [i] : []))[BRIEF_MAX.rows];
+    if (extra !== undefined && !errors.some((e) => e.field === `left-${extra}`))
+      add(`left-${extra}`, `${BRIEF_MAX.rows}줄까지 쓸 수 있어요.`);
     if (!rows.some(({ left, right }) => left || right))
       add('left-0', '줄을 1개 이상 적어 주세요.', true);
     if (sheet.rotateYn === 'Y' && rows.filter(({ right }) => right).length < 2)
@@ -164,24 +167,41 @@ export const cleanOrigin = (rows: OriginItem[]): OriginItem[] =>
 
 export interface OriginError {
   row: number;
+  field: 'name' | 'origin';
   message: string;
 }
 
 export const checkOrigin = (rows: OriginItem[]): OriginError[] => {
-  const errors = rows.flatMap(({ name, origin }, row) =>
-    !name.trim() && origin.trim() ? [{ row, message: '재료 없이 원산지만 적은 줄이 있어요.' }] : [],
-  );
+  const errors: OriginError[] = rows.flatMap(({ name, origin }, row) => {
+    const found: OriginError[] = [];
+    if (!name.trim() && origin.trim())
+      found.push({ row, field: 'name', message: '재료를 적어 주세요.' });
+    if (name.trim().length > ORIGIN_MAX.name)
+      found.push({
+        row,
+        field: 'name',
+        message: `${ORIGIN_MAX.name}자까지 쓸 수 있어요.`,
+      });
+    if (origin.trim().length > ORIGIN_MAX.origin)
+      found.push({
+        row,
+        field: 'origin',
+        message: `${ORIGIN_MAX.origin}자까지 쓸 수 있어요.`,
+      });
+    return found;
+  });
   // 같은 재료가 두 번 있으면 두 번째 줄에서 막는다. 원산지를 안 적은 줄은 저장하지 않으므로 빼고 본다
   const seen = new Set<string>();
   rows.forEach(({ name, origin }, row) => {
     const item = name.trim();
     if (!item || !origin.trim()) return;
-    if (seen.has(item)) errors.push({ row, message: `같은 재료가 두 번 있어요: ${item}` });
+    if (seen.has(item)) errors.push({ row, field: 'name', message: '이미 적은 재료예요.' });
     seen.add(item);
   });
   if (cleanOrigin(rows).length > ORIGIN_MAX.rows)
     errors.push({
       row: rows.length - 1,
+      field: 'name',
       message: `원산지는 ${ORIGIN_MAX.rows}줄까지 쓸 수 있어요.`,
     });
   return errors;

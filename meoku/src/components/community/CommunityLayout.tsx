@@ -18,9 +18,11 @@ import { pageCss } from './communityStyles';
 interface CommunityLayoutProps {
   tab: Exclude<RestaurantTab, 'menu'>;
   children: ReactNode;
+  /** 글쓰기는 로그아웃하기 전에 쓰던 글을 먼저 치운다 */
+  onLogout?: () => void;
 }
 
-const CommunityLayout = ({ tab, children }: CommunityLayoutProps) => {
+const CommunityLayout = ({ tab, children, onLogout }: CommunityLayoutProps) => {
   const { restaurant, canSwitch } = useRestaurant();
   const notices = useNotices(restaurant.addressCode);
 
@@ -51,6 +53,7 @@ const CommunityLayout = ({ tab, children }: CommunityLayoutProps) => {
           <MobileTopBar
             addressCode={restaurant.addressCode}
             bell={<MobileBell notices={notices} />}
+            onLogout={onLogout}
           >
             {name}
           </MobileTopBar>
@@ -60,6 +63,7 @@ const CommunityLayout = ({ tab, children }: CommunityLayoutProps) => {
         <Navbar
           bell={<NoticeBell notices={notices} />}
           tabs={<RestaurantTabs restaurant={restaurant} current={tab} />}
+          onLogout={onLogout}
         >
           {name}
         </Navbar>
