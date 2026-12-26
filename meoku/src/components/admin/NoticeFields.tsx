@@ -205,6 +205,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           display: flex;
           align-items: center;
           gap: 8px;
+          margin-top: 12px;
         `}
       >
         <span
