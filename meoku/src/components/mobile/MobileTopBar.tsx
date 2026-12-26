@@ -1,4 +1,4 @@
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
@@ -271,6 +271,8 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
           </nav>
         )}
       </div>
+      {/* 식단표는 화면 전체가 한 겹이라, 서랍과 창이 떠 있는 먹구 아래에 깔리지 않게 먹구를 뒤로 보낸다 */}
+      {(isMenuOpen || modal) && <Global styles={{ ':root': { '--mascot-layer': '-1' } }} />}
       {isMenuOpen && (
         <div
           css={css`

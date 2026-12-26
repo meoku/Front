@@ -5,6 +5,7 @@ import { useLayoutEffect, useState } from 'react';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
 import { isNewNotice } from '../../utils/noticeSeen';
+import RichText from '../common/RichText';
 import { NewChip, noticeDateCss, NoticeStatus, pinnedCss, PinMark } from './NoticeBell';
 
 /** 글자 그대로, 줄바꿈 유지, 긴 단어도 화면을 넘지 않는다 */
@@ -161,12 +162,12 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
                   background: var(--background_color_01);
                   font-size: var(--font_size_14);
                   line-height: 1.6;
-                  color: var(--color_05);
+                  color: var(--color_06);
                 `,
                 pinned && pinnedCss(lastPinned),
               ]}
             >
-              {content}
+              <RichText value={content} />
             </div>
           )}
         </li>

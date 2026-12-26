@@ -12,6 +12,12 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 짧은 화면에도 스크롤바 칸을 둬 화면을 옮길 때 좌우로 밀리지 않는다. 창이 열려 스크롤을 잠가도 자리는 남는다 */
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-width: 320px;

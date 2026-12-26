@@ -53,11 +53,15 @@ export interface PublicNotice {
   content: string;
   /** Y 면 목록 맨 위에 고정 */
   pinnedYn: 'Y' | 'N';
+  /** 먹구 말풍선에 보일 말. 한 식당에 한 공지만 있다 */
+  bubbleText?: string;
+  /** 이날까지 보인다 '2026-12-31'. 없으면 계속 게시 */
+  endDate?: string;
   /** '2026-12-25' */
   createdDate: string;
 }
 
-/** 고정한 공지가 먼저, 그 안에서 최신순으로 100개 */
+/** 끝나지 않은 공지만. 고정한 공지가 먼저, 그 안에서 최신순으로 100개. 말풍선 공지는 100개 밖이어도 온다 */
 export const fetchPublicNotices = async (addressCode: string): Promise<PublicNotice[]> => {
   const response = await axiosInstance.get<PublicNotice[]>(
     `/public/restaurants/${encodeURIComponent(addressCode)}/notices`,

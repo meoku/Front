@@ -25,6 +25,8 @@ export const useNotices = (addressCode: string, enabled = true) => {
   useEffect(() => {
     if (!isOpen || maxId === 0) return;
     writeSeen(addressCode, maxId);
+    // 말풍선으로 열어도 맨 윗줄 나팔의 점이 꺼진다. 브라우저는 다른 탭에만 알려 준다
+    window.dispatchEvent(new StorageEvent('storage', { key: seenKey(addressCode) }));
     setSeen((prev) => Math.max(prev, maxId));
   }, [isOpen, maxId, addressCode]);
 

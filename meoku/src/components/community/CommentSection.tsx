@@ -1,5 +1,5 @@
 // 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004). 그 식당의 관리자는 식당 이름으로 단다
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -42,7 +42,7 @@ import {
   textButtonCss,
 } from './communityStyles';
 
-/** 화면 아래에 붙은 칸의 높이. 맨 아래 댓글이 가리지 않게 그만큼 비운다 */
+/** 화면 아래에 붙은 칸의 높이. 떠 있는 버튼과 맨 아래 배너가 --bottom-bar 만큼 비킨다 */
 const BAR_HEIGHT = 69;
 
 /** 쓰는 칸은 한 번에 하나만 연다 */
@@ -353,7 +353,6 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
         css`
           margin-top: ${isMobile ? 12 : 16}px;
           padding: ${isMobile ? '18px 16px 4px' : '24px 40px 28px'};
-          ${isMobile && canWrite && `margin-bottom: ${BAR_HEIGHT}px;`}
         `,
       ]}
     >
@@ -381,7 +380,10 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
       <div
         ref={endRef}
         css={css`
-          scroll-margin-bottom: ${isMobile ? BAR_HEIGHT + 12 : 12}px;
+          /* 모바일은 아래에 붙은 칸과 떠 있는 먹구·말풍선 위로 새 댓글이 보이게 한다 */
+          scroll-margin-bottom: ${isMobile
+            ? 'calc(var(--bottom-bar, 0px) + var(--mascot-space, 12px))'
+            : '12px'};
         `}
       />
       {hasNextPage && (
@@ -419,6 +421,13 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                   background: var(--background_color_02);
                 `}
               >
+                <Global
+                  styles={{
+                    ':root': {
+                      '--bottom-bar': `calc(${BAR_HEIGHT}px + env(safe-area-inset-bottom))`,
+                    },
+                  }}
+                />
                 {writeBox}
               </div>
             )
