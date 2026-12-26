@@ -1,5 +1,5 @@
 // 공지사항 (SCR-NOTICE-0001): PC 는 가운데 창(2-3), 모바일은 아래에서 올라오는 창(M2-3)
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { useLayoutEffect, useRef } from 'react';
 import icClose from '/icClose.svg';
 import { NoticesState } from '../../hooks/useNotices';
@@ -13,19 +13,14 @@ const NoticeSheet = ({ notices, mobile = false }: { notices: NoticesState; mobil
   const close = () => notices.close();
   usePopupBack(close);
 
-  // 브라우저 dialog 로 열어 Tab 이 창 뒤로 나가지 않는다. 열려 있는 동안 뒤 화면은 움직이지 않는다
+  // 브라우저 dialog 로 열어 Tab 이 창 뒤로 나가지 않는다
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     // showModal 이 없는 옛 브라우저는 그냥 연다
     if (dialog?.showModal) dialog.showModal();
     else dialog?.setAttribute('open', '');
-    const prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
     closeRef.current?.focus();
-    return () => {
-      document.documentElement.style.overflow = prevOverflow;
-      dialog?.close?.();
-    };
+    return () => dialog?.close?.();
   }, []);
 
   return (
@@ -52,6 +47,14 @@ const NoticeSheet = ({ notices, mobile = false }: { notices: NoticesState; mobil
         }
       `}
     >
+      {/* 뒤 화면은 움직이지 않는다. 빈 스크롤바 자리는 창의 어두운 바탕이 덮지 못해 같은 색으로 칠한다 */}
+      <Global
+        styles={{
+          ':root': { overflowY: 'hidden', background: '#4a4a4a' },
+          // 본문보다 좁은 PC 창에서 옆으로 밀어 본 곳까지 body 바탕을 잇는다
+          ':root body': mobile ? {} : { minWidth: 'fit-content' },
+        }}
+      />
       <div
         css={
           mobile
