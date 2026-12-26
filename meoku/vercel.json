@@ -1,6 +1,11 @@
 {
   "headers": [
     {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "meoku-dev.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -28,5 +33,12 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/((?!assets/|.*\\..*).*)", "destination": "/" }]
+  "rewrites": [
+    {
+      "source": "/api/v1/auth/:path*",
+      "has": [{ "type": "host", "value": "meoku-dev.vercel.app" }],
+      "destination": "https://port-0-meokuserver-dev-mx0ev8p6f90a85c8.sel3.cloudtype.app/api/v1/auth/:path*"
+    },
+    { "source": "/((?!assets/|.*\\..*).*)", "destination": "/" }
+  ]
 }
