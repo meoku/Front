@@ -14,7 +14,7 @@ interface WithdrawDialogProps {
   onDone: () => void;
 }
 
-/** 탈퇴 확인 창 (BR-AUTH-0020). 쓴 글 안내 문단은 이용자 게시판(R-0141)을 내보낼 때 넣는다 */
+/** 탈퇴 확인 창 (BR-AUTH-0020) */
 const WithdrawDialog = ({ needsPassword, onClose, onDone }: WithdrawDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -70,6 +70,8 @@ const WithdrawDialog = ({ needsPassword, onClose, onDone }: WithdrawDialogProps)
           `}
         >
           탈퇴하면 회원 정보가 바로 지워지고 되돌릴 수 없어요.
+          <br />쓴 글은 지워지지 않고 이름만 &lsquo;탈퇴한 회원&rsquo;으로 바뀌어요. 지우고 싶은
+          글은 탈퇴하기 전에 먼저 지워 주세요.
         </p>
         {needsPassword ? (
           <TextField

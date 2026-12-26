@@ -239,7 +239,7 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
                     to={to}
                     onClick={() => {
                       setIsMenuOpen(false);
-                      rememberReturnTo();
+                      if (!to.startsWith('/admin')) rememberReturnTo();
                     }}
                     css={[menuItemCss, subItemCss]}
                   >

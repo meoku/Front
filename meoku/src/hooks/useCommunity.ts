@@ -1,6 +1,7 @@
 // 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
 import { InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   fetchComments,
   fetchPost,
@@ -12,6 +13,7 @@ import {
 } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorStatus } from '../utils/apiError';
+import { rememberReturnTo } from '../utils/returnTo';
 import { useLike } from './useLike';
 import { useMember } from './useMember';
 
@@ -123,6 +125,7 @@ export const useComments = (addressCode: string, postId: number) => {
  * canTry 면 버튼을 보인다. check() 는 바로 할 수 있으면 true, 아니면 이유를 화면에 띄우고 false 를 준다.
  */
 export const useMemberAction = () => {
+  const navigate = useNavigate();
   const { restaurant, notify } = useRestaurant();
   const { status, me, isMyRestaurant } = useMember();
   const [loginNeeded, setLoginNeeded] = useState(false);
@@ -130,8 +133,15 @@ export const useMemberAction = () => {
   // 내 식당이 없거나 비공개가 된 회원은 다시 고르면 쓸 수 있다
   const noRestaurant = status === 'member' && me?.myRestaurant?.publicYn !== 'Y';
 
+  const pickRestaurant = () => {
+    rememberReturnTo();
+    navigate('/me');
+  };
+
   return {
     status,
+    noRestaurant,
+    pickRestaurant,
     /** 바로 쓸 수 있는 내 식당 회원의 아이디 */
     writer: mine ? me?.id : undefined,
     /** 내 식당이 아니어도 전에 쓴 것은 고칠 수 있다 (BR-COMMUNITY-0010) */
@@ -140,7 +150,11 @@ export const useMemberAction = () => {
     check: () => {
       if (mine) return true;
       if (status === 'guest') setLoginNeeded(true);
-      else if (noRestaurant) notify('내 정보에서 내 식당을 다시 골라 주세요');
+      else if (noRestaurant)
+        notify('내 식당을 골라야 할 수 있어요.', false, {
+          label: '내 정보로',
+          onClick: pickRestaurant,
+        });
       return false;
     },
     loginNeeded,

@@ -1,9 +1,11 @@
 import styled from '@emotion/styled';
 import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { css } from '@emotion/react';
 import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
+import { useRecoilState } from 'recoil';
+import { selectedDayState } from '../../store/atoms/time';
 import { TextB20 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
 import MobileTopBar from './MobileTopBar';
@@ -149,8 +151,7 @@ const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
     useWeekBoard(restaurant);
   const newTagIds = useNewTagIds(boardDays);
-  // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
-  const [selectedIso, setSelectedIso] = useState<string | null>(null);
+  const [selectedIso, setSelectedIso] = useRecoilState(selectedDayState);
   const sliderRef = useRef<Slider | null>(null);
   const sliderBoxRef = useRef<HTMLDivElement>(null);
   // 안 보이는 날(복제한 날 포함)의 좋아요·원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다

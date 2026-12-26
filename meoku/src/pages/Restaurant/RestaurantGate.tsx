@@ -72,12 +72,17 @@ export const HomeRedirect = () => {
   return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : null;
 };
 
+interface NoticeAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface RestaurantContext {
   restaurant: PublicRestaurant;
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
   /** 화면을 옮겨도 남는 알림. done 이면 주황 체크 */
-  notify: (text: string, done?: boolean) => void;
+  notify: (text: string, done?: boolean, action?: NoticeAction) => void;
 }
 
 /** 아래 화면에서 지금 식당을 꺼내 쓴다 */
@@ -85,7 +90,12 @@ export const useRestaurant = () => useOutletContext<RestaurantContext>();
 
 const RestaurantGate = () => {
   const addressCode = useParams().addressCode as string;
-  const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
+  const [notice, setNotice] = useState<{
+    id: number;
+    text: string;
+    done: boolean;
+    action?: NoticeAction;
+  } | null>(null);
   const { data, error, refetch } = useQuery(restaurantQuery(addressCode));
   // 공개 식당이 1곳이면 다른 식당을 찾을 일이 없다
   const only = useQuery(onlyRestaurantQuery);
@@ -103,7 +113,7 @@ const RestaurantGate = () => {
     const context: RestaurantContext = {
       restaurant: data,
       canSwitch: !isOnly && !only.isPending,
-      notify: (text, done = false) => setNotice({ id: Date.now(), text, done }),
+      notify: (text, done = false, action) => setNotice({ id: Date.now(), text, done, action }),
     };
     return (
       <>
@@ -114,6 +124,7 @@ const RestaurantGate = () => {
           <Toast
             key={notice.id}
             done={notice.done}
+            hasAction={Boolean(notice.action)}
             onClose={() => setNotice(null)}
             css={
               isMobile &&
@@ -133,6 +144,17 @@ const RestaurantGate = () => {
             }
           >
             {notice.text}
+            {notice.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice(null);
+                  notice.action?.onClick();
+                }}
+              >
+                {notice.action.label}
+              </button>
+            )}
           </Toast>
         )}
       </>

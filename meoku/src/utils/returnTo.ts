@@ -29,11 +29,14 @@ export const rememberReturnTo = (path?: string) => {
   if (parse(target)) sessionStorage.setItem(KEY, target);
 };
 
+/** 글쓰기 주소면 그 식당의 게시판 */
+const boardPath = (pathname: string) => pathname.replace(/\/board\/(new|\d+\/edit)$/, '/board');
+
 /** 로그인하지 않고 돌아갈 곳. 로고를 누르거나 가입을 그만둘 때. 글쓰기는 회원만 쓰므로 그 식당의 게시판으로 */
 export const returnPath = () => {
   const url = parse(sessionStorage.getItem(KEY));
   return url && !MEMBER_PATHS.some((p) => url.pathname.startsWith(p))
-    ? url.pathname.replace(/\/board\/(new|\d+\/edit)$/, '/board') + url.search + url.hash
+    ? boardPath(url.pathname) + url.search + url.hash
     : '/';
 };
 
@@ -53,10 +56,14 @@ export const takeReturnTo = (me: MyAccount): string => {
   const url = parse(sessionStorage.getItem(KEY));
   sessionStorage.removeItem(KEY);
   if (!url) return home;
+  const isManager = isAdmin(me) || me.restaurant !== null;
+  // 글쓰기는 회원만 쓴다
+  if (isManager) url.pathname = boardPath(url.pathname);
 
   const isAdminPage = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
-  const isManager = isAdmin(me) || me.restaurant !== null;
-  // 관리자가 이용자 화면에서 왔거나 회원이 관리 화면에서 왔으면 자기 첫 화면으로 간다
-  if (isManager !== isAdminPage || (isManager && !canSeeAdminPage(me, url))) return home;
+  // 관리자가 게시판이나 메뉴 제안을 보다가 왔으면 보던 글로 돌아간다. 거기서 식당 댓글을 쓴다
+  const isTalk = /^\/restaurants\/[^/]+\/(board|suggestions)(\/\d+)?$/.test(url.pathname);
+  // 관리자가 다른 이용자 화면에서 왔거나 회원이 관리 화면에서 왔으면 자기 첫 화면으로 간다
+  if (isManager ? !(isAdminPage ? canSeeAdminPage(me, url) : isTalk) : isAdminPage) return home;
   return url.pathname + url.search + url.hash;
 };

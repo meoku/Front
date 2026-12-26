@@ -18,6 +18,7 @@ export interface MyAccount {
     restaurantName: string;
     addressCode: string;
     publicYn: 'Y' | 'N';
+    suggestionYn: 'Y' | 'N';
   } | null;
   /** 가린 값. SNS 회원은 null */
   email: string | null;

@@ -244,7 +244,7 @@ const FormGate = () => {
   const { addressCode } = useRestaurant().restaurant;
   const board = `/restaurants/${addressCode}/board`;
   const { status, me, isMyRestaurant } = useMember();
-  const { canTry } = useMemberAction();
+  const { canTry, noRestaurant } = useMemberAction();
   // 쓰는 동안 로그인이 풀려도 누가 쓰던 글인지 기억한다
   const [writer, setWriter] = useState<string | null>(null);
   useEffect(() => {
@@ -266,7 +266,8 @@ const FormGate = () => {
   if (status === 'guest' && canTry) {
     return <ToLogin />;
   }
-  return <Navigate to={board} replace />;
+  // 내 식당이 없으면 내 정보에서 고른다
+  return <Navigate to={noRestaurant && postId === undefined ? '/me' : board} replace />;
 };
 
 const PostFormPage = () => {

@@ -1,3 +1,4 @@
+import { rememberShownDay } from '../store/atoms/time';
 import { SocialProvider } from '../api/authApi';
 
 // 소셜 로그인은 다른 사이트에 다녀오므로 탭에 보관한다
@@ -36,6 +37,7 @@ export const startSocial = ({ provider, authorizeUrl }: SocialProvider, keep: bo
   ).join('');
   const request: SocialRequest = { provider, state, keep, from: window.location.pathname };
   sessionStorage.setItem(REQUEST_KEY, JSON.stringify(request));
+  rememberShownDay();
   const query = new URLSearchParams({ redirect_uri: redirectUriOf(provider), state });
   window.location.href = `${authorizeUrl}&${query}`;
 };

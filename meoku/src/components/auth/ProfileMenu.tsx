@@ -144,7 +144,8 @@ const ProfileMenu = ({ name, items, onLogout }: ProfileMenuProps) => {
               to={to}
               onClick={() => {
                 setOpen(false);
-                rememberReturnTo();
+                // 관리 화면에서 로그아웃하고 다시 로그인하면 관리 화면이 나와야 한다
+                if (!to.startsWith('/admin')) rememberReturnTo();
               }}
               css={itemCss}
             >
