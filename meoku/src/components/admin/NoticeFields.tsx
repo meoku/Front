@@ -8,9 +8,16 @@ import { formatDate } from '../../utils/dateUtils';
 import ErrorNotice from '../common/ErrorNotice';
 import { FieldNote } from '../common/LimitText';
 import Loading from '../common/Loading';
+import { PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
 import GuideCard from './GuideCard';
-import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
+import {
+  focusGuideField,
+  guideAddCss,
+  guideCheckCss,
+  guideDangerCss,
+  guideInputCss,
+} from './guideStyles';
 
 interface NoticeFieldsProps {
   editor: NoticeEditor;
@@ -78,20 +85,22 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   );
 
   // 새로 쓰는 공지도 목록 맨 위에 골라진 줄로 보인다
-  const rows: { noticeId: number | 'new'; title: string; date: string }[] = [
+  const rows: { noticeId: number | 'new'; title: string; date: string; pinned: boolean }[] = [
     ...(editor.selected === 'new'
       ? [
           {
             noticeId: 'new' as const,
             title: editor.draft.title.trim() || '새 공지',
             date: dotDate(formatDate(new Date())),
+            pinned: false,
           },
         ]
       : []),
-    ...editor.list.map(({ noticeId, title, createdDate }) => ({
+    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn }) => ({
       noticeId,
       title,
       date: dotDate(createdDate),
+      pinned: pinnedYn === 'Y',
     })),
   ];
 
@@ -142,6 +151,28 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         hint={`${editor.draft.content.trim().length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
+      <label
+        css={[
+          guideCheckCss,
+          css`
+            align-self: flex-start;
+            gap: 8px;
+            width: auto;
+            font-size: var(--font_size_14);
+            font-weight: var(--font_weight_bold);
+            color: var(--color_06);
+          `,
+        ]}
+      >
+        <input
+          type="checkbox"
+          checked={editor.draft.pinnedYn === 'Y'}
+          onChange={(e) =>
+            editor.setDraft({ ...editor.draft, pinnedYn: e.target.checked ? 'Y' : 'N' })
+          }
+        />
+        상단 고정
+      </label>
       <div
         css={css`
           display: flex;
@@ -184,7 +215,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           overflow-y: auto;
         `}
       >
-        {rows.map(({ noticeId, title, date }) => (
+        {rows.map(({ noticeId, title, date, pinned }) => (
           <li key={noticeId}>
             <button
               type="button"
@@ -235,7 +266,10 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
                 }
               `}
             >
-              <b>{title}</b>
+              <b>
+                {pinned && <PinMark />}
+                {title}
+              </b>
               <span>{date}</span>
             </button>
           </li>

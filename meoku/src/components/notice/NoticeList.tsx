@@ -5,7 +5,7 @@ import { useLayoutEffect, useState } from 'react';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
 import { isNewNotice } from '../../utils/noticeSeen';
-import { NewChip, NoticeStatus } from './NoticeBell';
+import { NewChip, NoticeStatus, PinMark } from './NoticeBell';
 
 /** 글자 그대로, 줄바꿈 유지, 긴 단어도 화면을 넘지 않는다 */
 const textCss = css`
@@ -33,7 +33,7 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
         ?.scrollIntoView({ block: 'nearest' });
   }, [initialOpen]);
 
-  const rows = notices.notices.map(({ noticeId, title, content, createdDate }) => {
+  const rows = notices.notices.map(({ noticeId, title, content, createdDate, pinnedYn }) => {
     const expanded = openId === noticeId;
     const date = (
       <span
@@ -63,6 +63,7 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
             `,
         ]}
       >
+        {pinnedYn === 'Y' && <PinMark />}
         {title}
         {isNewNotice(createdDate) && (
           <span

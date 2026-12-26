@@ -1,10 +1,10 @@
 // 맨 윗줄 나팔 아이콘(안 본 새 글이 있으면 점). PC 는 누르면 최근 공지 3개 창 (SCR-NOTICE-0002, 2-6)
 import { css } from '@emotion/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Pin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
-import { isNewNotice } from '../../utils/noticeSeen';
+import { isNewNotice, recentNotices } from '../../utils/noticeSeen';
 import ErrorNotice from '../common/ErrorNotice';
 
 export const BellIcon = () => (
@@ -66,6 +66,22 @@ export const NewChip = () => (
   >
     NEW
   </span>
+);
+
+/** 상단 고정 표시: 제목 앞의 핀 */
+export const PinMark = () => (
+  <Pin
+    size={14}
+    strokeWidth={2}
+    fill="currentColor"
+    role="img"
+    aria-label="상단 고정"
+    css={css`
+      margin-right: 6px;
+      vertical-align: -2px;
+      color: var(--color_01);
+    `}
+  />
 );
 
 const Dot = () => (
@@ -240,7 +256,7 @@ const NoticeBell = ({ notices }: { notices: NoticesState }) => {
             </button>
           </div>
           <NoticeStatus notices={notices} />
-          {notices.notices.slice(0, 3).map(({ noticeId, title, createdDate }) => (
+          {recentNotices(notices.notices).map(({ noticeId, title, createdDate, pinnedYn }) => (
             <button
               key={noticeId}
               type="button"
@@ -280,6 +296,7 @@ const NoticeBell = ({ notices }: { notices: NoticesState }) => {
                     color: var(--color_06);
                   `}
                 >
+                  {pinnedYn === 'Y' && <PinMark />}
                   {title}
                 </span>
                 <span
