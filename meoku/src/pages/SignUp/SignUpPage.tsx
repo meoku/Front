@@ -1,9 +1,10 @@
-// 회원가입의 틀. /signup(계정과 약관) → /signup/info(프로필). 소셜로 온 사람은 뒤의 한 화면만 적는다
+// 회원가입의 틀. /signup(계정과 약관) → /signup/info(닉네임과 식당). 소셜로 온 사람은 뒤의 한 화면만 적는다
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { signUp } from '../../api/authApi';
 import AuthLayout from '../../components/auth/AuthLayout';
+import { consented } from '../../components/auth/ProfileFields';
 import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
@@ -47,8 +48,10 @@ const SignUpPage = () => {
     mutationFn: () => {
       // 닉네임을 확인한 결과는 남긴다. 가입에 실패하면 바로 다시 누를 수 있어야 한다
       queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'availability' });
-      const { id, password, emailToken, nickname, restaurant, ageRange, sex } = values;
+      const { id, password, emailToken, nickname, restaurant } = values;
       const { optionalConsent, overseasConsent } = values;
+      // 골랐다가 앞 화면에서 동의를 풀었으면 보내지 않는다
+      const { ageRange, sex } = consented(values) ? values : { ageRange: null, sex: null };
       return signUp(
         social ? { signupToken: social.signupToken } : { id, password, emailToken },
         { nickname, restaurant, ageRange, sex, optionalConsent, overseasConsent },

@@ -43,7 +43,7 @@ export interface SignUpContext {
   values: SignUpValues;
   errors: SignUpErrors;
   change: (changes: Partial<SignUpValues>) => void;
-  /** 네이버·카카오에서 확인하고 온 사람. 약관과 프로필을 한 화면에서 적는다 */
+  /** 네이버·카카오에서 확인하고 온 사람. 약관과 닉네임·식당을 한 화면에서 적는다 */
   social: SocialSignup | null;
   /** 첫 화면을 다 적었다 */
   toInfo: () => void;

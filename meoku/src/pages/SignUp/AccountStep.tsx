@@ -299,7 +299,7 @@ const AccountStep = () => {
           margin-top: 16px;
         `}
       >
-        <Agreements termsAgreed={values.termsAgreed} over14={values.over14} onChange={change} />
+        <Agreements {...values} onChange={change} />
       </div>
       <button
         type="submit"

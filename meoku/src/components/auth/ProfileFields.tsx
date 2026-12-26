@@ -4,12 +4,10 @@ import { ChevronRight, RefreshCw } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
-import { overseasNotice } from '../../legal/privacy';
 import { getErrorMessage } from '../../utils/apiError';
 import { fieldCss, msgCss } from '../admin/adminStyles';
-import { cardCss, cardRowCss } from './authStyles';
-import Checkbox from './Checkbox';
-import LegalPopup from './LegalPopup';
+import { cardCss } from './authStyles';
+import OptionalConsents from './OptionalConsents';
 import RestaurantPicker from './RestaurantPicker';
 import TextField, {
   boxCss,
@@ -42,9 +40,13 @@ export const useNicknameStatus = (nickname: string, savedNickname?: string) => {
   return { status: mine ? ('available' as const) : status, mine, recheck };
 };
 
-/** 나이대나 성별을 골랐으면 두 동의가 있어야 저장할 수 있다 (BR-AUTH-0016) */
-export const needsConsent = ({ ageRange, sex, optionalConsent, overseasConsent }: Profile) =>
-  (ageRange !== null || sex !== null) && !(optionalConsent && overseasConsent);
+/** 나이대·성별은 두 동의가 모두 있어야 받는다 (BR-AUTH-0016) */
+export const consented = ({ optionalConsent, overseasConsent }: Profile) =>
+  optionalConsent && overseasConsent;
+
+/** 나이대나 성별을 골랐는데 동의가 모자란다. 이대로는 저장할 수 없다 */
+export const needsConsent = (profile: Profile) =>
+  (profile.ageRange !== null || profile.sex !== null) && !consented(profile);
 
 const chipsCss = (columns: number) => css`
   display: grid;
@@ -82,15 +84,11 @@ const labelCss = css`
   }
 `;
 
-const consentTextCss = css`
+const consentErrorCss = css`
   height: auto;
   margin-top: 6px;
   white-space: normal;
   word-break: keep-all;
-  strong {
-    font-weight: var(--font_weight_bold);
-    color: var(--color_06);
-  }
   &:empty {
     display: none;
   }
@@ -105,8 +103,10 @@ interface ProfileFieldsProps {
   onRecheckNickname: () => void;
   /** 저장할 때 서버가 알려 준 이유 */
   errors: { nickname?: string; restaurant?: string };
-  /** 동의하지 않고 저장하려고 했다 */
-  consentMissing: boolean;
+  /** 가입: 앞의 약관 묶음에서 이미 물었다. 동의한 사람에게만 나이대·성별을 보인다 */
+  consentAsked?: boolean;
+  /** 내 정보: 동의하지 않고 저장하려고 했다 */
+  consentMissing?: boolean;
 }
 
 const ProfileFields = ({
@@ -116,7 +116,8 @@ const ProfileFields = ({
   nicknameMine = false,
   onRecheckNickname,
   errors,
-  consentMissing,
+  consentAsked = false,
+  consentMissing = false,
 }: ProfileFieldsProps) => {
   const id = useId();
   const [picking, setPicking] = useState(false);
@@ -141,11 +142,15 @@ const ProfileFields = ({
     setRolling(false);
   };
 
-  // 다시 누르면 고른 것을 푼다. 둘 다 풀면 동의도 필요 없다
+  // 다시 누르면 고른 것을 푼다. 내 정보에서 둘 다 풀면 동의도 필요 없다
   const pick = (changes: Pick<Partial<Profile>, 'ageRange' | 'sex'>) => {
     const { ageRange, sex } = { ...value, ...changes };
     const none = ageRange === null && sex === null;
-    onChange(none ? { ...changes, optionalConsent: false, overseasConsent: false } : changes);
+    onChange(
+      none && !consentAsked
+        ? { ...changes, optionalConsent: false, overseasConsent: false }
+        : changes,
+    );
   };
 
   const nicknameError =
@@ -244,64 +249,68 @@ const ProfileFields = ({
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-labelledby={`${id}-age`}
-        css={[
-          fieldCss,
-          css`
-            margin-top: var(--space_2);
-          `,
-        ]}
-      >
-        <p id={`${id}-age`} css={labelCss}>
-          나이대<small>선택</small>
-        </p>
-        <div css={chipsCss(3)}>
-          {AGES.map((ageRange) => (
-            <button
-              key={ageRange}
-              type="button"
-              aria-pressed={value.ageRange === ageRange}
-              onClick={() => pick({ ageRange: value.ageRange === ageRange ? null : ageRange })}
-              css={chipCss}
-            >
-              {ageRange}
-            </button>
-          ))}
-        </div>
-      </div>
+      {(!consentAsked || consented(value)) && (
+        <>
+          <div
+            role="group"
+            aria-labelledby={`${id}-age`}
+            css={[
+              fieldCss,
+              css`
+                margin-top: var(--space_2);
+              `,
+            ]}
+          >
+            <p id={`${id}-age`} css={labelCss}>
+              나이대<small>선택</small>
+            </p>
+            <div css={chipsCss(3)}>
+              {AGES.map((ageRange) => (
+                <button
+                  key={ageRange}
+                  type="button"
+                  aria-pressed={value.ageRange === ageRange}
+                  onClick={() => pick({ ageRange: value.ageRange === ageRange ? null : ageRange })}
+                  css={chipCss}
+                >
+                  {ageRange}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div
-        role="group"
-        aria-labelledby={`${id}-sex`}
-        css={[
-          fieldCss,
-          css`
-            margin-top: var(--space_2);
-          `,
-        ]}
-      >
-        <p id={`${id}-sex`} css={labelCss}>
-          성별<small>선택</small>
-        </p>
-        <div css={chipsCss(2)}>
-          {SEXES.map(({ value: sex, label }) => (
-            <button
-              key={sex}
-              type="button"
-              aria-pressed={value.sex === sex}
-              onClick={() => pick({ sex: value.sex === sex ? null : sex })}
-              css={chipCss}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+          <div
+            role="group"
+            aria-labelledby={`${id}-sex`}
+            css={[
+              fieldCss,
+              css`
+                margin-top: var(--space_2);
+              `,
+            ]}
+          >
+            <p id={`${id}-sex`} css={labelCss}>
+              성별<small>선택</small>
+            </p>
+            <div css={chipsCss(2)}>
+              {SEXES.map(({ value: sex, label }) => (
+                <button
+                  key={sex}
+                  type="button"
+                  aria-pressed={value.sex === sex}
+                  onClick={() => pick({ sex: value.sex === sex ? null : sex })}
+                  css={chipCss}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
-      {/* 고른 사람에게만 보인다. 두 동의는 법에 따라 따로 받는다 (BR-AUTH-0016) */}
-      {(value.ageRange !== null || value.sex !== null) && (
+      {/* 내 정보에서 고른 사람에게만 보인다 */}
+      {!consentAsked && (value.ageRange !== null || value.sex !== null) && (
         <div
           role="group"
           aria-label="나이대·성별 동의"
@@ -310,47 +319,17 @@ const ProfileFields = ({
           `}
         >
           <div css={cardCss}>
-            <div css={cardRowCss}>
-              <Checkbox
-                checked={value.optionalConsent}
-                onChange={(optionalConsent) => onChange({ optionalConsent })}
-              >
-                나이대·성별 수집·이용 동의 (선택)
-              </Checkbox>
-            </div>
-            <div css={cardRowCss}>
-              <Checkbox
-                checked={value.overseasConsent}
-                onChange={(overseasConsent) => onChange({ overseasConsent })}
-              >
-                국외 이전 동의 (선택)
-              </Checkbox>
-              <LegalPopup title="국외 이전 안내">
-                {overseasNotice.map(({ text, strong }) => (
-                  <p
-                    key={text}
-                    css={
-                      strong &&
-                      css`
-                        font-weight: var(--font_weight_bold);
-                      `
-                    }
-                  >
-                    {text}
-                  </p>
-                ))}
-              </LegalPopup>
-            </div>
+            <OptionalConsents
+              optionalConsent={value.optionalConsent}
+              overseasConsent={value.overseasConsent}
+              onChange={onChange}
+              member
+            />
           </div>
-          {/* 동의받을 때 꼭 알려야 하는 내용이라 늘 보인다. 보관 기간은 눈에 띄게 한다 */}
-          <p css={[msgCss(undefined), consentTextCss]}>
-            메뉴 선호도 조사와 메뉴 반영에 쓰고, <strong>탈퇴하거나 풀 때까지 보관</strong>해요.
-            동의하지 않아도 가입할 수 있어요.
-          </p>
-          <p aria-live="polite" css={[msgCss('err'), consentTextCss]}>
+          <p aria-live="polite" css={[msgCss('err'), consentErrorCss]}>
             {consentMissing &&
               needsConsent(value) &&
-              '저장하려면 둘 다 동의하거나, 고른 것을 다시 눌러 풀어 주세요.'}
+              '나이대와 성별을 저장하려면 선택 동의 두 개에 모두 체크해 주세요. 지우려면 고른 것을 다시 눌러 주세요.'}
           </p>
         </div>
       )}

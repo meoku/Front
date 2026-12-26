@@ -84,6 +84,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const change = (changes: Partial<Profile>) => {
     setValue((v) => ({ ...v, ...changes }));
     if ('nickname' in changes) setErrors((e) => ({ ...e, nickname: undefined }));
+    if ('ageRange' in changes || 'sex' in changes) setConsentMissing(false);
     if ('restaurant' in changes) setErrors((e) => ({ ...e, restaurant: undefined }));
   };
 

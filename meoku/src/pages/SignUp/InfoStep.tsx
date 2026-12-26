@@ -1,4 +1,4 @@
-// 프로필 (SCR-AUTH-0002, BR-AUTH-0014~0017). 닉네임과 식당은 채워져 있어 그대로 [가입하기]를 눌러도 된다
+// 회원가입 둘째 화면 (SCR-AUTH-0002, BR-AUTH-0014~0017). 닉네임과 식당은 채워져 있어 그대로 [가입하기]를 눌러도 된다
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -12,23 +12,20 @@ import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
 import Agreements, { missingAgreement } from '../../components/auth/Agreements';
 import { disabledCss, missingCss, titleCss } from '../../components/auth/authStyles';
-import ProfileFields, {
-  needsConsent,
-  useNicknameStatus,
-} from '../../components/auth/ProfileFields';
+import ProfileFields, { useNicknameStatus } from '../../components/auth/ProfileFields';
 import { useSignUp } from './signUpContext';
 
 const InfoStep = () => {
   const { values, errors, change, social, submit, submitting, failed, closeFailed } = useSignUp();
   const { status, recheck } = useNicknameStatus(values.nickname);
-  const [consentMissing, setConsentMissing] = useState(false);
   // [가입하기]가 꺼져 있는 이유. 위에서부터 하나만 버튼 아래에 알린다
   const missing =
-    status !== 'available' || errors.nickname
+    missingAgreement(values) ||
+    (status !== 'available' || errors.nickname
       ? '닉네임을 확인해 주세요.'
       : !values.restaurant
         ? '내 식당을 골라 주세요.'
-        : missingAgreement(values);
+        : '');
   const ready = !missing;
 
   // 보던 식당을 미리 골라 둔다. 없으면 하나뿐인 공개 식당
@@ -64,9 +61,7 @@ const InfoStep = () => {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ready) return;
-        if (needsConsent(values)) setConsentMissing(true);
-        else submit();
+        if (ready) submit();
       }}
     >
       <h1
@@ -77,25 +72,25 @@ const InfoStep = () => {
           `,
         ]}
       >
-        {social ? '회원가입' : '프로필'}
+        회원가입
       </h1>
+      {social && (
+        <div
+          css={css`
+            margin-bottom: 24px;
+          `}
+        >
+          <Agreements {...values} onChange={change} />
+        </div>
+      )}
       <ProfileFields
         value={values}
         onChange={change}
         nicknameStatus={status}
         onRecheckNickname={recheck}
         errors={errors}
-        consentMissing={consentMissing}
+        consentAsked
       />
-      {social && (
-        <div
-          css={css`
-            margin-top: 24px;
-          `}
-        >
-          <Agreements termsAgreed={values.termsAgreed} over14={values.over14} onChange={change} />
-        </div>
-      )}
       <button
         type="submit"
         disabled={!ready && !submitting}

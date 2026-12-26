@@ -67,11 +67,18 @@ interface CheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   children: ReactNode;
+  /** 이 체크를 설명하는 글의 id */
+  describedBy?: string;
 }
 
-const Checkbox = ({ checked, onChange, children }: CheckboxProps) => (
+const Checkbox = ({ checked, onChange, children, describedBy }: CheckboxProps) => (
   <Label>
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <input
+      type="checkbox"
+      aria-describedby={describedBy}
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+    />
     {children}
   </Label>
 );
