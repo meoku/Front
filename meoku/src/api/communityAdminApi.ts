@@ -1,4 +1,4 @@
-// 관리 화면의 게시판·제안
+// 관리 화면의 이용자 의견
 import axiosInstance from './axiosConfig';
 import { AnswerStatus, Post, PostKind, ReportReason } from './communityApi';
 
@@ -37,6 +37,13 @@ export interface Report {
 
 export const fetchReports = async (restaurantId: number): Promise<Report[]> =>
   (await axiosInstance.get<Report[]>(`${path(restaurantId)}/reports`)).data;
+
+/** 처리할 신고. 맨 윗줄 메뉴의 점과 [신고] 탭이 같은 값을 본다 */
+export const reportsQuery = (restaurantId?: number) => ({
+  queryKey: ['adminCommunity', restaurantId, 'reports'],
+  queryFn: () => fetchReports(restaurantId as number),
+  enabled: restaurantId !== undefined,
+});
 
 /** [문제없음]: 다시 보이고, 고치기 전에는 더 신고해도 숨지 않는다. 읽은 내용을 보내 그사이 고친 글이면 409 */
 export const clearPostReports = async (

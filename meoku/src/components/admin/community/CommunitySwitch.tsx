@@ -1,4 +1,4 @@
-// 게시판과 메뉴 제안을 켜고 끈다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
+// 탭 하나를 이용자에게 보이고 감춘다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,12 +8,8 @@ import {
   saveCommunitySettings,
 } from '../../../api/communityAdminApi';
 import { getErrorMessage } from '../../../utils/apiError';
+import { tagCss, themeTagCss } from '../../community/communityStyles';
 import Toast from '../Toast';
-
-const SWITCHES: { key: keyof CommunitySettings; name: string }[] = [
-  { key: 'boardYn', name: '게시판' },
-  { key: 'suggestionYn', name: '메뉴 제안' },
-];
 
 const switchCss = css`
   display: flex;
@@ -24,9 +20,9 @@ const switchCss = css`
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: var(--font_size_14);
+  font-size: var(--font_size_16);
   font-weight: var(--font_weight_bold);
-  color: var(--color_06);
+  color: #000;
   cursor: pointer;
   i {
     position: relative;
@@ -60,23 +56,34 @@ const switchCss = css`
   }
 `;
 
-interface CommunitySwitchesProps {
+interface CommunitySwitchProps {
   restaurantId: number;
   settings: CommunitySettings;
+  field: keyof CommunitySettings;
+  /** 화면을 읽어 줄 때의 탭 이름 */
+  name: string;
+  /** 자리만 남긴다 */
+  hidden: boolean;
 }
 
-const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) => {
+const CommunitySwitch = ({ restaurantId, settings, field, name, hidden }: CommunitySwitchProps) => {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const on = settings[field] === 'Y';
 
-  const save = async ({ key }: (typeof SWITCHES)[number], value: 'Y' | 'N') => {
+  const save = async () => {
     if (pending) return;
     setPending(true);
     try {
       // 그사이 다른 관리자가 바꾼 것을 옛 값으로 되돌리지 않게 다시 읽고 하나만 바꾼다
       const latest = await fetchCommunitySettings(restaurantId);
-      const saved = await saveCommunitySettings(restaurantId, { ...latest, [key]: value });
+      const saved = await saveCommunitySettings(restaurantId, {
+        ...latest,
+        [field]: on ? 'N' : 'Y',
+      });
+      // 저장하기 전에 읽던 옛 값이 늦게 와서 덮지 않게 한다
+      await queryClient.cancelQueries({ queryKey: ['communitySettings', restaurantId] });
       queryClient.setQueryData(['communitySettings', restaurantId], saved);
       // 이용자 화면의 탭도 새 값으로
       queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });
@@ -91,35 +98,41 @@ const CommunitySwitches = ({ restaurantId, settings }: CommunitySwitchesProps) =
   };
 
   return (
-    <div
-      css={css`
-        display: flex;
-        gap: 28px;
-      `}
-    >
-      {SWITCHES.map((item) => {
-        const on = settings[item.key] === 'Y';
-        return (
-          <button
-            key={item.key}
-            type="button"
-            role="switch"
-            aria-checked={on}
-            onClick={() => save(item, on ? 'N' : 'Y')}
-            css={switchCss}
-          >
-            {item.name}
-            <i aria-hidden="true" />
-          </button>
-        );
-      })}
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`${name} 이용자에게 보이기`}
+        onClick={save}
+        css={[
+          switchCss,
+          hidden &&
+            css`
+              visibility: hidden;
+            `,
+        ]}
+      >
+        <i aria-hidden="true" />
+        이용자에게 보이기
+        <span
+          css={[
+            on ? themeTagCss : tagCss,
+            css`
+              font-size: var(--font_size_16);
+            `,
+          ]}
+        >
+          {on ? '켜짐' : '꺼짐'}
+        </span>
+      </button>
       {notice && (
         <Toast key={notice.id} onClose={() => setNotice(null)}>
           {notice.text}
         </Toast>
       )}
-    </div>
+    </>
   );
 };
 
-export default CommunitySwitches;
+export default CommunitySwitch;

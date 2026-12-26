@@ -33,7 +33,8 @@ import {
   buttonCss,
   commentCss,
   commentTextCss,
-  darkTagCss,
+  restaurantNameCss,
+  themeTagCss,
   goneCss,
   metaCss,
   panelCss,
@@ -183,7 +184,6 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
             : // 좁은 칸에서는 긴 식당 이름이 잘린다
               `${isMobile ? '식당' : restaurant.restaurantName} 이름으로 댓글 달기`
         }
-        tag={manager && isMobile && <span css={darkTagCss}>식당</span>}
         submitText={manager && !isMobile ? '식당 댓글 달기' : '등록'}
         maxLength={manager && RESTAURANT_COMMENT_MAX}
         bar={isMobile}
@@ -240,8 +240,8 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           ) : (
             <>
               <div css={metaCss}>
-                <b>{name}</b>
-                {comment.restaurant && <span css={darkTagCss}>식당</span>}
+                <b css={comment.restaurant && restaurantNameCss}>{name}</b>
+                {comment.restaurant && <span css={themeTagCss}>식당 답변</span>}
                 <span>{postTime(comment.createdDate as string)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {mine && (

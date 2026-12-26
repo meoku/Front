@@ -79,7 +79,7 @@ export const toolbarCss = css`
   background: var(--background_color_02);
 `;
 
-/** 도구 줄의 탭: 글자와 아래 막대. 식당 안내가 쓴다 */
+/** 도구 줄의 탭: 글자와 아래 막대. 식당 안내와 이용자 의견이 쓴다 */
 export const toolTabCss = css`
   position: relative;
   display: flex;
@@ -108,6 +108,15 @@ export const toolTabCss = css`
     height: 3px;
     background: var(--color_06);
   }
+`;
+
+/** 처리할 것이 있다는 점. 모바일 메뉴의 점과 같은 모양 */
+export const dotCss = css`
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color_01);
 `;
 
 /** 도구 줄 안 버튼·선택 상자: 높이 40, 둥글기 10, 좌우 14, 글자 14 굵게 */

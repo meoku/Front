@@ -53,9 +53,20 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
         border-top: var(--border_default);
       `}
     >
+      <h2
+        id="answer-title"
+        css={css`
+          margin-bottom: 12px;
+          font-size: var(--font_size_16);
+          font-weight: var(--font_weight_bold);
+          color: #000;
+        `}
+      >
+        제안에 답하기
+      </h2>
       <div
         role="radiogroup"
-        aria-label="제안에 답하기"
+        aria-labelledby="answer-title"
         css={css`
           display: flex;
           gap: 8px;

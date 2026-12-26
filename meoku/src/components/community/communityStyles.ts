@@ -112,20 +112,20 @@ export const panelCss = css`
   box-shadow: var(--shadow_card);
 `;
 
+/** 숨김, 검토 중처럼 이름 옆에 붙는 말. 상자 없이 글자만 쓴다 */
 export const tagCss = css`
-  box-sizing: border-box;
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border: var(--border_default);
-  border-radius: 6px;
-  font-size: var(--font_size_12);
+  font-size: var(--font_size_14);
   font-weight: var(--font_weight_bold);
-  line-height: 1;
-  color: var(--color_06);
+  line-height: 20px;
+  color: var(--color_05);
   white-space: nowrap;
+`;
+
+/** 식당이 쓴 것, 앞으로 나올 것 */
+export const themeTagCss = css`
+  ${tagCss};
+  color: var(--color_01_text);
 `;
 
 /** 칸 이름과 글자 수. 글자 수는 이름에 섞이지 않게 label 밖에 둔다 */
@@ -147,7 +147,7 @@ export const fieldLabelCss = css`
   }
 `;
 
-/** 순서와 관리 화면의 탭처럼 하나를 고르는 버튼 */
+/** 순서처럼 하나를 고르는 버튼 */
 export const segmentCss = css`
   height: 44px;
   padding: 0 ${isMobile ? 12 : 16}px;
@@ -170,12 +170,11 @@ export const segmentCss = css`
   }
 `;
 
-/** 숨김, 식당 */
-export const darkTagCss = css`
-  ${tagCss};
-  border-color: var(--color_06);
-  background: var(--color_06);
-  color: var(--background_color_02);
+/** 식당 이름으로 쓴 댓글의 이름 */
+export const restaurantNameCss = css`
+  && {
+    color: var(--color_01_text);
+  }
 `;
 
 export const metaCss = css`
@@ -254,6 +253,25 @@ export const suggestionReasonCss = css`
   line-height: 1.6;
   color: var(--color_06);
   white-space: pre-line;
+`;
+
+/** 제안에 달린 식당의 한 줄 답 */
+export const answerCss = css`
+  max-width: 820px;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--background_color_01);
+  font-size: var(--font_size_14);
+  line-height: 1.6;
+  color: var(--color_06);
+  b {
+    margin-right: 8px;
+    font-weight: var(--font_weight_bold);
+    color: var(--color_01_text);
+    ${isMobile && 'display: block;'}
+  }
 `;
 
 export const emptyCss = css`

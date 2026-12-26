@@ -109,13 +109,15 @@ const Community = ({ restaurantId, search }: { restaurantId: number; search: str
     queryFn: () => fetchCommunitySettings(restaurantId),
   });
   return (
-    <Section title="이용자 게시판·메뉴 제안">
+    <Section title="이용자 의견">
       <Row
         label="켜고 끄기"
-        value={data && `게시판 ${onOff(data.boardYn)} · 메뉴 제안 ${onOff(data.suggestionYn)}`}
+        value={
+          data && `메뉴 제안 ${onOff(data.suggestionYn)} · 이용자 게시판 ${onOff(data.boardYn)}`
+        }
       >
         <AdminLinkButton to={`/admin/community${search}`} small>
-          게시판·제안으로 가기
+          이용자 의견으로 가기
         </AdminLinkButton>
       </Row>
     </Section>

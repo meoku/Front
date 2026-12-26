@@ -13,11 +13,11 @@ import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import {
   buttonCss,
-  darkTagCss,
   emptyCss,
   panelCss,
   primaryButtonCss,
   tagCss,
+  themeTagCss,
 } from '../../components/community/communityStyles';
 import LikeButton from '../../components/community/LikeButton';
 import { useLike } from '../../hooks/useLike';
@@ -124,13 +124,13 @@ const MenuRow = ({ menu, today, onToggle }: { menu: Row; today: string; onToggle
             !liked && offCss,
           ]}
         >
-          <span css={liked ? darkTagCss : [tagCss, offCss]}>나올 날</span>
+          <span css={liked ? themeTagCss : tagCss}>나올 날</span>
           {[nextDate === today ? '오늘' : dayText(nextDate, today), nextMeal].join(' ').trim()}
         </p>
       ) : (
         lastDate && (
           <p css={dateCss}>
-            <span css={[tagCss, offCss]}>나온 날</span>
+            <span css={tagCss}>나온 날</span>
             {dayText(lastDate, today)}
           </p>
         )

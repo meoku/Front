@@ -20,7 +20,9 @@ import CommentForm from '../../community/CommentForm';
 import {
   commentCss,
   commentTextCss,
-  darkTagCss,
+  restaurantNameCss,
+  tagCss,
+  themeTagCss,
   goneCss,
   metaCss,
   textButtonCss,
@@ -127,11 +129,11 @@ const AdminComments = ({
           ) : (
             <>
               <div css={metaCss}>
-                <b>{name}</b>
-                {restaurant && <span css={darkTagCss}>식당</span>}
+                <b css={restaurant && restaurantNameCss}>{name}</b>
+                {restaurant && <span css={themeTagCss}>식당 답변</span>}
                 <span>{postTime(comment.createdDate)}</span>
                 {comment.edited && <span>수정됨</span>}
-                {hiddenBy && <span css={darkTagCss}>숨김</span>}
+                {hiddenBy && <span css={tagCss}>숨김</span>}
                 <span
                   css={css`
                     display: flex;

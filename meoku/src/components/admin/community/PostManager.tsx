@@ -1,7 +1,7 @@
 // 관리 화면의 글과 메뉴 제안: 왼쪽 목록, 오른쪽 고른 글. 숨긴 것도 모두 보인다 (BR-COMMUNITY-0006)
 import { css } from '@emotion/react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AdminPost,
@@ -9,8 +9,8 @@ import {
   CommunitySettings,
   fetchAdminPost,
   fetchAdminPosts,
-  fetchReports,
   Report,
+  reportsQuery,
   setPostHidden,
 } from '../../../api/communityAdminApi';
 import { PostKind } from '../../../api/communityApi';
@@ -24,12 +24,14 @@ import {
 } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
-import { darkTagCss, emptyCss, metaCss, segmentCss, tagCss } from '../../community/communityStyles';
+import { emptyCss, metaCss, tagCss, themeTagCss } from '../../community/communityStyles';
 import AdminButton from '../AdminButton';
 import Toast from '../Toast';
-import { panelCss, toolbarCss } from '../adminStyles';
+import { dotCss, panelCss, toolbarCss, toolTabCss } from '../adminStyles';
 import AdminComments from './AdminComments';
 import AnswerForm from './AnswerForm';
+import CommunityIntro, { CommunityGuide } from './CommunityIntro';
+import CommunitySwitch from './CommunitySwitch';
 import ReportStrip, { reportTotal } from './ReportStrip';
 
 const listItemCss = css`
@@ -100,9 +102,13 @@ const ListItem = ({ post, kind, selected, onSelect }: ListItemProps) => (
       >
         {post.locked ? `운영자가 숨긴 ${kind === 'BOARD' ? '글' : '제안'}` : post.title}
       </span>
-      {post.hiddenBy && !post.locked && <span css={darkTagCss}>숨김</span>}
-      {post.restaurantAnswered && <span css={tagCss}>식당 답변</span>}
-      {post.answerStatus && <span css={tagCss}>{ANSWER_STATUS[post.answerStatus]}</span>}
+      {post.hiddenBy && !post.locked && <span css={tagCss}>숨김</span>}
+      {post.restaurantAnswered && <span css={themeTagCss}>식당 답변</span>}
+      {post.answerStatus && (
+        <span css={post.answerStatus === 'PLANNED' ? themeTagCss : tagCss}>
+          {ANSWER_STATUS[post.answerStatus]}
+        </span>
+      )}
     </span>
     <span
       css={css`
@@ -159,10 +165,7 @@ const ReportItem = ({
       >
         {report.text}
       </span>
-      {report.hiddenBy && <span css={darkTagCss}>숨김</span>}
-      <span css={tagCss}>
-        {report.commentId !== null ? '댓글' : report.kind === 'BOARD' ? '글' : '제안'}
-      </span>
+      {report.hiddenBy && <span css={tagCss}>숨김</span>}
     </span>
     <span
       css={css`
@@ -174,6 +177,7 @@ const ReportItem = ({
         color: var(--color_05);
       `}
     >
+      <span>{report.commentId !== null ? '댓글' : report.kind === 'BOARD' ? '글' : '제안'}</span>
       <span>신고 {reportTotal(report.reports)}</span>
       {report.reports.map(({ reason, count }) => (
         <span key={reason}>
@@ -279,7 +283,7 @@ const PostDetail = ({
         >
           {post.title}
         </h1>
-        {post.hiddenBy && <span css={darkTagCss}>숨김</span>}
+        {post.hiddenBy && <span css={tagCss}>숨김</span>}
       </div>
       <div css={metaCss}>
         <b>{writerName(post.nickname)}</b>
@@ -357,37 +361,20 @@ const listCss = [
   `,
 ];
 
-/** 꺼져 있으면 어디서 켜는지 알려 준다 */
-const emptyText = (kind: PostKind, { boardYn, suggestionYn }: CommunitySettings) => {
-  const board = kind === 'BOARD';
-  if ((board ? boardYn : suggestionYn) === 'N') {
-    return `${board ? '게시판이' : '메뉴 제안이'} 꺼져 있어요. 오른쪽 위에서 켤 수 있어요.`;
-  }
-  return board ? '아직 글이 없어요.' : '아직 제안이 없어요.';
-};
-
 interface PostManagerProps {
   restaurantId: number;
   restaurantName: string;
   /** 쓰는 관리자의 아이디 */
   writer: string;
-  /** 탭과 같은 줄 오른쪽의 켜고 끄기 */
-  switches: ReactNode;
   settings: CommunitySettings;
 }
 
-const TABS = ['report', 'board', 'suggestion'] as const;
+const TABS = ['suggestion', 'board', 'report'] as const;
 type Tab = (typeof TABS)[number];
 
 const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
 
-const PostManager = ({
-  restaurantId,
-  restaurantName,
-  writer,
-  switches,
-  settings,
-}: PostManagerProps) => {
+const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostManagerProps) => {
   // 새로고침해도 보던 탭과 글이 그대로 열리게 주소에 적는다
   const [params, setParams] = useSearchParams();
   const [opened] = useState(() => ({
@@ -396,7 +383,7 @@ const PostManager = ({
     commentId: Number(params.get('comment')) || null,
   }));
   const [tab, setTab] = useState<Tab | null>(opened.tab);
-  const kind: PostKind = tab === 'suggestion' ? 'SUGGESTION' : 'BOARD';
+  const kind: PostKind = tab === 'board' ? 'BOARD' : 'SUGGESTION';
   const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>(
     opened.postId && opened.tab !== 'report' ? { [kind]: opened.postId } : {},
   );
@@ -404,22 +391,23 @@ const PostManager = ({
   const {
     data: reports,
     isError: reportsFailed,
+    isFetchedAfterMount: reportsRead,
     refetch: refetchReports,
-  } = useQuery({
-    queryKey: ['adminCommunity', restaurantId, 'reports'],
-    queryFn: () => fetchReports(restaurantId),
-  });
-  // 처리할 신고가 있으면 신고부터 연다. 보는 사이에 탭이 바뀌지 않게 한 번만 정한다
+  } = useQuery(reportsQuery(restaurantId));
+  const { boardYn, suggestionYn } = settings;
+  // 처리할 신고, 켜진 첫 탭 순서로 연다. 맨 윗줄이 담아 둔 옛 수가 아니라 새로 읽은 것으로 한 번만 정한다
   useEffect(() => {
-    if (reports || reportsFailed) setTab((prev) => prev ?? (reports?.length ? 'report' : 'board'));
-  }, [reports, reportsFailed]);
+    if (!reportsRead) return;
+    const first = suggestionYn === 'N' && boardYn === 'Y' ? 'board' : 'suggestion';
+    setTab((prev) => prev ?? (reports?.length ? 'report' : first));
+  }, [reports, reportsRead, boardYn, suggestionYn]);
   useEffect(() => {
-    if (!reports) return;
+    if (!reportsRead || !reports) return;
     const last = reports.find(
       ({ postId, commentId }) => postId === opened.postId && commentId === opened.commentId,
     );
     setPickedReport((prev) => prev ?? last ?? reports[0] ?? null);
-  }, [reports, opened]);
+  }, [reports, reportsRead, opened]);
   /** 보던 신고를 처리했으면 다음 신고를 연다. 아직 목록에 있으면(그사이 다른 것을 골랐거나 같은 글의 다른 신고) 그대로 둔다 */
   const openNext = async () => {
     const left = (await refetchReports()).data;
@@ -490,7 +478,9 @@ const PostManager = ({
     )
   ) : (
     <section aria-label={kind === 'BOARD' ? '글 목록' : '제안 목록'} css={listCss}>
-      {posts.length === 0 && <p css={emptyCss}>{emptyText(kind, settings)}</p>}
+      {posts.length === 0 && (
+        <p css={emptyCss}>아직 {kind === 'BOARD' ? '글이' : '제안이'} 없어요.</p>
+      )}
       {posts.map((post) => (
         <ListItem
           key={post.postId}
@@ -539,11 +529,16 @@ const PostManager = ({
     );
   }, [tab, shownId, commentId, setParams]);
   const shownKind = (tab === 'report' && pickedReport?.kind) || kind;
+  const on = (kind === 'BOARD' ? boardYn : suggestionYn) === 'Y';
+  const empty = tab !== null && tab !== 'report' && posts?.length === 0;
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'report', label: reports ? `신고 ${reports.length}` : '신고' },
-    { key: 'board', label: '게시판' },
     { key: 'suggestion', label: '메뉴 제안' },
+    { key: 'board', label: '이용자 게시판' },
   ];
+  // 마지막 신고를 처리해도 보고 있는 동안에는 남는다
+  if (reports?.length || tab === 'report') {
+    tabs.push({ key: 'report', label: reports ? `신고 ${reports.length}` : '신고' });
+  }
 
   return (
     <>
@@ -551,9 +546,6 @@ const PostManager = ({
         css={[
           toolbarCss,
           css`
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
             box-sizing: border-box;
             height: 68px;
             padding: 0 40px;
@@ -561,35 +553,100 @@ const PostManager = ({
         ]}
       >
         <div
+          role="tablist"
+          aria-label="이용자 의견"
           css={css`
             display: flex;
-            gap: 8px;
+            gap: 24px;
+            height: 100%;
           `}
         >
-          {tabs.map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
-              css={segmentCss}
-            >
-              {label}
-            </button>
-          ))}
+          {tabs.map(({ key, label }) => {
+            const dot = key === 'report' && Boolean(reports?.length);
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                css={[
+                  toolTabCss,
+                  dot &&
+                    css`
+                      gap: 6px;
+                      font-weight: var(--font_weight_bold);
+                      color: var(--color_06);
+                    `,
+                ]}
+              >
+                {label}
+                {dot && <span aria-hidden="true" css={dotCss} />}
+              </button>
+            );
+          })}
         </div>
-        {switches}
+      </div>
+      {/* [신고]에서는 자리만 남는다. 카드 높이가 같고, 저장하는 사이에 탭을 옮겨도 잠금과 실패 알림이 남는다 */}
+      <div
+        css={css`
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          min-height: 44px;
+          padding: 20px 40px 0;
+          font-size: var(--font_size_14);
+          color: var(--color_05);
+        `}
+      >
+        <CommunitySwitch
+          restaurantId={restaurantId}
+          settings={settings}
+          field={kind === 'BOARD' ? 'boardYn' : 'suggestionYn'}
+          name={kind === 'BOARD' ? '이용자 게시판' : '메뉴 제안'}
+          hidden={tab === null || tab === 'report'}
+        />
+        {tab !== null && tab !== 'report' && !on && posts && posts.length > 0 && (
+          <span>
+            지금은 이용자에게 안 보여요. 켜면 남은 {kind === 'BOARD' ? '글이' : '제안이'} 다시
+            보여요.
+          </span>
+        )}
       </div>
       <main
         css={css`
           display: flex;
           align-items: flex-start;
           gap: 20px;
-          padding: 28px 40px 56px;
+          padding: 12px 40px 56px;
         `}
       >
-        {tab === null ? <Loading /> : tab === 'report' ? reportList : postList}
-        {tab !== null && shownId != null && (
+        {tab === null ? (
+          <Loading />
+        ) : tab === 'report' ? (
+          reportList
+        ) : empty && !on ? (
+          <CommunityIntro kind={kind} settings={settings} restaurantName={restaurantName} />
+        ) : (
+          postList
+        )}
+        {empty && on && (
+          <section
+            aria-label="안내"
+            css={[
+              panelCss,
+              css`
+                flex: 1;
+                align-self: stretch;
+                min-width: 0;
+                padding: 28px 32px;
+              `,
+            ]}
+          >
+            <CommunityGuide kind={kind} on />
+          </section>
+        )}
+        {tab !== null && !empty && shownId != null && (
           <section
             aria-label={shownKind === 'SUGGESTION' ? '고른 제안' : '고른 글'}
             css={[

@@ -13,8 +13,8 @@ import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
 import SuggestionDialog from '../../components/community/SuggestionDialog';
 import {
+  answerCss,
   buttonCss,
-  darkTagCss,
   emptyCss,
   metaCss,
   panelCss,
@@ -23,6 +23,7 @@ import {
   suggestionNameCss,
   suggestionReasonCss,
   tagCss,
+  themeTagCss,
   toolCss,
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -40,23 +41,6 @@ import { ANSWER_STATUS, hiddenNotice, postDay, writerName } from '../../utils/po
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 const PAGE_SIZE = 20;
-
-const answerCss = css`
-  max-width: 820px;
-  box-sizing: border-box;
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--background_color_01);
-  font-size: var(--font_size_14);
-  line-height: 1.6;
-  color: var(--color_06);
-  b {
-    margin-right: 8px;
-    font-weight: var(--font_weight_bold);
-    ${isMobile && 'display: block;'}
-  }
-`;
 
 interface ReasonProps {
   text: string;
@@ -241,14 +225,14 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           <div
             css={css`
               display: flex;
-              align-items: center;
+              align-items: baseline;
               flex-wrap: wrap;
               gap: 4px 10px;
             `}
           >
             <h2 css={suggestionNameCss}>{post.title}</h2>
             {post.answerStatus && (
-              <span css={post.answerStatus === 'PLANNED' ? darkTagCss : tagCss}>
+              <span css={post.answerStatus === 'PLANNED' ? themeTagCss : tagCss}>
                 {ANSWER_STATUS[post.answerStatus]}
               </span>
             )}

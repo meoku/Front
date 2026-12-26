@@ -3,7 +3,6 @@ import { css } from '@emotion/react';
 import { ReasonCount } from '../../../api/communityAdminApi';
 import { REPORT_REASONS } from '../../../utils/postText';
 import AdminButton from '../AdminButton';
-import { ERROR } from '../adminStyles';
 
 export const reportTotal = (reports: ReasonCount[]) =>
   reports.reduce((sum, { count }) => sum + count, 0);
@@ -34,7 +33,6 @@ const ReportStrip = ({ reports, hidden, pending, onHide, onClear }: ReportStripP
     <b
       css={css`
         font-weight: var(--font_weight_bold);
-        color: ${ERROR};
       `}
     >
       신고 {reportTotal(reports)}

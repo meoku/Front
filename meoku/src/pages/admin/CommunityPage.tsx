@@ -1,11 +1,10 @@
-// SCR-COMMUNITY-0007 게시판·제안 관리
+// SCR-COMMUNITY-0007 이용자 의견
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
 import { fetchCommunitySettings } from '../../api/communityAdminApi';
 import AdminHeader from '../../components/admin/AdminHeader';
-import CommunitySwitches from '../../components/admin/community/CommunitySwitches';
 import PostManager from '../../components/admin/community/PostManager';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import Loading from '../../components/common/Loading';
@@ -37,7 +36,6 @@ const CommunityPage = () => {
         restaurantName={restaurantName}
         writer={me?.id ?? ''}
         settings={data}
-        switches={<CommunitySwitches restaurantId={restaurantId} settings={data} />}
       />
     );
   } else if (error) {

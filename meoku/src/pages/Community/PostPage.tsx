@@ -18,7 +18,7 @@ import {
   emptyCss,
   metaCss,
   panelCss,
-  tagCss,
+  themeTagCss,
   toolCss,
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -227,7 +227,7 @@ const PostPage = () => {
           <ChevronLeft size={18} aria-hidden="true" />
           목록
         </button>
-        {manager && <span css={tagCss}>{manager.role}</span>}
+        {manager && <span css={themeTagCss}>{manager.role}</span>}
       </div>
       {/* 관리자는 로그인이 풀려도 글을 다시 읽지 않으므로 열린 답글 칸이 남지 않게 새로 그린다 */}
       <PostView key={manager?.managerId} onExpired={() => setExpired(true)} />

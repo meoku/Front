@@ -10,8 +10,8 @@ import {
   emptyCss,
   panelCss,
   primaryButtonCss,
-  darkTagCss,
   tagCss,
+  themeTagCss,
   toolCss,
 } from '../../components/community/communityStyles';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -98,8 +98,8 @@ const PostRow = ({ post, to }: { post: Post; to: string }) => (
       >
         {post.title}
       </span>
-      {post.hidden && <span css={darkTagCss}>숨김</span>}
-      {post.restaurantAnswered && <span css={tagCss}>식당 답변</span>}
+      {post.hidden && <span css={tagCss}>숨김</span>}
+      {post.restaurantAnswered && <span css={themeTagCss}>식당 답변</span>}
     </span>
     <span
       css={[
