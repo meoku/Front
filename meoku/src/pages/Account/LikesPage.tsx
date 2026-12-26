@@ -21,6 +21,7 @@ import {
 } from '../../components/community/communityStyles';
 import LikeButton from '../../components/community/LikeButton';
 import { useLike } from '../../hooks/useLike';
+import { failOffline } from '../../hooks/useCommunity';
 import { likedMenusKey, showMenuLike } from '../../hooks/useMenuLikes';
 import { MyAccount } from '../../type/restaurant';
 import { formatDate } from '../../utils/dateUtils';
@@ -173,6 +174,7 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
     // 보는 동안 다시 읽으면 방금 푼 줄이 사라져 되돌릴 수 없다. 들어올 때마다 새로 읽는다
     staleTime: Infinity,
     gcTime: 0,
+    ...failOffline,
   });
 
   const mine = me.myRestaurant?.publicYn === 'Y' ? me.myRestaurant : null;
@@ -242,7 +244,7 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
         isError ? (
           <ErrorNotice onRetry={() => refetch()} />
         ) : (
-          <Loading />
+          <Loading clickThrough />
         )
       ) : (
         <>

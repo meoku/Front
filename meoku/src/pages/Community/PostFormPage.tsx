@@ -208,7 +208,7 @@ const PostForm = ({ writer, post }: PostFormProps) => {
 /** 고칠 글을 불러온 뒤 칸을 채운다 */
 const EditForm = ({ writer, postId }: { writer: string; postId: number }) => {
   const { addressCode } = useRestaurant().restaurant;
-  const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
+  const { data: post, error, isPending, refetch } = usePost(addressCode, postId);
   // 쓰는 동안 로그인이 풀리거나 다시 불러와도 처음 연 글로 이어 쓴다
   const [opened, setOpened] = useState<Post | null>(null);
   useEffect(() => {
@@ -221,11 +221,11 @@ const EditForm = ({ writer, postId }: { writer: string; postId: number }) => {
     }
     return <PostForm writer={writer} post={opened} />;
   }
-  if (isLoading || post) return <Loading />;
   if (!Number.isInteger(postId) || isNotFound(error)) {
     // 글 보기가 안내와 [목록]을 보인다
     return <Navigate to={`/restaurants/${addressCode}/board/${postId}`} replace />;
   }
+  if (isPending || post) return <Loading />;
   return <ErrorNotice onRetry={() => refetch()} />;
 };
 

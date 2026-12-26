@@ -146,7 +146,7 @@ const BoardList = () => {
     isFetchNextPageError,
   } = usePosts(addressCode, 'BOARD');
 
-  if (isPending) return <Loading />;
+  if (isPending) return <Loading clickThrough />;
   if (!data) {
     // 보는 사이에 식당이 게시판을 껐다
     if (isNotFound(error)) return <Navigate to={`/restaurants/${addressCode}`} replace />;
@@ -196,7 +196,7 @@ const BoardList = () => {
           )}
         </div>
       )}
-      {isFetchingNextPage && <Loading />}
+      {isFetchingNextPage && <Loading clickThrough />}
     </>
   );
 };

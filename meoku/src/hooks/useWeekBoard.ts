@@ -37,13 +37,20 @@ export const useWeekBoard = (
   });
   const query = restaurantId === undefined ? publicQuery : adminQuery;
   const menus = (query.data ?? []) as (firstMenu & { menuDate?: string })[];
+  /** 이 주의 식단을 아직 못 받았다 */
+  const isLoading = query.isPlaceholderData || query.isLoading;
   const columns = boardColumns(date, restaurant.template, menus);
   // 요일 칸마다 그날 식단을 날짜로 찾아 붙인다 (서버는 월~일 중 등록된 날만 준다)
   const boardDays = toBoardDays(
     columns.map(({ dayWeek, day }) => [dayWeek, day]),
     menus,
     () => false,
-  ).map((day, i) => ({ ...day, isToday: columns[i].isToday, meals: columns[i].meals }));
+  ).map((day, i) => ({
+    ...day,
+    isToday: columns[i].isToday,
+    meals: columns[i].meals,
+    loading: isLoading,
+  }));
   const meals = weekMeals(restaurant.template, boardDays);
   return {
     date,
@@ -51,8 +58,7 @@ export const useWeekBoard = (
     columns,
     boardDays,
     meals,
-    /** 이 주의 식단을 아직 못 받았다 */
-    isLoading: query.isPlaceholderData || query.isLoading,
+    isLoading,
     isError: query.isError,
     refetch: query.refetch,
   };

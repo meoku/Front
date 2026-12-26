@@ -19,7 +19,7 @@ import {
   restaurantQuery,
 } from '../../api/restaurantQueries';
 import ErrorNotice from '../../components/common/ErrorNotice';
-import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import Toast from '../../components/admin/Toast';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
@@ -69,7 +69,7 @@ export const HomeRedirect = () => {
   }, [data, notFound, isFetching]);
 
   // 서버 오류면 기억을 지우지 않고 다시 시도하게 한다
-  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : null;
+  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
 };
 
 interface NoticeAction {
@@ -160,7 +160,7 @@ const RestaurantGate = () => {
       </>
     );
   }
-  return error ? <LoadFailed onRetry={() => refetch()} /> : <Loading />;
+  return error ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
 };
 
 export default RestaurantGate;

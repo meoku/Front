@@ -7,7 +7,7 @@ import { changePassword, checkResetLink, logout, resetPassword } from '../../api
 import { clearSession, useHasSession } from '../../api/session';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
-import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { disabledCss, titleCss } from '../../components/auth/authStyles';
 import TextField from '../../components/auth/TextField';
@@ -61,7 +61,7 @@ const NewPasswordPage = () => {
       .finally(() => setChecking(false));
   }, []);
 
-  if (leaving || checking) return <Loading />;
+  if (leaving || checking) return <LoadingPage />;
   if (!fromMail && !hasSession) {
     return <Navigate to={fromMe ? '/login' : '/find'} replace />;
   }

@@ -364,7 +364,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
       >
         댓글 {count}
       </h2>
-      {isPending && <Loading />}
+      {isPending && <Loading clickThrough />}
       {!data && !isPending ? (
         <div
           css={css`

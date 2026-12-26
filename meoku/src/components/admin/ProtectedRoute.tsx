@@ -8,6 +8,7 @@ import { getErrorStatus } from '../../utils/apiError';
 import { rememberReturnTo } from '../../utils/returnTo';
 import ErrorNotice from '../common/ErrorNotice';
 import Loading from '../common/Loading';
+import AdminHeader from './AdminHeader';
 import AdminNotice from './AdminNotice';
 
 interface ProtectedRouteProps {
@@ -35,7 +36,15 @@ const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
 
   if (INVALID_LOGIN.includes(getErrorStatus(error) ?? 0)) return <ForceLogin />;
   if (!me) {
-    if (!error) return <Loading />;
+    // 누구인지 알기 전에도 머리는 보여 화면이 하얗게 비지 않게 한다
+    if (!error) {
+      return (
+        <>
+          <AdminHeader />
+          <Loading />
+        </>
+      );
+    }
     return (
       <div
         css={css`

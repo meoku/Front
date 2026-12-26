@@ -21,6 +21,9 @@ export const isNotFound = (error: unknown) => getErrorStatus(error) === 404;
 // 404 는 다시 물어도 같으므로 바로 안내한다
 const retry = (count: number, error: unknown) => !isNotFound(error) && count < 1;
 
+/** 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보이고, 다시 이어지면 저절로 읽는다 */
+export const failOffline = { networkMode: 'always', refetchOnReconnect: true } as const;
+
 /** 지금 보는 사람. 로그인 상태를 확인하는 동안은 조회를 기다린다 */
 const useViewer = () => {
   const { status, me } = useMember();
@@ -55,6 +58,7 @@ export const usePosts = (addressCode: string, kind: PostKind, popular = false) =
       hasMore ? items[items.length - 1]?.postId : undefined,
     enabled: ready,
     retry,
+    ...failOffline,
   });
   useRecheckRestaurant(addressCode, query.error);
   return query;
@@ -67,6 +71,7 @@ export const usePost = (addressCode: string, postId: number) => {
     queryFn: () => fetchPost(addressCode, member, postId),
     enabled: ready && Number.isInteger(postId),
     retry,
+    ...failOffline,
   });
   useRecheckRestaurant(addressCode, query.error);
   return query;
@@ -117,6 +122,7 @@ export const useComments = (addressCode: string, postId: number) => {
       hasMore ? items[items.length - 1]?.commentId : undefined,
     enabled: ready,
     retry,
+    ...failOffline,
   });
 };
 

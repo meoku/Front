@@ -57,18 +57,11 @@ export const bellButtonCss = css`
 export const NewChip = () => (
   <span
     css={css`
-      box-sizing: border-box;
       flex: none;
-      display: inline-flex;
-      align-items: center;
-      height: 20px;
-      padding: 0 7px;
-      border: 1px solid var(--color_01);
-      border-radius: 6px;
-      background: var(--background_color_02);
-      font-size: 11px;
-      font-weight: var(--font_weight_medium);
-      color: var(--color_01);
+      font-size: var(--font_size_12);
+      font-weight: var(--font_weight_bold);
+      line-height: 20px;
+      color: var(--color_01_text);
     `}
   >
     NEW

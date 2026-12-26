@@ -1,7 +1,7 @@
-// 탭 하나를 이용자에게 보이고 감춘다. 누르면 바로 저장한다 (BR-COMMUNITY-0002)
+// 탭 하나를 이용자에게 보이고 감춘다. 누르면 바로 바뀌고 저장된다 (BR-COMMUNITY-0002)
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   CommunitySettings,
   fetchCommunitySettings,
@@ -68,33 +68,48 @@ interface CommunitySwitchProps {
 
 const CommunitySwitch = ({ restaurantId, settings, field, name, hidden }: CommunitySwitchProps) => {
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState(false);
+  const queryKey = ['communitySettings', restaurantId];
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  // 누른 값들과 보내는 중인지. 탭을 옮겨도 이어진다
+  const wanted = useRef<Partial<CommunitySettings>>({});
+  const sending = useRef(false);
   const on = settings[field] === 'Y';
 
-  const save = async () => {
-    if (pending) return;
-    setPending(true);
+  /** 화면을 먼저 바꾸고 보낸다. 응답 전에 또 누르면 마지막 값까지 보내고, 실패하면 저장된 값으로 되돌린다 */
+  const press = async () => {
+    // 읽던 옛 값이 늦게 와서 덮지 않게 한다
+    queryClient.cancelQueries({ queryKey });
+    const changed = { [field]: on ? 'N' : 'Y' };
+    wanted.current = { ...wanted.current, ...changed };
+    queryClient.setQueryData(queryKey, { ...settings, ...changed });
+    if (sending.current) return;
+    sending.current = true;
+
+    let saved = settings;
+    let failed = false;
     try {
-      // 그사이 다른 관리자가 바꾼 것을 옛 값으로 되돌리지 않게 다시 읽고 하나만 바꾼다
-      const latest = await fetchCommunitySettings(restaurantId);
-      const saved = await saveCommunitySettings(restaurantId, {
-        ...latest,
-        [field]: on ? 'N' : 'Y',
-      });
-      // 저장하기 전에 읽던 옛 값이 늦게 와서 덮지 않게 한다
-      await queryClient.cancelQueries({ queryKey: ['communitySettings', restaurantId] });
-      queryClient.setQueryData(['communitySettings', restaurantId], saved);
-      // 이용자 화면의 탭도 새 값으로
-      queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });
+      let sent: Partial<CommunitySettings>;
+      do {
+        sent = wanted.current;
+        // 그사이 다른 관리자가 바꾼 것을 옛 값으로 되돌리지 않게 다시 읽고 누른 것만 바꾼다
+        const latest = await fetchCommunitySettings(restaurantId);
+        saved = await saveCommunitySettings(restaurantId, { ...latest, ...sent });
+      } while (sent !== wanted.current);
     } catch (error) {
+      failed = true;
       setNotice({
         id: Date.now(),
         text: getErrorMessage(error, '저장하지 못했어요. 다시 시도해 주세요.'),
       });
-    } finally {
-      setPending(false);
     }
+    wanted.current = {};
+    sending.current = false;
+    queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData(queryKey, saved);
+    // 저장됐는데 응답만 끊겼을 수 있다
+    if (failed) queryClient.invalidateQueries({ queryKey });
+    // 이용자 화면의 탭도 새 값으로
+    queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });
   };
 
   return (
@@ -104,7 +119,7 @@ const CommunitySwitch = ({ restaurantId, settings, field, name, hidden }: Commun
         role="switch"
         aria-checked={on}
         aria-label={`${name} 이용자에게 보이기`}
-        onClick={save}
+        onClick={press}
         css={[
           switchCss,
           hidden &&

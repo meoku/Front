@@ -38,6 +38,7 @@ import LegalPage from './pages/Legal/LegalPage.tsx';
 import { terms } from './legal/terms.ts';
 import { privacy } from './legal/privacy.ts';
 import { onOtherTabLogin } from './api/session.ts';
+import LoadingOverlay from './components/common/LoadingOverlay.tsx';
 import RequestLoading from './components/common/RequestLoading.tsx';
 import { registerSW } from 'virtual:pwa-register';
 
@@ -202,6 +203,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <RecoilRoot>
         <RouterProvider router={router} />
         <RequestLoading />
+        <LoadingOverlay />
         <FlashToast />
       </RecoilRoot>
     </QueryClientProvider>

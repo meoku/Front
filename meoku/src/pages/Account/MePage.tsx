@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Profile, updateProfile } from '../../api/authApi';
+import { fetchMyAccount } from '../../api/userApi';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
 import AuthLayout from '../../components/auth/AuthLayout';
@@ -24,6 +25,7 @@ import {
   useNicknameStatus,
 } from '../../components/auth/ProfileFields';
 import OptionalConsents from '../../components/auth/OptionalConsents';
+import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
 import { getErrorMessage, getFieldError } from '../../utils/apiError';
@@ -109,6 +111,20 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
     setPending(true);
     setToast(null);
     try {
+      // 다른 기기에서 푼 동의를 되살리지 않게, 그사이 바뀌었으면 저장하지 않고 새 값을 보인다.
+      // shortcut: 확인하고 저장하는 사이(1초 안)에 바뀐 것은 못 막는다. 문제가 되면 서버가 비교한다
+      // 오프라인이면 기다리지 않고 바로 알리도록 직접 부른다
+      await queryClient.cancelQueries({ queryKey: myAccountQuery.queryKey });
+      const latest = await fetchMyAccount();
+      queryClient.setQueryData(myAccountQuery.queryKey, latest);
+      if (picked(profileOf(latest)) !== picked(saved)) {
+        setToast({
+          done: false,
+          text: '다른 곳에서 내 정보가 바뀌었어요. 확인하고 다시 저장해 주세요.',
+        });
+        setPending(false);
+        return;
+      }
       const updated = await updateProfile(value);
       // 저장하기 전에 시작된 조회가 늦게 끝나 옛 값으로 되돌리지 않게 한다
       await queryClient.cancelQueries({ queryKey: myAccountQuery.queryKey });
@@ -130,6 +146,8 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
 
   return (
     <AuthLayout onLogout={onLeave}>
+      {/* 저장하기 전에 다시 읽는 동안에도 칸을 고치지 못하게 한다 */}
+      {pending && <Loading />}
       <h1 css={titleCss}>내 정보</h1>
       <div
         css={[

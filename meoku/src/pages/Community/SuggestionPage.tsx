@@ -304,7 +304,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
   };
 
   const renderList = () => {
-    if (isPending) return <Loading />;
+    if (isPending) return <Loading clickThrough />;
     if (!listed || !others) {
       // 보는 사이에 식당이 메뉴 제안을 껐다
       if (isNotFound(error)) return <Navigate to={`/restaurants/${addressCode}`} replace />;
@@ -369,7 +369,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             )}
           </div>
         )}
-        {isFetchingNextPage && <Loading />}
+        {isFetchingNextPage && <Loading clickThrough />}
       </>
     );
   };

@@ -106,7 +106,8 @@ const AdminComments = ({
       if (saved && comment.reports.length > 0) onHandled();
     });
 
-  if (!comments) return isError ? <ErrorNotice onRetry={() => refetch()} /> : <Loading />;
+  if (!comments)
+    return isError ? <ErrorNotice onRetry={() => refetch()} /> : <Loading clickThrough />;
 
   const shown = comments
     .flatMap((comment) => [comment, ...comment.replies])

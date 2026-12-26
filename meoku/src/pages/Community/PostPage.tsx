@@ -41,11 +41,12 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
   const [reporting, setReporting] = useState(false);
   const [pending, setPending] = useState(false);
   const postId = Number(useParams().postId);
-  const { data: post, error, isLoading, refetch } = usePost(addressCode, postId);
+  const { data: post, error, isPending, refetch } = usePost(addressCode, postId);
   const toggleLike = usePostLike(addressCode, onExpired);
   const missing = !Number.isInteger(postId) || isNotFound(error) || post?.kind === 'SUGGESTION';
 
-  if (isLoading) return <Loading />;
+  // 로그인을 확인하느라 아직 읽지 않는 동안에도 로딩이 끊기지 않는다
+  if (isPending && !missing) return <Loading clickThrough />;
   if (missing) {
     return (
       <div css={panelCss}>

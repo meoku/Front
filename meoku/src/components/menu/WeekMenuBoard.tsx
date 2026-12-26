@@ -23,6 +23,8 @@ export interface BoardDay {
   menuDetailsList?: BoardDetail[];
   /** 템플릿상 그날 운영하는 식사. 없으면 모든 식사를 운영하는 날로 본다 */
   meals?: string[];
+  /** 아직 불러오는 중이라 등록했는지 모른다 */
+  loading?: boolean;
 }
 
 /** 메뉴 좋아요. toggle 이 없으면 수만 보인다 */
@@ -472,7 +474,13 @@ const WeekMenuBoard = ({
                     color: ${closed ? 'var(--color_04)' : 'inherit'};
                   `}
                 >
-                  {closed ? '운영 없음' : day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}
+                  {closed
+                    ? '운영 없음'
+                    : day.holidayFg === 'Y'
+                      ? '공휴일'
+                      : day.loading
+                        ? ''
+                        : '준비중입니다.'}
                 </TextB20>
               </div>
             )}

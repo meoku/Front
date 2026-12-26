@@ -238,7 +238,7 @@ const PostDetail = ({
   }, [missing, onMissing]);
 
   if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 {what}이에요</p>;
-  if (!post) return error ? <ErrorNotice onRetry={() => refetch()} /> : <Loading />;
+  if (!post) return error ? <ErrorNotice onRetry={() => refetch()} /> : <Loading clickThrough />;
   // 보는 사이에 최고 관리자가 숨겼다
   if (post.locked) return <p css={emptyCss}>운영자가 숨긴 {what}이에요</p>;
 
@@ -454,7 +454,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     reportsFailed ? (
       <ErrorNotice onRetry={() => refetchReports()} />
     ) : (
-      <Loading />
+      <Loading clickThrough />
     )
   ) : (
     <section aria-label="처리할 신고" css={listCss}>
@@ -474,7 +474,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     isError ? (
       <ErrorNotice onRetry={() => refetch()} />
     ) : (
-      <Loading />
+      <Loading clickThrough />
     )
   ) : (
     <section aria-label={kind === 'BOARD' ? '글 목록' : '제안 목록'} css={listCss}>
@@ -507,7 +507,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           </AdminButton>
         </div>
       )}
-      {isFetchingNextPage && <Loading />}
+      {isFetchingNextPage && <Loading clickThrough />}
     </section>
   );
 
@@ -622,7 +622,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
         `}
       >
         {tab === null ? (
-          <Loading />
+          <Loading clickThrough />
         ) : tab === 'report' ? (
           reportList
         ) : empty && !on ? (

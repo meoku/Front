@@ -9,7 +9,7 @@ import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
 import { rememberReturnTo, returnPath } from '../../utils/returnTo';
 import ErrorNotice from '../common/ErrorNotice';
-import Loading from '../common/Loading';
+import LoadingPage from '../common/LoadingPage';
 import AuthLayout from './AuthLayout';
 
 const ToLogin = () => {
@@ -38,7 +38,7 @@ const MemberOnly = ({
     queryClient.removeQueries({ queryKey: myAccountQuery.queryKey });
   };
 
-  if (leaving || status === 'loading') return <Loading />;
+  if (leaving || status === 'loading') return <LoadingPage />;
   if (isError) {
     return (
       <AuthLayout>
