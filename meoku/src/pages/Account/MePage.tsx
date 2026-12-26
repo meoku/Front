@@ -2,12 +2,12 @@
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { logout, Profile, updateProfile } from '../../api/authApi';
+import { useNavigate } from 'react-router-dom';
+import { Profile, updateProfile } from '../../api/authApi';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss } from '../../components/admin/adminStyles';
 import AuthLayout from '../../components/auth/AuthLayout';
+import MemberOnly from '../../components/auth/MemberOnly';
 import {
   cardCss,
   cardRowCss,
@@ -20,14 +20,10 @@ import ProfileFields, {
   needsConsent,
   useNicknameStatus,
 } from '../../components/auth/ProfileFields';
-import ErrorNotice from '../../components/common/ErrorNotice';
-import Loading from '../../components/common/Loading';
-import { useMember } from '../../hooks/useMember';
-import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
+import { myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
 import { getErrorMessage, getFieldError } from '../../utils/apiError';
 import { showPopup } from '../../utils/flash';
-import { rememberReturnTo, returnPath } from '../../utils/returnTo';
 import WithdrawDialog from './WithdrawDialog';
 
 const PROVIDERS = { local: '아이디로 가입', kakao: '카카오로 가입', naver: '네이버로 가입' };
@@ -233,37 +229,6 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   );
 };
 
-const ToLogin = () => {
-  useEffect(() => rememberReturnTo('/me'), []);
-  return <Navigate to="/login" replace />;
-};
-
-const MePage = () => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { status, me, isError, refetch } = useMember();
-  const [leaving, setLeaving] = useState(false);
-
-  const leave = () => {
-    // 먼저 이 화면을 치운다. 그냥 로그아웃하면 이 화면이 로그인 화면으로 보낸다
-    flushSync(() => setLeaving(true));
-    navigate(returnPath(), { replace: true });
-    logout();
-    queryClient.removeQueries({ queryKey: myAccountQuery.queryKey });
-  };
-
-  if (leaving) return <Loading />;
-  if (status === 'loading') return <Loading />;
-  if (isError) {
-    return (
-      <AuthLayout>
-        <ErrorNotice onRetry={() => refetch()} />
-      </AuthLayout>
-    );
-  }
-  if (status === 'guest' || !me) return <ToLogin />;
-  if (status === 'admin') return <Navigate to={homePathOf(me)} replace />;
-  return <MeForm me={me} onLeave={leave} />;
-};
+const MePage = () => <MemberOnly>{(me, leave) => <MeForm me={me} onLeave={leave} />}</MemberOnly>;
 
 export default MePage;

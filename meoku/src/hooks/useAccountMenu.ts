@@ -7,5 +7,11 @@ export const useAccountMenu = () => {
   if (!me) return null;
   return status === 'admin'
     ? { name: '관리자님', items: [{ label: '관리 화면', to: homePathOf(me) }] }
-    : { name: `${me.nickname}님`, items: [{ label: '내 정보', to: '/me' }] };
+    : {
+        name: `${me.nickname}님`,
+        items: [
+          { label: '내가 좋아요한 메뉴', to: '/me/likes' },
+          { label: '내 정보', to: '/me' },
+        ],
+      };
 };

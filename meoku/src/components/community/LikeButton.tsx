@@ -158,6 +158,18 @@ const VARIANTS = {
         `,
     button: null,
   },
+  /** 내가 좋아요한 메뉴의 줄 오른쪽 */
+  row: {
+    iconSize: 20,
+    box: css`
+      justify-content: flex-start;
+      width: 64px;
+      height: 44px;
+      padding: 0 8px;
+      font-size: var(--font_size_14);
+    `,
+    button: null,
+  },
 };
 
 const Heart = () => (

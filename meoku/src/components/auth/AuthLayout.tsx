@@ -89,7 +89,7 @@ const AuthLayout = ({
             background: none;
             color: var(--color_06);
             cursor: pointer;
-            @media (max-width: 464px) {
+            @media (max-width: ${wide ? 760 : 464}px) {
               top: 11px;
               left: 8px;
             }

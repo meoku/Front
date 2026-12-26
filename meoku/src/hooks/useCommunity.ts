@@ -74,7 +74,7 @@ export const usePost = (addressCode: string, postId: number) => {
 export const usePostLike = (addressCode: string, onExpired: () => void) => {
   const queryClient = useQueryClient();
   const { viewer } = useViewer();
-  const press = useLike();
+  const press = useLike(useRestaurant().notify);
 
   return ({ postId, likeCount, liked: wasLiked }: Post) => {
     const queryKey = postKey(addressCode, postId, viewer);

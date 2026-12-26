@@ -207,6 +207,23 @@ export const fetchMenuLikes = async (
     )),
   );
 
+/** 내가 좋아요한 메뉴. 날짜는 'YYYY-MM-DD' */
+export interface LikedMenu {
+  addressCode: string;
+  restaurantName: string;
+  menuItemId: number;
+  menuItemName: string;
+  likeCount: number;
+  /** 오늘부터 다음 주까지 가운데 가장 가까운 날과 식사 */
+  nextDate: string | null;
+  nextMeal: string | null;
+  lastDate: string | null;
+}
+
+/** 식당을 가리지 않고 모두. 앞으로 나올 것이 먼저다 */
+export const fetchLikedMenus = async (): Promise<LikedMenu[]> =>
+  (await axiosInstance.get<LikedMenu[]>('/community/my-menu-likes')).data;
+
 /** 내가 누른 메뉴 번호 */
 export const fetchMyMenuLikes = async (
   addressCode: string,

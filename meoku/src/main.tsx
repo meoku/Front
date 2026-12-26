@@ -30,6 +30,7 @@ import InfoStep from './pages/SignUp/InfoStep.tsx';
 import SocialCallbackPage from './pages/Login/SocialCallbackPage.tsx';
 import FindPage from './pages/Account/FindPage.tsx';
 import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
+import LikesPage from './pages/Account/LikesPage';
 import MePage from './pages/Account/MePage.tsx';
 import FlashToast from './components/common/FlashToast.tsx';
 import LegalPage from './pages/Legal/LegalPage.tsx';
@@ -159,6 +160,10 @@ const router = createBrowserRouter([
   {
     path: '/me',
     element: <MePage />,
+  },
+  {
+    path: '/me/likes',
+    element: <LikesPage />,
   },
   {
     path: '/terms',

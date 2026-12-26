@@ -24,7 +24,7 @@ const parse = (path: string | null) => {
 /** 내 정보에서 머리의 닉네임을 눌러도 앞서 보던 화면을 잊지 않는다. 로그인이 필요해 막힌 때만 '/me'를 직접 넘긴다 */
 export const rememberReturnTo = (path?: string) => {
   const { pathname, search, hash } = window.location;
-  if (!path && pathname === '/me') return;
+  if (!path && pathname.startsWith('/me')) return;
   const target = path ?? pathname + search + hash;
   if (parse(target)) sessionStorage.setItem(KEY, target);
 };

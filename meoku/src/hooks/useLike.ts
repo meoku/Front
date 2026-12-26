@@ -1,7 +1,6 @@
 // 좋아요 누르기. 글과 메뉴가 같이 쓴다 (BR-COMMUNITY-0011)
 import { QueryKey, useQueryClient } from '@tanstack/react-query';
 import { LikeResult } from '../api/communityApi';
-import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
 
 export interface Like {
@@ -27,9 +26,8 @@ interface LikeTarget {
 const wanted = new Map<string, { liked: boolean; refetch: QueryKey[] }>();
 
 /** 화면을 먼저 바꾸고 보낸다. 응답 전에 또 누르면 마지막 상태만 보내고, 실패하면 저장된 상태로 되돌린다 */
-export const useLike = () => {
+export const useLike = (notify: (text: string) => void) => {
   const queryClient = useQueryClient();
-  const { notify } = useRestaurant();
 
   return async ({ id, queryKeys, current, show, send, onExpired }: LikeTarget) => {
     // 떠난 조회가 늦게 와서 옛 수로 덮지 않게 멈추고, 저장한 뒤 다시 읽는다
