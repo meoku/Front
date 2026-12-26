@@ -1,13 +1,12 @@
 // 서식 있는 글을 쓰는 칸. 값은 utils/richText 의 저장 모양이다. 무거워서 React.lazy 로 불러 쓴다
-import { css, SerializedStyles } from '@emotion/react';
+import { css } from '@emotion/react';
+import { $createLinkNode, $isLinkNode, LinkNode } from '@lexical/link';
 import {
   $createListItemNode,
   $createListNode,
   $isListNode,
-  INSERT_UNORDERED_LIST_COMMAND,
   ListItemNode,
   ListNode,
-  REMOVE_LIST_COMMAND,
 } from '@lexical/list';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -17,6 +16,7 @@ import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
+import { getStyleObjectFromCSS } from '@lexical/selection';
 import {
   $createParagraphNode,
   $createTextNode,
@@ -33,113 +33,120 @@ import {
   mergeRegister,
   PASTE_COMMAND,
 } from 'lexical';
-import { useEffect, useState } from 'react';
-import { formatRuns, parseRichText, Run } from '../../utils/richText';
-import { accentCss, boldCss, listCss } from '../common/RichText';
+import { useEffect } from 'react';
+import {
+  Color,
+  formatRichText,
+  isLinkUrl,
+  Line,
+  ListKind,
+  parseRichText,
+  Run,
+  Size,
+} from '../../utils/richText';
+import { linkCss, listCss, TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
 import { ERROR } from './adminStyles';
 import { guideInputCss } from './guideStyles';
+import RichTextToolbar from './RichTextToolbar';
 
-const $toNodes = (value: string) => {
-  const nodes: ElementNode[] = [];
-  for (const { item, runs } of parseRichText(value)) {
-    const texts = runs.map(({ text, bold, accent }) => {
-      const node = $createTextNode(text);
-      if (bold) node.toggleFormat('bold');
-      if (accent) node.toggleFormat('highlight');
-      return node;
-    });
-    if (!item) {
-      nodes.push($createParagraphNode().append(...texts));
+const $toTexts = (runs: Run[]) => {
+  const nodes: LexicalNode[] = [];
+  let link: LinkNode | null = null;
+  for (const { text, bold, underline, color, size, url } of runs) {
+    const node = $createTextNode(text);
+    if (bold) node.toggleFormat('bold');
+    if (underline) node.toggleFormat('underline');
+    const styles = [
+      color && `color: ${TEXT_COLOR[color]};`,
+      size && `font-size: ${TEXT_SIZE[size]};`,
+    ];
+    node.setStyle(styles.filter(Boolean).join(' '));
+    if (!url) {
+      link = null;
+      nodes.push(node);
       continue;
     }
-    let list = nodes[nodes.length - 1];
-    if (!$isListNode(list)) {
-      list = $createListNode('bullet');
-      nodes.push(list);
+    if (link?.getURL() !== url) {
+      link = $createLinkNode(url);
+      nodes.push(link);
     }
-    list.append($createListItemNode().append(...texts));
+    link!.append(node);
   }
   return nodes;
 };
 
+const $toNodes = (value: string) => {
+  const nodes: ElementNode[] = [];
+  for (const { list: kind, runs } of parseRichText(value)) {
+    if (!kind) {
+      nodes.push($createParagraphNode().append(...$toTexts(runs)));
+      continue;
+    }
+    let list = nodes[nodes.length - 1];
+    if (!$isListNode(list) || list.getListType() !== kind) {
+      list = $createListNode(kind);
+      nodes.push(list);
+    }
+    list.append($createListItemNode().append(...$toTexts(runs)));
+  }
+  return nodes;
+};
+
+const keyOf = <T extends string>(values: Record<T, string>, value?: string) =>
+  (Object.keys(values) as T[]).find((key) => values[key] === value);
+
 const $toValue = () => {
-  const lines: string[] = [];
-  const readBlock = (block: LexicalNode, prefix: string): void => {
-    if ($isListNode(block)) return block.getChildren().forEach((item) => readBlock(item, '- '));
+  const lines: Line[] = [];
+  const readBlock = (block: LexicalNode, kind?: ListKind): void => {
+    if ($isListNode(block)) {
+      const inner = block.getListType() === 'number' ? 'number' : 'bullet';
+      return block.getChildren().forEach((item) => readBlock(item, inner));
+    }
     if (!$isElementNode(block)) return;
     let runs: Run[] = [];
     const nested: ListNode[] = [];
     const endLine = () => {
-      lines.push(prefix + formatRuns(runs));
+      lines.push({ list: kind, runs });
       runs = [];
     };
-    const collect = (node: LexicalNode) => {
+    const collect = (node: LexicalNode, url?: string) => {
       // 붙여 넣은 목록 안의 목록은 한 단계로 편다
       if ($isListNode(node)) nested.push(node);
       else if ($isLineBreakNode(node)) endLine();
-      else if ($isTextNode(node))
+      else if ($isTextNode(node)) {
+        const style = getStyleObjectFromCSS(node.getStyle());
         runs.push({
           text: node.getTextContent(),
           bold: node.hasFormat('bold'),
-          accent: node.hasFormat('highlight'),
+          underline: node.hasFormat('underline'),
+          color: keyOf<Color>(TEXT_COLOR, style.color),
+          size: keyOf<Size>(TEXT_SIZE, style['font-size']),
+          url,
         });
-      else if ($isElementNode(node)) node.getChildren().forEach(collect);
+      } else if ($isElementNode(node)) {
+        const inner = $isLinkNode(node) && isLinkUrl(node.getURL()) ? node.getURL() : url;
+        node.getChildren().forEach((child) => collect(child, inner));
+      }
     };
-    block.getChildren().forEach(collect);
+    block.getChildren().forEach((node) => collect(node));
     if (runs.length || !nested.length) endLine();
-    nested.forEach((list) => readBlock(list, '- '));
+    nested.forEach((list) => readBlock(list));
   };
   $getRoot()
     .getChildren()
-    .forEach((block) => readBlock(block, ''));
-  return lines.join('\n');
+    .forEach((block) => readBlock(block));
+  return formatRichText(lines);
 };
 
-const toolCss = css`
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  color: var(--color_06);
-  cursor: pointer;
-  &:hover {
-    background: var(--background_color_01);
-  }
-  &[aria-pressed='true'] {
-    background: var(--color_02);
-    box-shadow: inset 0 0 0 1px var(--color_05);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--color_06);
-    outline-offset: -2px;
-  }
-`;
-
-const Toolbar = () => {
+const InputRules = () => {
   const [editor] = useLexicalComposerContext();
-  const [on, setOn] = useState({ bold: false, accent: false, list: false });
-
   useEffect(
     () =>
       mergeRegister(
-        editor.registerUpdateListener(({ editorState }) =>
-          editorState.read(() => {
-            const selection = $getSelection();
-            if (!$isRangeSelection(selection)) return;
-            setOn({
-              bold: selection.hasFormat('bold'),
-              accent: selection.hasFormat('highlight'),
-              list: $isListNode(selection.anchor.getNode().getTopLevelElement()),
-            });
-          }),
-        ),
         // 저장하지 않는 서식은 단축키로도 켜지지 않는다
         editor.registerCommand(
           FORMAT_TEXT_COMMAND,
-          (format) => format !== 'bold' && format !== 'highlight',
+          (format) => format !== 'bold' && format !== 'underline',
           COMMAND_PRIORITY_HIGH,
         ),
         // 다른 곳에서 가져온 글은 글자만 받는다
@@ -159,47 +166,7 @@ const Toolbar = () => {
       ),
     [editor],
   );
-
-  const tool = (name: string, pressed: boolean, run: () => void, style?: SerializedStyles) => (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      // 고른 글자가 풀리지 않게 한다
-      onMouseDown={(e) => e.preventDefault()}
-      // 아직 안 들어간 칸이면 커서를 먼저 넣는다. 커서가 없으면 서식이 켜지지 않는다
-      onClick={() => editor.focus(run)}
-      css={[toolCss, style]}
-    >
-      {name}
-    </button>
-  );
-  return (
-    <div
-      role="group"
-      aria-label="글자 서식"
-      css={css`
-        display: flex;
-        flex: none;
-        gap: 4px;
-        padding: 4px;
-        border-bottom: 1px solid var(--color_02);
-      `}
-    >
-      {tool('굵게', on.bold, () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold'), boldCss)}
-      {tool(
-        '강조',
-        on.accent,
-        () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'highlight'),
-        accentCss,
-      )}
-      {tool('목록', on.list, () =>
-        editor.dispatchCommand(
-          on.list ? REMOVE_LIST_COMMAND : INSERT_UNORDERED_LIST_COMMAND,
-          undefined,
-        ),
-      )}
-    </div>
-  );
+  return null;
 };
 
 interface RichTextEditorProps {
@@ -228,8 +195,12 @@ const RichTextEditor = ({
   <LexicalComposer
     initialConfig={{
       namespace: 'meoku',
-      nodes: [ListNode, ListItemNode],
-      theme: { text: { bold: 'rt-bold', highlight: 'rt-accent' }, list: { ul: 'rt-list' } },
+      nodes: [ListNode, ListItemNode, LinkNode],
+      theme: {
+        text: { bold: 'rt-bold', underline: 'rt-underline' },
+        list: { ul: 'rt-bullet', ol: 'rt-number' },
+        link: 'rt-link',
+      },
       editorState: () => {
         $getRoot().append(...$toNodes(initialValue));
       },
@@ -242,6 +213,7 @@ const RichTextEditor = ({
       css={[
         guideInputCss(invalid),
         css`
+          position: relative;
           display: flex;
           flex-direction: column;
           height: ${height}px;
@@ -252,22 +224,35 @@ const RichTextEditor = ({
             outline-offset: 1px;
           }
           .rt-bold {
-            ${boldCss}
+            font-weight: var(--font_weight_bold);
           }
-          /* 편집기는 강조를 mark 태그로 감싼다. 브라우저의 노란 바탕을 지운다 */
-          mark {
-            background: none;
+          .rt-underline {
+            text-decoration: underline;
           }
-          .rt-accent {
-            ${accentCss}
-          }
-          .rt-list {
+          .rt-bullet,
+          .rt-number {
             ${listCss}
+          }
+          .rt-bullet {
+            list-style: disc;
+          }
+          .rt-number {
+            list-style: decimal;
+          }
+          .rt-link {
+            ${linkCss}
+          }
+          /* 이용자 화면처럼 링크는 늘 링크 색이다 */
+          .rt-link * {
+            color: inherit !important;
+          }
+          ::highlight(rt-link-target) {
+            background-color: #cfe0f7;
           }
         `,
       ]}
     >
-      <Toolbar />
+      <RichTextToolbar />
       <div
         css={css`
           position: relative;
@@ -312,6 +297,7 @@ const RichTextEditor = ({
         />
       </div>
     </div>
+    <InputRules />
     <HistoryPlugin />
     <ListPlugin />
     <OnChangePlugin

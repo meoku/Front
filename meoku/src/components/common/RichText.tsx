@@ -1,42 +1,50 @@
 // 서식 있는 글을 그린다. HTML 로 해석하지 않으므로 태그는 글자로 보인다
 import { css } from '@emotion/react';
-import { Fragment, ReactNode } from 'react';
-import { Line, parseRichText, splitLinks } from '../../utils/richText';
+import { CSSProperties, Fragment, ReactNode } from 'react';
+import { Color, parseRichText, Run, Size, splitLinks } from '../../utils/richText';
 
 /** 편집기도 같은 모양을 쓴다 */
-export const boldCss = css`
-  font-weight: var(--font_weight_bold);
-`;
-export const accentCss = css`
-  color: var(--color_01_text);
+export const TEXT_COLOR: Record<Color, string> = {
+  orange: 'var(--color_01_text)',
+  purple: 'var(--text_purple)',
+  green: 'var(--text_green)',
+};
+export const TEXT_SIZE: Record<Size, string> = { large: '18px', huge: '22px' };
+export const linkCss = css`
+  color: var(--text_link);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
 `;
 export const listCss = css`
   margin: 0;
-  padding-left: 20px;
-  list-style: disc;
+  padding-left: 22px;
 `;
 
-const Runs = ({ runs }: Pick<Line, 'runs'>) =>
-  runs.map(({ text, bold, accent }, i) => (
-    <span key={i} css={[bold && boldCss, accent && accentCss]}>
-      {splitLinks(text).map(({ text: part, link }, k) =>
-        link ? (
-          <a
-            key={k}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            css={css`
-              color: inherit;
-              text-decoration: underline;
-              overflow-wrap: anywhere;
-            `}
-          >
-            {part}
-          </a>
-        ) : (
-          <Fragment key={k}>{part}</Fragment>
-        ),
+const runStyle = ({ bold, underline, color, size }: Run): CSSProperties => ({
+  fontWeight: bold ? 'var(--font_weight_bold)' : undefined,
+  textDecoration: underline ? 'underline' : undefined,
+  color: color && TEXT_COLOR[color],
+  fontSize: size && TEXT_SIZE[size],
+});
+
+const Runs = ({ runs }: { runs: Run[] }) =>
+  runs.map((run, i) => (
+    <span key={i} style={runStyle(run)}>
+      {(run.url ? [{ text: run.text, link: true }] : splitLinks(run.text)).map(
+        ({ text, link }, k) =>
+          link ? (
+            <a
+              key={k}
+              href={run.url ?? text}
+              target="_blank"
+              rel="noopener noreferrer"
+              css={linkCss}
+            >
+              {text}
+            </a>
+          ) : (
+            <Fragment key={k}>{text}</Fragment>
+          ),
       )}
     </span>
   ));
@@ -47,18 +55,23 @@ const RichText = ({ value }: { value: string }) => {
   const blocks: ReactNode[] = [];
   for (let i = 0; i < lines.length; ) {
     const from = i;
-    const { item } = lines[i];
-    while (i < lines.length && lines[i].item === item) i++;
+    const { list } = lines[i];
+    while (i < lines.length && lines[i].list === list) i++;
     const group = lines.slice(from, i);
+    const List = list === 'number' ? 'ol' : 'ul';
     blocks.push(
-      item ? (
-        <ul key={from} css={listCss}>
+      list ? (
+        <List
+          key={from}
+          css={listCss}
+          style={{ listStyleType: list === 'number' ? 'decimal' : 'disc' }}
+        >
           {group.map(({ runs }, k) => (
             <li key={k}>
               <Runs runs={runs} />
             </li>
           ))}
-        </ul>
+        </List>
       ) : (
         <div key={from}>
           {group.map(({ runs }, k) => (
