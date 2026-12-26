@@ -1,6 +1,6 @@
 // 닉네임, 내 식당, 나이대·성별 칸. 가입과 내 정보가 같이 쓴다 (SCR-AUTH-0002, SCR-AUTH-0010)
 import { css } from '@emotion/react';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight, RefreshCw, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
@@ -170,15 +170,24 @@ interface RestaurantFieldProps {
   value: Profile['restaurant'];
   onChange: (restaurant: Profile['restaurant']) => void;
   error?: string;
+  /** 알릴 것이 없는 동안 칸 아래에 보인다 */
+  hint?: string;
 }
 
-export const RestaurantField = ({ value, onChange, error }: RestaurantFieldProps) => {
+/** 안 골라도 된다 (BR-AUTH-0017) */
+export const RestaurantField = ({ value, onChange, error, hint }: RestaurantFieldProps) => {
   const id = useId();
   const [picking, setPicking] = useState(false);
+  const box = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <div>
+      <div
+        css={css`
+          position: relative;
+        `}
+      >
         <button
+          ref={box}
           type="button"
           onClick={() => setPicking(true)}
           aria-describedby={`${id}-restaurant-msg`}
@@ -201,22 +210,39 @@ export const RestaurantField = ({ value, onChange, error }: RestaurantFieldProps
             `,
           ]}
         >
-          <span css={[textLabelCss, value && floatedCss]}>내 식당</span> {value?.restaurantName}
-          <ChevronRight size={20} aria-hidden="true" />
+          <span css={[textLabelCss, value && floatedCss]}>내 식당 (선택)</span>{' '}
+          {value?.restaurantName}
+          {!value && <ChevronRight size={20} aria-hidden="true" />}
         </button>
+        {value && (
+          <button
+            type="button"
+            aria-label="내 식당 비우기"
+            onClick={() => {
+              onChange(null);
+              // 누른 버튼이 사라지므로 칸으로 옮긴다
+              box.current?.focus();
+            }}
+            css={iconButtonCss}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        )}
         <p
           id={`${id}-restaurant-msg`}
           aria-live="polite"
           css={[
-            msgCss('err'),
+            msgCss(error ? 'err' : undefined),
             css`
               /* 알릴 것이 없으면 자리도 없다. 있을 때만 생긴다 */
               height: auto;
-              margin-top: ${error ? 3 : 0}px;
+              margin-top: ${error || hint ? 3 : 0}px;
+              white-space: normal;
+              word-break: keep-all;
             `,
           ]}
         >
-          {error}
+          {error ?? hint}
         </p>
       </div>
 

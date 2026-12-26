@@ -16,6 +16,8 @@ export interface SignUpValues extends Profile {
   emailToken: string;
   termsAgreed: boolean;
   over14: boolean;
+  /** 보던 식당을 한 번 채웠거나 직접 골랐다. 비운 것을 다시 채우지 않는다 */
+  restaurantTouched: boolean;
 }
 
 export const EMPTY: SignUpValues = {
@@ -30,6 +32,7 @@ export const EMPTY: SignUpValues = {
   over14: false,
   nickname: '',
   restaurant: null,
+  restaurantTouched: false,
   ageRange: null,
   sex: null,
   optionalConsent: false,
