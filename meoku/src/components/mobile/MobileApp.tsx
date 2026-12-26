@@ -133,6 +133,8 @@ const SliderContent = styled.div`
   box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
+  /* 옆으로 밀기는 요일만 바꾼다. slick 의 같은 설정은 따로 스크롤되는 이 칸까지 닿지 않아, 브라우저가 뒤로 가기로 받는다 */
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 `;
 
