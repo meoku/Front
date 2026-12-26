@@ -4,6 +4,7 @@ export interface MyAccount {
   restaurant: {
     restaurantId: number;
     restaurantName: string;
+    addressCode: string;
     /** 공개 여부. 머리의 "비공개" 꼬리표에 쓴다 */
     publicYn?: 'Y' | 'N';
   } | null;
@@ -17,7 +18,14 @@ export interface MyAccount {
     restaurantName: string;
     addressCode: string;
     publicYn: 'Y' | 'N';
+    suggestionYn: 'Y' | 'N';
   } | null;
+  /** 가린 값. SNS 회원은 null */
+  email: string | null;
+  ageRange: string | null;
+  sex: 'M' | 'F' | null;
+  optionalConsent: boolean;
+  overseasConsent: boolean;
 }
 
 export interface TemplateCorner {

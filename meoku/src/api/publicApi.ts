@@ -16,6 +16,10 @@ export interface PublicRestaurant {
   origin?: OriginItem[];
   /** 원산지 수정 날짜 '2026-12-25' */
   originUpdatedDate?: string;
+  /** 이용자 게시판을 켰는가 */
+  boardYn?: 'Y' | 'N';
+  /** 메뉴 제안을 켰는가 */
+  suggestionYn?: 'Y' | 'N';
 }
 
 export interface RestaurantSearchItem {

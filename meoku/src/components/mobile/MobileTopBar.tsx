@@ -1,10 +1,15 @@
 import { css } from '@emotion/react';
 import { ReactNode, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
+import { logout } from '../../api/authApi';
+import { Avatar } from '../auth/ProfileMenu';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
 import ShareModal from '../modal/ShareModal';
+import { useMember } from '../../hooks/useMember';
+import { useAccountMenu } from '../../hooks/useAccountMenu';
+import { rememberReturnTo } from '../../utils/returnTo';
 
 const menuItemCss = css`
   display: flex;
@@ -30,6 +35,14 @@ const accountButtonCss = css`
   font-size: var(--font_size_14);
   font-weight: var(--font_weight_bold);
   color: var(--color_06);
+  text-decoration: none;
+`;
+
+/** 프로필 메뉴의 항목 (시안 M5-2) */
+const subItemCss = css`
+  box-sizing: border-box;
+  font-size: var(--font_size_14);
+  text-decoration: none;
 `;
 
 const loginButtonCss = css`
@@ -45,12 +58,23 @@ interface MobileTopBarProps {
   addressCode?: string;
   /** 메뉴 버튼 왼쪽의 나팔. 식당 화면에만 있다 */
   bell?: ReactNode;
+  /** 내 정보는 로그아웃하기 전에 화면을 먼저 치운다 */
+  onLogout?: () => void;
 }
 
-/** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 화면이 주간 식단 하나뿐이라 탭 줄은 없다 */
-const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
+/** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 탭 줄은 RestaurantTabs 가 아래에 따로 그린다 */
+const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: MobileTopBarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [modal, setModal] = useState<'prepare' | 'share' | null>(null);
+
+  const navigate = useNavigate();
+  const { status } = useMember();
+  const menu = useAccountMenu();
+  const goAuth = (path: '/login' | '/signup') => {
+    setIsMenuOpen(false);
+    rememberReturnTo();
+    navigate(path);
+  };
 
   const openModal = (next: 'prepare' | 'share') => {
     setIsMenuOpen(false);
@@ -128,26 +152,46 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
               box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
             `}
           >
-            {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
             <div
               css={css`
                 display: flex;
                 gap: 8px;
-                margin-bottom: 8px;
-                padding: 16px 20px 16px 42px;
+                min-height: 36px;
+                margin-bottom: 6px;
+                padding: 16px 20px 18px 42px;
                 border-bottom: 1px solid var(--color_02);
               `}
             >
-              <button
-                type="button"
-                css={[accountButtonCss, loginButtonCss]}
-                onClick={() => openModal('prepare')}
-              >
-                로그인
-              </button>
-              <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
-                회원가입
-              </button>
+              {status === 'guest' && (
+                <>
+                  <button
+                    type="button"
+                    css={[accountButtonCss, loginButtonCss]}
+                    onClick={() => goAuth('/login')}
+                  >
+                    로그인
+                  </button>
+                  <button type="button" css={accountButtonCss} onClick={() => goAuth('/signup')}>
+                    회원가입
+                  </button>
+                </>
+              )}
+              {menu && (
+                <p
+                  css={css`
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
+                    font-size: var(--font_size_16);
+                    font-weight: var(--font_weight_bold);
+                    color: var(--color_06);
+                  `}
+                >
+                  <Avatar />
+                  {menu.name}
+                </p>
+              )}
             </div>
             <span
               aria-current="page"
@@ -179,6 +223,46 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
               <button type="button" css={menuItemCss} onClick={() => openModal('share')}>
                 공유하기
               </button>
+            )}
+            {menu && (
+              <>
+                <div
+                  css={css`
+                    height: 1px;
+                    margin: 6px 20px 6px 42px;
+                    background: var(--color_02);
+                  `}
+                />
+                {menu.items.map(({ label, to }) => (
+                  <Link
+                    key={label}
+                    to={to}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      if (!to.startsWith('/admin')) rememberReturnTo();
+                    }}
+                    css={[menuItemCss, subItemCss]}
+                  >
+                    {label}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onLogout();
+                  }}
+                  css={[
+                    menuItemCss,
+                    subItemCss,
+                    css`
+                      color: var(--color_05);
+                    `,
+                  ]}
+                >
+                  로그아웃
+                </button>
+              </>
             )}
           </nav>
         )}

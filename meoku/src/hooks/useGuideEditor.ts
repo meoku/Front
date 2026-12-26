@@ -124,7 +124,7 @@ export const useGuideEditor = (restaurantId: number, initial: RestaurantGuide) =
     },
   });
 
-  /** 저장할 수 없으면 그 칸으로 가서 알린다. onSaved(true)는 보낸 그대로 저장돼 고칠 것이 남지 않았다는 뜻 */
+  /** 저장할 수 없으면 그 칸으로 간다. 무엇이 문제인지는 칸 아래에 보인다. onSaved(true)는 보낸 그대로 저장돼 고칠 것이 남지 않았다는 뜻 */
   const submit = (part: GuidePart, onSaved?: (synced: boolean) => void) => {
     if (inFlight.current || !changed[part]) return;
     setTried(true);
@@ -132,15 +132,13 @@ export const useGuideEditor = (restaurantId: number, initial: RestaurantGuide) =
       const [first] = checkSheets(sheets);
       if (first) {
         setSheetIndex(first.sheet);
-        notify(first.message);
         focusGuideField(`b-${first.sheet}-${first.field}`);
         return;
       }
     } else {
       const [first] = checkOrigin(origin);
       if (first) {
-        notify(first.message);
-        focusGuideField(`o-${first.row}`);
+        focusGuideField(`o-${first.row}${first.field === 'origin' ? '-origin' : ''}`);
         return;
       }
     }

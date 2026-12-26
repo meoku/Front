@@ -1,21 +1,20 @@
 import { css } from '@emotion/react';
 import './App.css';
 import { BrowserView, MobileView } from 'react-device-detect';
+import LoginPrompt from './components/community/LoginPrompt';
 import MobileApp from './components/mobile/MobileApp';
+import { useMenuLikes } from './hooks/useMenuLikes';
+import { useWeekBoard } from './hooks/useWeekBoard';
 import MainPage from './pages/Main/MainPage';
-import { PublicRestaurant } from './api/publicApi';
+import { useRestaurant } from './pages/Restaurant/RestaurantGate';
 
-interface AppProps {
-  restaurant: PublicRestaurant;
-  /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
-  canSwitch: boolean;
-}
-
-function App({ restaurant, canSwitch }: AppProps) {
+function App() {
+  const { restaurant, canSwitch } = useRestaurant();
+  const { likes, loginNeeded, closeLogin } = useMenuLikes(useWeekBoard(restaurant).boardDays);
   return (
     <div>
       <BrowserView>
-        <MainPage restaurant={restaurant} canSwitch={canSwitch} />
+        <MainPage restaurant={restaurant} canSwitch={canSwitch} likes={likes} />
       </BrowserView>
       <MobileView>
         <div
@@ -24,9 +23,10 @@ function App({ restaurant, canSwitch }: AppProps) {
             overflow-x: clip;
           `}
         >
-          <MobileApp restaurant={restaurant} canSwitch={canSwitch} />
+          <MobileApp restaurant={restaurant} canSwitch={canSwitch} likes={likes} />
         </div>
       </MobileView>
+      {loginNeeded && <LoginPrompt onClose={closeLogin} />}
     </div>
   );
 }

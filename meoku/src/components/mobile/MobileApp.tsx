@@ -1,9 +1,11 @@
 import styled from '@emotion/styled';
 import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { css } from '@emotion/react';
 import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
+import { useRecoilState } from 'recoil';
+import { selectedDayState } from '../../store/atoms/time';
 import { TextB20 } from '../common/Text';
 import rightarrow from '../../assets/rightarrow.svg';
 import MobileTopBar from './MobileTopBar';
@@ -11,6 +13,8 @@ import { PublicRestaurant } from '../../api/publicApi';
 import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
+import RestaurantTabs from '../restaurant/RestaurantTabs';
+import { MenuLikes } from '../menu/WeekMenuBoard';
 import MobileMealMenu from './MobileMealMenu';
 import MobileFloatingButton from './MobileFloatingButton';
 import ErrorNotice from '../common/ErrorNotice';
@@ -24,6 +28,7 @@ import { useNotices } from '../../hooks/useNotices';
 import { MobileWeather } from '../guide/WeatherBox';
 import { hasTemperature, useWeather } from '../../hooks/useWeather';
 import { mondayOf, sheetsForWeek } from '../../utils/briefing';
+import { restaurantTabs } from '../../utils/restaurantTabs';
 
 // 화면 높이를 머리 → 요일 → 하루 식단 순서로 나눈다. 하루 식단 스크롤이 화면 맨 아래까지 닿는다
 const PageContainer = styled.div`
@@ -130,6 +135,8 @@ const SliderContent = styled.div`
   box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
+  /* 옆으로 밀기는 요일만 바꾼다. slick 의 같은 설정은 따로 스크롤되는 이 칸까지 닿지 않아, 브라우저가 뒤로 가기로 받는다 */
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 `;
 
@@ -137,24 +144,26 @@ interface MobileAppProps {
   restaurant: PublicRestaurant;
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
+  likes?: MenuLikes;
 }
 
-const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
+const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
     useWeekBoard(restaurant);
   const newTagIds = useNewTagIds(boardDays);
-  // 고른 날(날짜). null 이면 기본 규칙: 오늘 → 그 주 다음 운영일 → 마지막 운영일
-  const [selectedIso, setSelectedIso] = useState<string | null>(null);
+  const [selectedIso, setSelectedIso] = useRecoilState(selectedDayState);
   const sliderRef = useRef<Slider | null>(null);
   const sliderBoxRef = useRef<HTMLDivElement>(null);
-  // 안 보이는 날(복제한 날 포함)의 원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다
+  // 안 보이는 날(복제한 날 포함)의 좋아요·원산지·배너로는 초점이 가지 않는다. 넘기는 동안에도 보이게 inert 로 막는다
   const syncHiddenDays = () =>
     sliderBoxRef.current
       ?.querySelectorAll('.slick-slide')
       .forEach((slide) =>
         slide
-          .querySelector('[data-day-bottom]')
-          ?.toggleAttribute('inert', !slide.classList.contains('slick-current')),
+          .querySelectorAll('[data-day-part]')
+          .forEach((part) =>
+            part.toggleAttribute('inert', !slide.classList.contains('slick-current')),
+          ),
       );
   useEffect(syncHiddenDays);
   const notices = useNotices(restaurant.addressCode);
@@ -164,23 +173,29 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
   const pickedIndex = columns.findIndex(({ iso }) => iso === selectedIso);
   const todayIndex = columns.findIndex(({ iso }) => iso === today);
   const nextIndex = columns.findIndex(({ iso }) => iso > today);
-  const selectedIndex =
-    pickedIndex >= 0
-      ? pickedIndex
-      : todayIndex >= 0
-        ? todayIndex
-        : nextIndex >= 0
-          ? nextIndex
-          : columns.length - 1;
+  const defaultIndex =
+    todayIndex >= 0 ? todayIndex : nextIndex >= 0 ? nextIndex : columns.length - 1;
+  const selectedIndex = pickedIndex >= 0 ? pickedIndex : defaultIndex;
 
   const selectDay = (index: number) => {
     setSelectedIso(columns[index].iso);
     sliderRef?.current?.slickGoTo(index);
   };
 
+  const goThisWeek = () => {
+    const now = new Date();
+    // 이미 이번 주면 식단 칸이 다시 만들어지지 않으므로 기본 날로 직접 넘긴다. 켜 둔 채 자정이 지났으면 아래에서 다시 만든다
+    if (today === formatDate(now) && mondayOf(date) === mondayOf(now)) {
+      selectDay(defaultIndex);
+      return;
+    }
+    setDate(now);
+    setSelectedIso(null);
+  };
+
   // 원산지·배너는 하루 식단 맨 아래에 있다. 식단을 못 불러와도 보인다
   const bottom = (
-    <div data-day-bottom>
+    <div data-day-part>
       <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} mobile />
       <SiteFooter mobile weatherSource={hasTemperature(weather)} />
     </div>
@@ -194,6 +209,8 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
     slidesToShow: 1,
     initialSlide: selectedIndex,
     slidesToScroll: 1,
+    // 넘어가는 중에 다른 요일을 눌러도 그 요일로 간다. 기본값은 무시해서 버튼과 식단이 어긋난다
+    waitForAnimate: false,
     afterChange: syncHiddenDays,
     beforeChange: (_: number, next: number) => {
       if (columns[next]) setSelectedIso(columns[next].iso);
@@ -204,6 +221,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
       <MobileTopBar addressCode={restaurant.addressCode} bell={<MobileBell notices={notices} />}>
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile />
       </MobileTopBar>
+      <RestaurantTabs restaurant={restaurant} current="menu" mobile />
       <ContentWrapper>
         <MobileHeader>
           {/* 기온이 없거나 못 불러오면 자리만 비운다 */}
@@ -218,12 +236,7 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
                 setSelectedIso(null);
               }}
             />
-            <div
-              onClick={() => {
-                setDate(new Date());
-                setSelectedIso(null);
-              }}
-            >
+            <div onClick={goThisWeek}>
               <TextB20
                 css={css`
                   color: var(--color_01);
@@ -296,20 +309,27 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
             </SliderContent>
           ) : (
             <SliderContainer ref={sliderBoxRef}>
-              {/* 주·요일 수가 바뀌면 다시 만들어 고른 날에서 시작한다 */}
-              <Slider key={columns.map(({ iso }) => iso).join()} {...settings} ref={sliderRef}>
+              {/* 주·요일 수나 오늘이 바뀌면 다시 만들어 고른 날에서 시작한다 */}
+              <Slider
+                key={[today, ...columns.map(({ iso }) => iso)].join()}
+                {...settings}
+                ref={sliderRef}
+              >
                 {boardDays.map((day, index) => (
                   <div key={`menu-slide-${index}`}>
                     <SliderContent>
-                      {meals.map((meal, mealIndex) => (
-                        <MobileMealMenu
-                          key={meal}
-                          day={day}
-                          meal={meal}
-                          first={mealIndex === 0}
-                          newTagIds={newTagIds}
-                        />
-                      ))}
+                      <div data-day-part>
+                        {meals.map((meal, mealIndex) => (
+                          <MobileMealMenu
+                            key={meal}
+                            day={day}
+                            meal={meal}
+                            first={mealIndex === 0}
+                            newTagIds={newTagIds}
+                            likes={likes}
+                          />
+                        ))}
+                      </div>
                       {bottom}
                     </SliderContent>
                   </div>
@@ -319,8 +339,10 @@ const MobileApp = ({ restaurant, canSwitch }: MobileAppProps) => {
           )}
         </DayArea>
       </ContentWrapper>
-      <MobileFloatingButton />
-      {isLoading && <Loading />}
+      <MobileFloatingButton
+        suggestionTo={restaurantTabs(restaurant).find(({ key }) => key === 'suggestion')?.to}
+      />
+      {isLoading && <Loading clickThrough />}
       {notices.view && <NoticeSheet notices={notices} mobile />}
     </PageContainer>
   );

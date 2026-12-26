@@ -4,6 +4,7 @@
 // 코너는 관리자가 놓은 차례대로 그린다(audit 77). 메인은 크게, 사이드는 작게.
 import { css } from '@emotion/react';
 import { Fragment } from 'react';
+import LikeButton from '../community/LikeButton';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
 import {
   BoardDetail,
@@ -22,7 +23,18 @@ export interface BoardDay {
   menuDetailsList?: BoardDetail[];
   /** 템플릿상 그날 운영하는 식사. 없으면 모든 식사를 운영하는 날로 본다 */
   meals?: string[];
+  /** 아직 불러오는 중이라 등록했는지 모른다 */
+  loading?: boolean;
 }
+
+/** 메뉴 좋아요. toggle 이 없으면 수만 보인다 */
+export interface MenuLikes {
+  get: (menuItemId: number) => { count: number; liked: boolean };
+  toggle?: (menuItemId: number) => void;
+}
+
+/** PC 에서 하트 한 줄이 차지하는 높이. 메인 칸이 그만큼 길어진다 */
+const LIKE_HEIGHT = 28;
 
 export type MealLayout = 'lunch' | 'dinner';
 
@@ -35,6 +47,8 @@ interface WeekMenuBoardProps {
   /** 열 폭. 5일 이하 220, 6일 180, 7일 152 */
   width?: number;
   newTagIds?: number[];
+  /** 없으면 하트를 그리지 않는다 */
+  likes?: MenuLikes;
 }
 
 // 기존 DailyMenu / DailyDinnerMenu 치수를 그대로 쓴다 (운영 화면 www.meoku.info 와 픽셀 비교함).
@@ -150,6 +164,7 @@ const MenuItems = ({
   isToday,
   newTagIds,
   width,
+  likes,
 }: {
   detail: BoardDetail;
   merged: boolean;
@@ -160,6 +175,7 @@ const MenuItems = ({
   isToday: boolean;
   newTagIds: number[];
   width: number;
+  likes?: MenuLikes;
 }) => {
   const compact = width <= 152;
   const items = (detail.subBridgeList ?? []).filter((item) => showName(item.menuItemName).trim());
@@ -178,43 +194,54 @@ const MenuItems = ({
         // NEW 는 메인 코너의 앞 2줄(빈 줄을 뺀 차례)에만 (audit 72). 사이드 블록은 newTagIds 가 비어 온다
         const isNew =
           index < 2 && item.menuItemId != null && newTagIds.includes(Number(item.menuItemId));
+        const likeId = isFirst && item.menuItemId != null ? Number(item.menuItemId) : undefined;
         return (
-          <TextR16
-            key={`${item.menuItemId ?? 'item'}-${index}`}
-            css={css`
-              margin-top: ${isFirst ? firstItemGap : 6}px;
-              max-width: ${isNew ? width - 52 : width - 24}px;
-              text-align: center;
-              word-break: keep-all;
-              overflow-wrap: anywhere;
-              ${side && isLastBlock && isLast ? 'margin-bottom: 30px;' : ''}
-              ${merged && isFirst
-                ? `font-size: ${bigFontSize(showName(item.menuItemName), compact)}px; font-weight: bold; line-height: 1.35;`
-                : ''}
-              color: ${isToday && isFirst && !side ? 'var(--color_01)' : 'inherit'};
-            `}
-          >
-            <span
+          <Fragment key={`${item.menuItemId ?? 'item'}-${index}`}>
+            <TextR16
               css={css`
-                position: relative;
+                margin-top: ${isFirst ? firstItemGap : 6}px;
+                max-width: ${isNew ? width - 52 : width - 24}px;
+                text-align: center;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+                ${side && isLastBlock && isLast ? 'margin-bottom: 30px;' : ''}
+                ${merged && isFirst
+                  ? `font-size: ${bigFontSize(showName(item.menuItemName), compact)}px; font-weight: bold; line-height: 1.35;`
+                  : ''}
+              color: ${isToday && isFirst && !side ? 'var(--color_01)' : 'inherit'};
               `}
             >
-              {isNew && (
-                <img
-                  css={css`
-                    position: absolute;
-                    top: ${merged && isFirst
-                      ? Math.round((bigFontSize(showName(item.menuItemName), compact) - 18) / 2) + 3
-                      : 1}px;
-                    left: -20px;
-                  `}
-                  src={icNewTag}
-                  alt="New Tag"
-                />
-              )}
-              {showName(item.menuItemName)}
-            </span>
-          </TextR16>
+              <span
+                css={css`
+                  position: relative;
+                `}
+              >
+                {isNew && (
+                  <img
+                    css={css`
+                      position: absolute;
+                      top: ${merged && isFirst
+                        ? Math.round((bigFontSize(showName(item.menuItemName), compact) - 18) / 2) +
+                          3
+                        : 1}px;
+                      left: -20px;
+                    `}
+                    src={icNewTag}
+                    alt="New Tag"
+                  />
+                )}
+                {showName(item.menuItemName)}
+              </span>
+            </TextR16>
+            {likes && likeId !== undefined && (
+              <LikeButton
+                name={showName(item.menuItemName)}
+                {...likes.get(likeId)}
+                onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
+                variant="menu"
+              />
+            )}
+          </Fragment>
         );
       })}
     </>
@@ -259,6 +286,7 @@ const WeekMenuBoard = ({
   layout: layoutName,
   width = 220,
   newTagIds = [],
+  likes,
 }: WeekMenuBoardProps) => {
   const layout = LAYOUT[layoutName];
   // 하루의 이 식사 코너(차례 그대로). 준비 안 된 날은 null
@@ -287,11 +315,11 @@ const WeekMenuBoard = ({
   );
   // 메인 칸 높이: 지금 한식/일품 높이. 그 주 메인이 1개뿐이면 지금처럼 전체
   const mainHeight = (row: number, merged: boolean) =>
-    merged || maxMain <= 1
+    (merged || maxMain <= 1
       ? layout.main.total
       : row === 0
         ? layout.main.twoHeights[0]
-        : layout.main.twoHeights[1];
+        : layout.main.twoHeights[1]) + (likes ? LIKE_HEIGHT : 0);
 
   return (
     <div
@@ -379,6 +407,7 @@ const WeekMenuBoard = ({
                         isToday={day.isToday}
                         newTagIds={isMainCorner(extra) ? newTagIds : []}
                         width={width}
+                        likes={isMainCorner(extra) ? likes : undefined}
                       />
                       <hr
                         css={css`
@@ -415,6 +444,7 @@ const WeekMenuBoard = ({
                       isToday={day.isToday}
                       newTagIds={main ? newTagIds : []}
                       width={width}
+                      likes={main ? likes : undefined}
                     />
                   </div>
                   {index < placed.length - 1 && (
@@ -444,7 +474,13 @@ const WeekMenuBoard = ({
                     color: ${closed ? 'var(--color_04)' : 'inherit'};
                   `}
                 >
-                  {closed ? '운영 없음' : day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}
+                  {closed
+                    ? '운영 없음'
+                    : day.holidayFg === 'Y'
+                      ? '공휴일'
+                      : day.loading
+                        ? ''
+                        : '준비중입니다.'}
                 </TextB20>
               </div>
             )}

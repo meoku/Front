@@ -4,10 +4,13 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
-import { clearSession } from '../../api/session';
+import { logout as endSession } from '../../api/authApi';
+import { reportsQuery } from '../../api/communityAdminApi';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
+import { tagCss } from '../community/communityStyles';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
+import { dotCss } from './adminStyles';
 
 interface AdminHeaderProps {
   /** 저장 안 한 내용이 있으면 로그아웃할 때 확인을 받는다 */
@@ -19,6 +22,8 @@ interface Tab {
   path: string;
   search: string;
   lock?: boolean;
+  /** 처리할 신고가 있다 */
+  dot?: boolean;
 }
 
 /** 관리 화면 공통 머리: 이동 메뉴, 식당 이름 · 아이디, 로그아웃 (design-spec.md 0절) */
@@ -36,7 +41,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
 
   // 페이지를 새로 열지 않는다. 새로 열면 뒤로 가기에서 브라우저가 이 화면을 통째로 되살린다
   const logout = () => {
-    clearSession();
+    endSession();
     navigate('/login', { replace: true });
     queryClient.clear();
   };
@@ -44,6 +49,9 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
   // 비밀번호를 바꾸기 전에는 갈 수 있는 화면이 없어 메뉴도 없다
   const passwordFirst = me?.passwordChangeYn === 'Y';
   const onList = pathname === '/admin/restaurants';
+  const { data: reports } = useQuery(
+    reportsQuery(me && !passwordFirst && !onList ? restaurantId : undefined),
+  );
   const templateSaved = admin ? restaurant?.templateSaved : me?.templateSaved;
   // 최고 관리자는 식당 목록, 식당 관리자는 /user/me 의 공개 여부를 본다
   const isPrivate = (admin ? restaurant?.publicYn : me?.restaurant?.publicYn) === 'N';
@@ -60,6 +68,12 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
         { label: '템플릿', path: '/admin/template', search },
         { label: '식당 안내', path: '/admin/guide', search },
         { label: '식당 정보', path: '/admin/info', search },
+        {
+          label: '이용자 의견',
+          path: '/admin/community',
+          search,
+          dot: Boolean(reports?.length),
+        },
       );
     }
   }
@@ -106,7 +120,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           height: 100%;
         `}
       >
-        {tabs.map(({ label, path, search: query, lock }) => (
+        {tabs.map(({ label, path, search: query, lock, dot }) => (
           <Link
             key={path}
             to={path + query}
@@ -137,6 +151,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           >
             {lock && <Lock size={16} role="img" aria-label="잠김" />}
             {label}
+            {dot && <span role="img" aria-label="처리할 신고 있음" css={dotCss} />}
           </Link>
         ))}
       </nav>
@@ -167,26 +182,8 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           >
             {!passwordFirst && !onList && restaurantName}
           </span>
-          {/* 비공개 식당이면 이름 옆 작은 꼬리표 (audit 71) */}
-          {!passwordFirst && !onList && isPrivate && (
-            <span
-              css={css`
-                box-sizing: border-box;
-                display: inline-flex;
-                align-items: center;
-                height: 20px;
-                padding: 0 6px;
-                border: var(--border_default);
-                border-radius: 5px;
-                background: var(--background_color_02);
-                font-size: 11px;
-                font-weight: var(--font_weight_bold);
-                color: var(--color_05);
-              `}
-            >
-              비공개
-            </span>
-          )}
+          {/* 비공개 식당이면 이름 옆에 적는다 (audit 71) */}
+          {!passwordFirst && !onList && isPrivate && <span css={tagCss}>비공개</span>}
           <span>
             {[!passwordFirst && !onList && restaurantName && '·', me?.id].filter(Boolean).join(' ')}
           </span>

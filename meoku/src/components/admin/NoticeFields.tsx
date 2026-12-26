@@ -6,16 +6,11 @@ import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
 import ErrorNotice from '../common/ErrorNotice';
+import { FieldNote } from '../common/LimitText';
 import Loading from '../common/Loading';
 import AdminDialog from './AdminDialog';
 import GuideCard from './GuideCard';
-import {
-  focusGuideField,
-  guideAddCss,
-  guideDangerCss,
-  guideInputCss,
-  srOnlyCss,
-} from './guideStyles';
+import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
 
 interface NoticeFieldsProps {
   editor: NoticeEditor;
@@ -37,16 +32,18 @@ const formWidthCss = css`
   min-width: 0;
 `;
 
+/** 칸에 바로 붙는 안내 줄 */
+const noteCss = css`
+  margin: -8px 0;
+  padding: 0 14px;
+`;
+
 const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   const id = useId();
   const panel = Boolean(footer);
   const [pending, setPending] = useState<number | 'new' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const errorOf = (field: string) => editor.errors.find((e) => e.field === field);
-  const describe = (field: string) =>
-    errorOf(field)
-      ? { 'aria-describedby': `${id}-err-${field}`, title: errorOf(field)?.message }
-      : {};
 
   // 새 공지를 누르면 바로 제목을 쓰게 한다
   const open = (target: number | 'new') => {
@@ -100,18 +97,12 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
 
   const form = (
     <>
-      {editor.errors.map((e) => (
-        <span key={e.field} id={`${id}-err-${e.field}`} css={srOnlyCss}>
-          {e.message}
-        </span>
-      ))}
       <input
         data-guide-field="n-title"
         aria-label="제목"
         placeholder="제목을 적어 주세요"
         aria-invalid={Boolean(errorOf('title'))}
-        {...describe('title')}
-        maxLength={NOTICE_MAX.title}
+        aria-describedby={`${id}-err-title`}
         value={editor.draft.title}
         onChange={(e) => editor.setDraft({ ...editor.draft, title: e.target.value })}
         css={[
@@ -121,13 +112,18 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           `,
         ]}
       />
+      <FieldNote
+        id={`${id}-err-title`}
+        error={errorOf('title')?.message}
+        hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
+        css={noteCss}
+      />
       <textarea
         data-guide-field="n-content"
         aria-label="내용"
         placeholder="내용을 적어 주세요"
         aria-invalid={Boolean(errorOf('content'))}
-        {...describe('content')}
-        maxLength={NOTICE_MAX.content}
+        aria-describedby={`${id}-err-content`}
         value={editor.draft.content}
         onChange={(e) => editor.setDraft({ ...editor.draft, content: e.target.value })}
         css={[
@@ -139,6 +135,12 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
             resize: none;
           `,
         ]}
+      />
+      <FieldNote
+        id={`${id}-err-content`}
+        error={errorOf('content')?.message}
+        hint={`${editor.draft.content.trim().length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
+        css={noteCss}
       />
       <div
         css={css`

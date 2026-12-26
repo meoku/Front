@@ -5,7 +5,8 @@ import styled from '@emotion/styled';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
 import { isMainCorner, toMealSections } from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
-import { BoardDay, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
+import LikeButton from '../community/LikeButton';
+import { BoardDay, MenuLikes, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
 
 const MobileMainDiv = styled.div`
   display: flex;
@@ -36,9 +37,11 @@ interface MobileMealMenuProps {
   first: boolean;
   /** NEW 가 붙은 메뉴 번호 */
   newTagIds: number[];
+  /** 없으면 하트를 그리지 않는다 */
+  likes?: MenuLikes;
 }
 
-const MobileMealMenu = ({ day, meal, first, newTagIds }: MobileMealMenuProps) => {
+const MobileMealMenu = ({ day, meal, first, newTagIds, likes }: MobileMealMenuProps) => {
   const label = meal;
   const section = isReady(day)
     ? toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)
@@ -88,7 +91,9 @@ const MobileMealMenu = ({ day, meal, first, newTagIds }: MobileMealMenuProps) =>
               color: var(--color_05);
             `}
           >
-            <TextB20>{day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}</TextB20>
+            <TextB20>
+              {day.holidayFg === 'Y' ? '공휴일' : day.loading ? '' : '준비중입니다.'}
+            </TextB20>
           </div>
         </div>
       </MobileMainDiv>
@@ -160,34 +165,57 @@ const MobileMealMenu = ({ day, meal, first, newTagIds }: MobileMealMenuProps) =>
                   itemIndex < 2 &&
                   item.menuItemId != null &&
                   newTagIds.includes(Number(item.menuItemId));
+                const likeId =
+                  isMainCorner(detail) && itemIndex === 0 && item.menuItemId != null
+                    ? Number(item.menuItemId)
+                    : undefined;
+                const showLike = likes && likeId !== undefined;
                 return (
                   <TextR16
                     key={`${item.menuItemId ?? 'item'}-${itemIndex}`}
                     css={css`
                       margin-top: 0.5rem;
-                      ${isNew ? 'max-width: calc(100% - 52px);' : ''}
+                      ${showLike
+                        ? 'position: relative; align-self: stretch;'
+                        : isNew
+                          ? 'max-width: calc(100% - 52px);'
+                          : ''}
                       text-align: center;
                     `}
                   >
-                    <span
-                      css={css`
-                        position: relative;
-                      `}
-                    >
-                      {isNew && (
-                        <img
-                          src={icNewTag}
-                          alt="NEW"
-                          css={css`
-                            position: absolute;
-                            top: -1px;
-                            left: -22px;
-                            max-width: none;
-                          `}
+                    <>
+                      <span
+                        css={css`
+                          position: relative;
+                          /* 오른쪽 하트 자리(50)와 겹치지 않게 양옆을 비운다 */
+                          ${showLike
+                            ? 'display: inline-block; max-width: min(200px, calc(100% - 104px));'
+                            : ''}
+                        `}
+                      >
+                        {isNew && (
+                          <img
+                            src={icNewTag}
+                            alt="NEW"
+                            css={css`
+                              position: absolute;
+                              top: -1px;
+                              left: -22px;
+                              max-width: none;
+                            `}
+                          />
+                        )}
+                        {showName(item.menuItemName)}
+                      </span>
+                      {showLike && (
+                        <LikeButton
+                          name={showName(item.menuItemName)}
+                          {...likes.get(likeId)}
+                          onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
+                          variant="menu"
                         />
                       )}
-                      {showName(item.menuItemName)}
-                    </span>
+                    </>
                   </TextR16>
                 );
               })}

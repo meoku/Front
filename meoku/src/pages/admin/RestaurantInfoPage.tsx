@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { FormEvent, useId, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { adminRestaurantsQuery } from '../../api/adminApi';
+import { adminRestaurantsQuery, RESTAURANT_NAME_MAX } from '../../api/adminApi';
 import {
   changeRestaurantName,
   checkNewRestaurantName,
@@ -25,6 +25,7 @@ import {
   msgCss,
   panelCss,
 } from '../../components/admin/adminStyles';
+import { overText } from '../../components/common/LimitText';
 import Loading from '../../components/common/Loading';
 import { useAvailability } from '../../hooks/useAvailability';
 import { useLocationEditor } from '../../hooks/useLocationEditor';
@@ -117,10 +118,11 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
   const [notice, setNotice] = useState<{ id: number; text: string; done: boolean } | null>(null);
   const [pending, setPending] = useState(false);
   const newName = name.trim();
+  const over = overText(newName, RESTAURANT_NAME_MAX);
   const changed = newName !== info.restaurantName;
   const { status, recheck } = useAvailability(
     newName,
-    changed && newName !== '',
+    changed && newName !== '' && !over,
     `name-${restaurantId}`,
     (value) => checkNewRestaurantName(restaurantId, value),
   );
@@ -178,9 +180,8 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
           label="식당 이름"
           kind="restaurantName"
           status={changed ? (newName === '' ? 'invalid' : status) : 'idle'}
-          error={error}
+          error={over ?? error}
           onRecheck={recheck}
-          maxLength={50}
           value={name}
           onChange={(e) => {
             setName(e.target.value);

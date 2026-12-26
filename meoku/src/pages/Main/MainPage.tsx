@@ -6,7 +6,9 @@ import { PublicRestaurant } from '../../api/publicApi';
 import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../../components/restaurant/RestaurantName';
+import RestaurantTabs from '../../components/restaurant/RestaurantTabs';
 import WeekMenu from '../../components/menu/WeekMenu';
+import { MenuLikes } from '../../components/menu/WeekMenuBoard';
 import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
@@ -22,6 +24,7 @@ import WeatherBox from '../../components/guide/WeatherBox';
 import { hasTemperature, useWeather } from '../../hooks/useWeather';
 import { ReactNode } from 'react';
 import { mondayOf, sheetsForWeek } from '../../utils/briefing';
+import { restaurantTabs } from '../../utils/restaurantTabs';
 
 /** 관리자 "메인 화면"(SCR-NOTICE-0006): 고칠 곳만 또렷하고 나머지는 흐리며 눌리지 않는다 */
 export interface MainEdit {
@@ -40,9 +43,10 @@ interface MainPageProps {
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
   edit?: MainEdit;
+  likes?: MenuLikes;
 }
 
-const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
+const MainPage = ({ restaurant, canSwitch, edit, likes }: MainPageProps) => {
   const { date, boardDays, meals, isLoading, isError, refetch } = useWeekBoard(restaurant, edit);
   const editing = Boolean(edit);
   // 고치기 화면은 공지를 이용자처럼 보지 않는다
@@ -61,8 +65,12 @@ const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
         min-width: 1240px;
       `}
     >
-      {isLoading && <Loading />}
-      <Navbar bell={edit?.bell ?? <NoticeBell notices={notices} />} dim={editing}>
+      {isLoading && <Loading clickThrough={!editing} />}
+      <Navbar
+        bell={edit?.bell ?? <NoticeBell notices={notices} />}
+        tabs={<RestaurantTabs restaurant={restaurant} current="menu" />}
+        dim={editing}
+      >
         <RestaurantName restaurant={restaurant} canSwitch={canSwitch} />
       </Navbar>
       <div
@@ -140,13 +148,18 @@ const MainPage = ({ restaurant, canSwitch, edit }: MainPageProps) => {
             meals={meals}
             template={restaurant.template}
             newTagIds={newTagIds}
+            likes={likes}
           />
         </Dim>
       )}
       {edit?.origin ?? <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} />}
       <SiteFooter dim={editing} weatherSource={showWeather} />
       {notices.view?.kind === 'list' && <NoticeSheet notices={notices} />}
-      {!editing && <FloatingButton />}
+      {!editing && (
+        <FloatingButton
+          suggestionTo={restaurantTabs(restaurant).find(({ key }) => key === 'suggestion')?.to}
+        />
+      )}
     </div>
   );
 };

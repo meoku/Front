@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { Plus } from 'lucide-react';
 import { ORIGIN_MAX, OriginError, OriginItem } from '../../utils/briefing';
 import { useId, useState } from 'react';
+import { FieldNote } from '../common/LimitText';
 import AdminDialog from './AdminDialog';
 import {
   focusFirstGuideField,
@@ -11,7 +12,6 @@ import {
   guideCheckCss,
   guideDangerCss,
   guideInputCss,
-  srOnlyCss,
 } from './guideStyles';
 
 interface OriginFieldsProps {
@@ -95,7 +95,10 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
         </span>
       </div>
       {rows.map((row, i) => {
-        const error = errors.find((e) => e.row === i);
+        const errorOf = (field: OriginError['field']) =>
+          errors.find((e) => e.row === i && e.field === field);
+        const nameError = errorOf('name');
+        const originError = errorOf('origin');
         const label = row.name.trim() || '새 재료';
         return (
           <div key={i} css={lineCss}>
@@ -111,14 +114,12 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
               data-guide-field={`o-${i}`}
               aria-label="재료"
               placeholder="예: 쌀"
-              aria-invalid={Boolean(error)}
-              title={error?.message}
-              aria-describedby={error ? `${id}-err-${i}` : undefined}
-              maxLength={ORIGIN_MAX.name}
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? `${id}-err-${i}-name` : undefined}
               value={row.name}
               onChange={(e) => change(i, { name: e.target.value })}
               css={[
-                guideInputCss(Boolean(error)),
+                guideInputCss(Boolean(nameError)),
                 css`
                   font-weight: var(--font_weight_bold);
                 `,
@@ -127,19 +128,47 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
             <input
               aria-label={`${label} 원산지`}
               placeholder="예: 국내산"
-              maxLength={ORIGIN_MAX.origin}
+              data-guide-field={`o-${i}-origin`}
+              aria-invalid={Boolean(originError)}
+              aria-describedby={originError ? `${id}-err-${i}-origin` : undefined}
               value={row.origin}
               onChange={(e) => change(i, { origin: e.target.value })}
-              css={guideInputCss()}
+              css={guideInputCss(Boolean(originError))}
             />
-            {error && (
-              <span id={`${id}-err-${i}`} css={srOnlyCss}>
-                {error.message}
-              </span>
+            {nameError && (
+              <FieldNote
+                id={`${id}-err-${i}-name`}
+                error={nameError.message}
+                css={css`
+                  grid-row: 2;
+                  grid-column: 2;
+                  margin-top: -4px;
+                  padding: 0 14px;
+                `}
+              />
+            )}
+            {originError && (
+              <FieldNote
+                id={`${id}-err-${i}-origin`}
+                error={originError.message}
+                css={css`
+                  grid-row: 2;
+                  grid-column: 3;
+                  margin-top: -4px;
+                  padding: 0 14px;
+                `}
+              />
             )}
           </div>
         );
       })}
+      <FieldNote
+        hint={`재료 ${ORIGIN_MAX.name}자, 원산지 ${ORIGIN_MAX.origin}자까지`}
+        css={css`
+          margin-left: 52px;
+          padding: 0 14px;
+        `}
+      />
       {rows.length < ORIGIN_MAX.rows && (
         <button
           type="button"

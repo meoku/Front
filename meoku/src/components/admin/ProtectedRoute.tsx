@@ -2,11 +2,13 @@ import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { clearSession, getAccessToken } from '../../api/session';
+import { clearSession, useHasSession } from '../../api/session';
 import { homePathOf, isAdmin, myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorStatus } from '../../utils/apiError';
+import { rememberReturnTo } from '../../utils/returnTo';
 import ErrorNotice from '../common/ErrorNotice';
 import Loading from '../common/Loading';
+import AdminHeader from './AdminHeader';
 import AdminNotice from './AdminNotice';
 
 interface ProtectedRouteProps {
@@ -18,8 +20,13 @@ interface ProtectedRouteProps {
 // 남은 토큰으로는 계정을 확인할 수 없는 상태: 토큰 만료, 깨진 토큰, 삭제된 계정
 const INVALID_LOGIN = [400, 401, 403];
 
+/** 로그인하면 이 관리 화면으로 돌아온다 */
 const ForceLogin = () => {
-  useEffect(clearSession, []);
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    rememberReturnTo(pathname + search);
+    clearSession();
+  }, []);
   return <Navigate to="/login" replace />;
 };
 
@@ -29,7 +36,15 @@ const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
 
   if (INVALID_LOGIN.includes(getErrorStatus(error) ?? 0)) return <ForceLogin />;
   if (!me) {
-    if (!error) return <Loading />;
+    // 누구인지 알기 전에도 머리는 보여 화면이 하얗게 비지 않게 한다
+    if (!error) {
+      return (
+        <>
+          <AdminHeader />
+          <Loading />
+        </>
+      );
+    }
     return (
       <div
         css={css`
@@ -68,6 +83,7 @@ const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
 /** 화면 이동용 확인이다. 실제 권한은 요청마다 서버가 다시 확인한다. */
 const ProtectedRoute = (props: ProtectedRouteProps) => {
   const queryClient = useQueryClient();
+  const hasSession = useHasSession();
   const [, recheck] = useReducer((count: number) => count + 1, 0);
 
   // 뒤로 가기로 브라우저가 예전 화면을 되살리면 로그인 상태를 다시 본다
@@ -81,7 +97,7 @@ const ProtectedRoute = (props: ProtectedRouteProps) => {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, [queryClient]);
 
-  return getAccessToken() ? <AccountCheck {...props} /> : <Navigate to="/login" replace />;
+  return hasSession ? <AccountCheck {...props} /> : <ForceLogin />;
 };
 
 export default ProtectedRoute;

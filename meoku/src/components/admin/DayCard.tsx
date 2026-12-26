@@ -4,6 +4,7 @@ import { css } from '@emotion/react';
 import { GripVertical, Plus, Trash2, X } from 'lucide-react';
 import {
   DragEvent,
+  Fragment,
   KeyboardEvent,
   ReactNode,
   useEffect,
@@ -18,13 +19,38 @@ import {
   DraftCorner,
   DraftMeal,
   MAX_LINES,
+  MENU_NAME_MAX,
   moveItem,
+  NAME_MAX,
   TemplateError,
 } from '../../utils/template';
 import AdminButton from './AdminButton';
 import { objectJosa } from '../../utils/josa';
+import { overText } from '../common/LimitText';
 import { ConfirmBubble } from './CornerControls';
 import { ERROR } from './adminStyles';
+
+const isLong = (value: string, max: number) => value.trim().length > max;
+
+/** 이름이 길 때만 칸 아래에 보인다. 카드가 좁아 두 줄로 접힌다 */
+const LongNote = ({ id, value, max }: { id: string; value: string; max: number }) => {
+  const text = overText(value.trim(), max);
+  return text ? (
+    <p
+      id={id}
+      aria-live="polite"
+      css={css`
+        margin-top: 4px;
+        font-size: var(--font_size_12);
+        line-height: 1.4;
+        word-break: keep-all;
+        color: ${ERROR};
+      `}
+    >
+      {text}
+    </p>
+  ) : null;
+};
 
 const iconButtonCss = css`
   display: flex;
@@ -216,6 +242,7 @@ const DayCard = ({
   bodyOverride,
 }: DayCardProps) => {
   const input = mode === 'input';
+  const noteId = useId();
   const [confirm, setConfirm] = useState<number | null>(null);
   const [removingMeal, setRemovingMeal] = useState<DraftMeal | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -442,7 +469,8 @@ const DayCard = ({
                     <input
                       autoFocus
                       aria-label="식사 이름"
-                      maxLength={20}
+                      aria-invalid={isLong(meal.name, NAME_MAX)}
+                      aria-describedby={`${noteId}-m${meal.id}`}
                       value={meal.name}
                       onChange={(e) =>
                         onMealsChange(
@@ -518,6 +546,7 @@ const DayCard = ({
                     </button>
                   )}
                 </div>
+                <LongNote id={`${noteId}-m${meal.id}`} value={meal.name} max={NAME_MAX} />
                 {group.map(({ corner, index }) => {
                   const name = corner.cornerName.trim() || '새 코너';
                   const isMain = corner.mainMealYn === 'Y';
@@ -574,7 +603,8 @@ const DayCard = ({
                         <input
                           aria-label="코너 이름"
                           placeholder="코너 이름"
-                          maxLength={20}
+                          aria-invalid={isLong(corner.cornerName, NAME_MAX)}
+                          aria-describedby={`${noteId}-c${index}`}
                           value={corner.cornerName}
                           onChange={(e) => update(index, { cornerName: e.target.value })}
                           css={css`
@@ -631,89 +661,102 @@ const DayCard = ({
                           })}
                         </div>
                       </div>
+                      <LongNote
+                        id={`${noteId}-c${index}`}
+                        value={corner.cornerName}
+                        max={NAME_MAX}
+                      />
                       {corner.lines.map((line, lineIndex) => (
-                        <div
-                          key={lineIndex}
-                          css={css`
-                            display: flex;
-                            align-items: center;
-                            box-sizing: border-box;
-                            height: 28px;
-                            margin-top: 6px;
-                            padding: 0 3px 0 10px;
-                            border-radius: 6px;
-                            background: var(--background_color_01);
-                            font-size: var(--font_size_14);
-                            color: var(--color_04);
-                          `}
-                        >
-                          {input ? (
-                            <input
-                              aria-label={`${name} 메뉴 ${lineIndex + 1}`}
-                              placeholder={`메뉴 ${lineIndex + 1}`}
-                              value={line}
-                              onChange={(e) =>
+                        <Fragment key={lineIndex}>
+                          <div
+                            css={css`
+                              display: flex;
+                              align-items: center;
+                              box-sizing: border-box;
+                              height: 28px;
+                              margin-top: 6px;
+                              padding: 0 3px 0 10px;
+                              border-radius: 6px;
+                              background: var(--background_color_01);
+                              font-size: var(--font_size_14);
+                              color: var(--color_04);
+                            `}
+                          >
+                            {input ? (
+                              <input
+                                aria-label={`${name} 메뉴 ${lineIndex + 1}`}
+                                placeholder={`메뉴 ${lineIndex + 1}`}
+                                aria-invalid={isLong(line, MENU_NAME_MAX)}
+                                aria-describedby={`${noteId}-l${index}-${lineIndex}`}
+                                value={line}
+                                onChange={(e) =>
+                                  update(index, {
+                                    lines: corner.lines.map((l, i) =>
+                                      i === lineIndex ? e.target.value : l,
+                                    ),
+                                  })
+                                }
+                                css={css`
+                                  flex: 1;
+                                  min-width: 0;
+                                  padding: 0;
+                                  border: 0;
+                                  background: none;
+                                  font-family: inherit;
+                                  font-size: var(--font_size_14);
+                                  color: #000;
+                                  &::placeholder {
+                                    color: var(--color_04);
+                                  }
+                                `}
+                              />
+                            ) : (
+                              <span
+                                css={css`
+                                  flex: 1;
+                                `}
+                              >
+                                메뉴 {lineIndex + 1}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              disabled={corner.lines.length <= 1}
+                              aria-label={`${name} 메뉴 ${lineIndex + 1} 줄 빼기`}
+                              onClick={() =>
                                 update(index, {
-                                  lines: corner.lines.map((l, i) =>
-                                    i === lineIndex ? e.target.value : l,
-                                  ),
+                                  lines: corner.lines.filter((_, i) => i !== lineIndex),
+                                  lineData: corner.lineData?.filter((_, i) => i !== lineIndex),
                                 })
                               }
                               css={css`
-                                flex: 1;
-                                min-width: 0;
+                                display: flex;
+                                flex: none;
+                                align-items: center;
+                                justify-content: center;
+                                width: 22px;
+                                height: 22px;
                                 padding: 0;
                                 border: 0;
+                                border-radius: 4px;
                                 background: none;
-                                font-family: inherit;
-                                font-size: var(--font_size_14);
-                                color: #000;
-                                &::placeholder {
-                                  color: var(--color_04);
+                                color: var(--color_05);
+                                cursor: pointer;
+                                &:disabled {
+                                  color: var(--color_03);
+                                  cursor: not-allowed;
                                 }
                               `}
-                            />
-                          ) : (
-                            <span
-                              css={css`
-                                flex: 1;
-                              `}
                             >
-                              메뉴 {lineIndex + 1}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            disabled={corner.lines.length <= 1}
-                            aria-label={`${name} 메뉴 ${lineIndex + 1} 줄 빼기`}
-                            onClick={() =>
-                              update(index, {
-                                lines: corner.lines.filter((_, i) => i !== lineIndex),
-                                lineData: corner.lineData?.filter((_, i) => i !== lineIndex),
-                              })
-                            }
-                            css={css`
-                              display: flex;
-                              flex: none;
-                              align-items: center;
-                              justify-content: center;
-                              width: 22px;
-                              height: 22px;
-                              padding: 0;
-                              border: 0;
-                              border-radius: 4px;
-                              background: none;
-                              color: var(--color_05);
-                              cursor: pointer;
-                              &:disabled {
-                                color: var(--color_03);
-                                cursor: not-allowed;
-                              }
-                            `}
-                          >
-                            <X size={14} aria-hidden="true" />
-                          </button>
-                        </div>
+                              <X size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                          <LongNote
+                            id={`${noteId}-l${index}-${lineIndex}`}
+                            value={line}
+                            max={MENU_NAME_MAX}
+                          />
+                        </Fragment>
                       ))}
                       <div
                         css={css`

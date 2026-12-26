@@ -4,6 +4,17 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  server: {
+    // 저장하는 도중의 빈 파일을 읽어 화면이 통째로 비는 것을 막는다
+    watch: { awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 } },
+    // 로그인 쿠키가 오가는 요청은 같은 주소로 보내 서버로 중계한다. 배포한 곳에서는 vercel.json이 한다
+    proxy: {
+      '/api/v1/auth': {
+        target: `http://localhost:${process.env.MEOKU_API_PORT ?? 8080}`,
+        changeOrigin: false,
+      },
+    },
+  },
   plugins: [
     react({
       jsxImportSource: '@emotion/react',

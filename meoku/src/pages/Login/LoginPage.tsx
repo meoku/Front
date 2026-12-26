@@ -1,130 +1,50 @@
 import styled from '@emotion/styled';
-import icLogoText from '/icLogoText.svg';
 import { css } from '@emotion/react';
-import { TextB20 } from '../../components/common/Text';
+import { MobileView } from 'react-device-detect';
+import AuthLayout from '../../components/auth/AuthLayout';
+import { titleCss } from '../../components/auth/authStyles';
+import Checkbox from '../../components/auth/Checkbox';
+import SnsButtons from '../../components/auth/SnsButtons';
+import TextField from '../../components/auth/TextField';
+import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { setSession } from '../../api/session';
-import { loginCheckApi } from '../../api/userApi';
-import { homePathOf, myAccountQuery } from '../../hooks/useMyAccount';
-import { FormEvent, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import icClose from '/icClose.svg';
-import Modal from '../../components/modal/Modal';
-import PasswordInput from '../../components/common/PasswordInput';
-import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
-import { getErrorStatus } from '../../utils/apiError';
-
-const LoginMain = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100vw;
-  height: 100%;
-`;
-const LoginDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 550px;
-  max-width: 100%;
-  height: 774px;
-  padding-top: 101px;
-  box-sizing: border-box;
-`;
+import { login } from '../../api/authApi';
+import { myAccountQuery } from '../../hooks/useMyAccount';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
+import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 
 // 안내 줄 자리를 늘 비워 두므로 상태가 바뀌어도 크기와 버튼 위치가 같다 (design-spec.md 1절)
 const LoginForm = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: 424px;
-  @media (max-width: 768px) {
-    width: 322px;
-  }
-`;
-
-const LogoImg = styled.img`
-  width: 219px;
-  height: 77px;
-  margin: 0 auto 32px;
-`;
-
-const KeepLogin = styled.button`
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 8px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--color_05);
-  cursor: pointer;
-  &::before {
-    content: '';
-    box-sizing: border-box;
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--color_03);
-    border-radius: 6px;
-    background: var(--background_color_02);
-  }
+  gap: 12px;
 `;
 
 const SubMenu = styled.div`
   display: flex;
   justify-content: center;
-  gap: 10px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--color_05);
+  gap: 12px;
   button {
-    padding: 0;
+    min-height: 32px;
+    padding: 0 4px;
     border: 0;
     background: none;
-    font: inherit;
-    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--color_04);
     cursor: pointer;
   }
-`;
-
-const DividerWithText = styled.div`
-  display: flex;
-  align-items: center;
-  width: 100%;
-  margin: 48px 0;
-`;
-
-const Line = styled.div`
-  flex-grow: 1;
-  height: 1px;
-  background-color: #ccc;
-`;
-
-const Text = styled.span`
-  margin: 0 16px;
-  font-size: 12px;
-  color: var(--color_04);
-  white-space: nowrap;
-`;
-
-const SnsIconContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 20px;
-`;
-
-const SnsIcon = styled.img`
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  cursor: pointer;
-  background-color: white;
-  object-fit: cover;
-  border: 1px solid #eee;
+  @media (max-width: 768px) {
+    gap: 8px;
+    button {
+      min-height: 44px;
+      padding: 0 8px;
+    }
+  }
 `;
 
 // 틀림: 아이디가 있는지는 알려 주지 않는다 (BR-AUTH-0008)
@@ -135,33 +55,49 @@ const UNAVAILABLE = {
 } as const;
 
 const LoginPage = () => {
-  const formId = useId();
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
+  const [keep, setKeep] = useState(true);
+  // 네이버·카카오에서 확인하지 못하고 돌아왔으면 알린다
+  const socialFailed = Boolean(useLocation().state?.socialFailed);
+  useEffect(() => {
+    if (!socialFailed) return;
+    setNotice(UNAVAILABLE);
+    // 새로고침하거나 뒤로 왔을 때 다시 나오지 않게 표시를 지운다
+    navigate('/login', { replace: true, state: null });
+  }, [socialFailed]);
   const [notice, setNotice] = useState<{ state: 'err' | 'ok'; text: string } | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
   const sending = useRef(false);
   const { mutate: loginMutate, isPending } = useMutation({
     // 오프라인이면 기다리지 않고 바로 알린다
     networkMode: 'always',
-    mutationFn: () => loginCheckApi(id, password),
-    onSuccess: async (data) => {
-      setSession(data.access_token, data.refresh_token);
+    mutationFn: () => {
       // 같은 탭에서 다른 계정으로 로그인해도 앞 계정의 조회 결과를 쓰지 않는다
       queryClient.clear();
+      return login(id, password, keep);
+    },
+    onSuccess: async () => {
       try {
-        const me = await queryClient.fetchQuery(myAccountQuery);
-        navigate(homePathOf(me), { replace: true });
+        leave(await queryClient.fetchQuery(myAccountQuery));
       } catch {
         setNotice(UNAVAILABLE);
       }
     },
-    onError: (err) => setNotice(getErrorStatus(err) === 400 ? WRONG : UNAVAILABLE),
+    onError: (err) => {
+      const status = getErrorStatus(err);
+      if (status === 400) setNotice(WRONG);
+      // 5번 틀려 막힘 (BR-AUTH-0028)
+      else if (status === 429)
+        setNotice({ state: 'err', text: getErrorMessage(err, UNAVAILABLE.text) });
+      else setNotice(UNAVAILABLE);
+    },
   });
+
+  const { leave, checking } = useReturnAfterLogin(isPending);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -173,134 +109,75 @@ const LoginPage = () => {
     loginMutate(undefined, { onSettled: () => (sending.current = false) });
   };
 
+  if (checking) return <LoadingPage />;
+
   return (
-    <LoginMain>
-      <LoginDiv>
-        <LoginForm onSubmit={handleSubmit} noValidate>
-          <LogoImg src={icLogoText} alt="먹어요 구내식당" />
-          <div css={fieldCss}>
-            <label htmlFor={`${formId}-id`}>아이디</label>
-            <input
-              id={`${formId}-id`}
-              autoComplete="username"
-              autoCapitalize="none"
-              value={id}
-              onChange={(e) => {
-                setId(e.target.value);
-                setNotice(null);
-              }}
-              css={inputCss()}
-            />
-          </div>
-          <div css={fieldCss}>
-            <label htmlFor={`${formId}-password`}>비밀번호</label>
-            <PasswordInput
-              id={`${formId}-password`}
-              label="비밀번호"
-              autoComplete="current-password"
-              aria-describedby={`${formId}-notice`}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setNotice(null);
-              }}
-              css={inputCss()}
-            />
-            <p id={`${formId}-notice`} aria-live="polite" css={msgCss(notice?.state)}>
-              {notice?.text}
-            </p>
-          </div>
-          {/* 로그인 상태 유지 기능을 만들기 전까지 준비중 창을 띄운다 */}
-          <KeepLogin type="button" onClick={() => setIsModalOpen(true)}>
-            로그인 상태 유지
-          </KeepLogin>
-          <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
-            {isPending ? '로그인하는 중...' : '로그인'}
+    <AuthLayout bigLogo>
+      {/* 로그인한 뒤 내 정보를 읽고 옮길 때까지 이어진다 */}
+      {isPending && <Loading />}
+      <MobileView>
+        <h1
+          css={[
+            titleCss,
+            css`
+              margin-bottom: 20px;
+            `,
+          ]}
+        >
+          로그인
+        </h1>
+      </MobileView>
+      <LoginForm onSubmit={handleSubmit} noValidate>
+        <TextField
+          label="아이디"
+          noMessage
+          autoComplete="username"
+          value={id}
+          onChange={(e) => {
+            setId(e.target.value);
+            setNotice(null);
+          }}
+        />
+        <TextField
+          label="비밀번호"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setNotice(null);
+          }}
+          noMessage
+        />
+        <Checkbox checked={keep} onChange={setKeep}>
+          로그인 상태 유지
+        </Checkbox>
+        {/* 안내 자리를 늘 비워 두어 버튼이 밀리지 않는다 */}
+        <p
+          role="alert"
+          css={[
+            msgCss(notice?.state),
+            css`
+              text-align: center;
+            `,
+          ]}
+        >
+          {notice?.text}
+        </p>
+        <button type="submit" aria-disabled={isPending} css={bigButtonCss}>
+          {isPending ? '로그인하는 중...' : '로그인'}
+        </button>
+        <SubMenu>
+          <button type="button" onClick={() => navigate('/find')}>
+            아이디·비밀번호 찾기
           </button>
-          <SubMenu>
-            <button type="button" onClick={() => setIsModalOpen(true)}>
-              아이디 찾기
-            </button>
-            <span aria-hidden="true">|</span>
-            <button type="button" onClick={() => setIsModalOpen(true)}>
-              비밀번호 찾기
-            </button>
-            <span aria-hidden="true">|</span>
-            <button type="button" onClick={() => setIsModalOpen(true)}>
-              회원가입
-            </button>
-          </SubMenu>
-        </LoginForm>
-        <div
-          css={css`
-            width: 100%;
-          `}
-        >
-          <DividerWithText>
-            <Line />
-            <Text>SNS 계정으로 로그인</Text>
-            <Line />
-          </DividerWithText>
-          <SnsIconContainer>
-            <SnsIcon
-              src="/snsLogo/IcNaver.svg"
-              alt="Naver Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcKakao.svg"
-              alt="Kakao Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcApple.svg"
-              alt="Apple Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-            <SnsIcon
-              src="/snsLogo/IcGoogle.svg"
-              alt="Google Login"
-              onClick={() => setIsModalOpen(true)}
-            />
-          </SnsIconContainer>
-        </div>
-      </LoginDiv>
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        width="372px"
-        height="164px"
-      >
-        <div
-          css={css`
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100%;
-            position: relative;
-          `}
-        >
-          <img
-            src="/icMain.svg"
-            css={css`
-              margin-bottom: 10px;
-            `}
-          />
-          <TextB20>서비스 준비중...</TextB20>
-          <img
-            src={icClose}
-            css={css`
-              position: absolute;
-              top: 10px;
-              right: 10px;
-              cursor: pointer;
-            `}
-            onClick={() => setIsModalOpen(false)}
-          />
-        </div>
-      </Modal>
-    </LoginMain>
+          <button type="button" onClick={() => navigate('/signup')}>
+            회원가입
+          </button>
+        </SubMenu>
+      </LoginForm>
+      <SnsButtons verb="로그인" keep={keep} />
+    </AuthLayout>
   );
 };
 export default LoginPage;

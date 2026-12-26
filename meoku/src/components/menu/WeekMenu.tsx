@@ -2,7 +2,7 @@
 import { css } from '@emotion/react';
 import SectionLabel from '../common/SectionLabel';
 import { Fragment } from 'react';
-import WeekMenuBoard, { BoardDay } from './WeekMenuBoard';
+import WeekMenuBoard, { BoardDay, MenuLikes } from './WeekMenuBoard';
 import { TemplateContent } from '../../type/restaurant';
 import { columnWidth, maxMainCorners, weekMeals } from '../../utils/boardColumns';
 
@@ -13,10 +13,12 @@ interface WeekMenuProps {
   meals?: string[];
   /** 식사 행 높이를 정할 때 쓰는 기본 템플릿 */
   template?: TemplateContent | null;
+  /** 메뉴 좋아요. 없으면 하트를 그리지 않는다 */
+  likes?: MenuLikes;
 }
 
 // 식사마다 라벨 + 요일 칸 한 줄. 첫 식사는 지금 점심 자리, 둘째부터는 지금 저녁 자리 모양
-const WeekMenu = ({ days, newTagIds, meals, template }: WeekMenuProps) => {
+const WeekMenu = ({ days, newTagIds, meals, template, likes }: WeekMenuProps) => {
   const rows = meals ?? weekMeals(template, days);
   const width = columnWidth(days.length);
   return (
@@ -31,6 +33,7 @@ const WeekMenu = ({ days, newTagIds, meals, template }: WeekMenuProps) => {
               layout={maxMainCorners(meal, template, days) >= 2 ? 'lunch' : 'dinner'}
               width={width}
               newTagIds={newTagIds}
+              likes={likes}
             />
           </>
         );

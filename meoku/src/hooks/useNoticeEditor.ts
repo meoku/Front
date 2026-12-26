@@ -9,6 +9,7 @@ import {
   updateNotice,
 } from '../api/restaurantApi';
 import { focusGuideField } from '../components/admin/guideStyles';
+import { overText } from '../components/common/LimitText';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
@@ -62,12 +63,15 @@ export const useNoticeEditor = (restaurantId: number) => {
     if (selected === null && query.data) select(query.data[0]?.noticeId ?? 'new', query.data);
   }, [query.data, selected]);
 
-  const errors = tried
-    ? [
-        ...(draft.title.trim() ? [] : [{ field: 'title', message: '제목을 적어 주세요.' }]),
-        ...(draft.content.trim() ? [] : [{ field: 'content', message: '내용을 적어 주세요.' }]),
-      ]
-    : [];
+  // 넘은 것은 적는 동안, 안 적은 것은 저장을 눌러 본 뒤에 보인다
+  const problems = [
+    { field: 'title', name: '제목을', max: NOTICE_MAX.title, value: draft.title.trim() },
+    { field: 'content', name: '내용을', max: NOTICE_MAX.content, value: draft.content.trim() },
+  ].flatMap(({ field, name, max, value }) => {
+    const message = value ? overText(value, max) : `${name} 적어 주세요.`;
+    return message ? [{ field, message, missing: !value }] : [];
+  });
+  const errors = problems.filter((e) => tried || !e.missing);
 
   // 응답이 올 때의 목록과 고른 글 (닫힌 값을 쓰면 그사이 바뀐 것을 덮는다)
   const latestList = () => queryClient.getQueryData<AdminNotice[]>(queryKey) ?? [];
@@ -136,14 +140,12 @@ export const useNoticeEditor = (restaurantId: number) => {
     },
   });
 
-  /** 저장할 수 없으면 그 칸으로 가서 알린다. onSaved(true)는 보낸 그대로 저장됐다는 뜻 */
+  /** 저장할 수 없으면 그 칸으로 간다. 무엇이 문제인지는 칸 아래에 보인다. onSaved(true)는 보낸 그대로 저장됐다는 뜻 */
   const submit = (onSaved?: (synced: boolean) => void) => {
     if (inFlight.current || !changed) return;
     setTried(true);
-    const field = !draft.title.trim() ? 'title' : !draft.content.trim() ? 'content' : null;
-    if (field) {
-      notify(field === 'title' ? '제목을 적어 주세요.' : '내용을 적어 주세요.');
-      focusGuideField(`n-${field}`);
+    if (problems.length > 0) {
+      focusGuideField(`n-${problems[0].field}`);
       return;
     }
     inFlight.current = true;

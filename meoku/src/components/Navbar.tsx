@@ -1,9 +1,14 @@
 import { css } from '@emotion/react';
 import icNav from '../assets/icNav.svg';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
+import { logout } from '../api/authApi';
+import ProfileMenu from './auth/ProfileMenu';
 import Dim from './common/Dim';
+import { useMember } from '../hooks/useMember';
+import { useAccountMenu } from '../hooks/useAccountMenu';
+import { rememberReturnTo } from '../utils/returnTo';
 
 // 본문 카드와 좌우 끝이 같다 (폭 1200, 안쪽 여백 10)
 const innerCss = css`
@@ -34,6 +39,14 @@ const onCss = css`
   color: var(--color_01);
 `;
 
+/** 맨 윗줄 오른쪽의 로그인 자리 */
+const accountCss = css`
+  max-width: 200px;
+  font-size: var(--font_size_16);
+  color: var(--color_05);
+  text-decoration: none;
+`;
+
 /** 흐리게 묶어도 한 줄로 놓인다 */
 const rowCss = css`
   display: flex;
@@ -50,14 +63,28 @@ const menuButtonCss = css`
 interface NavbarProps {
   /** 탭 줄 오른쪽 끝의 식당 이름. 식당 고르기 화면에는 없고, 그때는 탭 줄도 없다 */
   children?: ReactNode;
+  /** 둘째 줄 왼쪽의 탭 (RestaurantTabs) */
+  tabs?: ReactNode;
   /** 로그인 왼쪽의 나팔. 식당 화면에만 있다 */
   bell?: ReactNode;
   /** 관리자 메인 화면 고치기: 나팔만 또렷하고 나머지는 흐리다 */
   dim?: boolean;
+  /** 내 정보는 로그아웃하기 전에 화면을 먼저 치운다 */
+  onLogout?: () => void;
 }
 
-const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
+const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const { status } = useMember();
+  const menu = useAccountMenu();
+  // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
+  const account = dim ? 'guest' : status;
+
+  const goAuth = (path: '/login' | '/signup') => {
+    rememberReturnTo();
+    navigate(path);
+  };
 
   return (
     <header
@@ -138,30 +165,31 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
           >
             {bell}
             <Dim on={dim} css={rowCss}>
-              {/* 로그인을 만들기 전까지 준비 중 창을 띄운다 (R-023) */}
               <div
                 css={css`
                   display: flex;
                   gap: 20px;
                 `}
               >
-                {['로그인', '회원가입'].map((label) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    css={[
-                      menuItemCss,
-                      menuButtonCss,
-                      css`
-                        font-size: var(--font_size_16);
-                        color: var(--color_05);
-                      `,
-                    ]}
-                  >
-                    {label}
-                  </button>
-                ))}
+                {account === 'guest' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => goAuth('/login')}
+                      css={[menuItemCss, menuButtonCss, accountCss]}
+                    >
+                      로그인
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goAuth('/signup')}
+                      css={[menuItemCss, menuButtonCss, accountCss]}
+                    >
+                      회원가입
+                    </button>
+                  </>
+                )}
+                {!dim && menu && <ProfileMenu {...menu} onLogout={onLogout} />}
               </div>
             </Dim>
           </div>
@@ -191,21 +219,7 @@ const Navbar = ({ children, bell, dim = false }: NavbarProps) => {
                 `}
               >
                 {/* 탭은 화면이 바뀌는 것만 둔다 (design.md 2절). 월간 식단 등은 화면을 만들면 넣는다 */}
-                <span
-                  aria-current="page"
-                  css={[
-                    onCss,
-                    css`
-                      display: flex;
-                      align-items: center;
-                      padding: 0 2px;
-                      font-size: var(--font_size_16);
-                      box-shadow: inset 0 -2px 0 var(--color_01);
-                    `,
-                  ]}
-                >
-                  주간 식단
-                </span>
+                {tabs}
               </nav>
               <div
                 css={css`

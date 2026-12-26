@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled from '@emotion/styled';
+import { useNavigate } from 'react-router-dom';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 import meokuFloatingButton from '../assets/meoku_floating_button.png';
 
@@ -148,10 +149,13 @@ const MenuButton = styled.button<{ isVisible: boolean; index: number }>`
 
 interface FloatingButtonProps {
   onClick?: () => void;
+  /** 메뉴 제안 탭의 주소. 끈 식당이면 없고 준비 중 창이 뜬다 */
+  suggestionTo?: string;
   children?: React.ReactNode;
 }
 
-const FloatingButton: React.FC<FloatingButtonProps> = ({ onClick }) => {
+const FloatingButton: React.FC<FloatingButtonProps> = ({ onClick, suggestionTo }) => {
+  const navigate = useNavigate();
   // 상태 관리
   const [isMenuVisible, setIsMenuVisible] = useState(false); // 메뉴 버튼들의 표시 여부
   const [isModalOpen, setIsModalOpen] = useState(false); // 서비스 준비중 모달 표시 여부
@@ -224,6 +228,10 @@ const FloatingButton: React.FC<FloatingButtonProps> = ({ onClick }) => {
     {
       text: '원하는 메뉴 제안하기',
       onClick: () => {
+        if (suggestionTo) {
+          navigate(suggestionTo);
+          return;
+        }
         setIsModalOpen(true);
         setIsMenuVisible(false);
         setShowTooltip(true);
