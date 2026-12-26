@@ -25,6 +25,8 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
+      // 관리자만 쓰는 편집기를 이용자가 미리 받지 않게 한다
+      workbox: { globIgnores: ['**/RichTextEditor-*'] },
       devOptions: {
         enabled: false,
       },

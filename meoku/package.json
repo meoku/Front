@@ -15,9 +15,12 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
+    "@lexical/list": "^0.54.0",
+    "@lexical/react": "^0.54.0",
     "@tanstack/react-query": "^5.39.0",
     "@vitejs/plugin-react": "^4.4.1",
     "axios": "^1.6.8",
+    "lexical": "^0.54.0",
     "lucide-react": "^0.503.0",
     "react": "^18.2.0",
     "react-device-detect": "^2.2.3",

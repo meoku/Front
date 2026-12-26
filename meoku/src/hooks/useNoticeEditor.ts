@@ -12,6 +12,7 @@ import {
 import { focusGuideField } from '../components/admin/guideStyles';
 import { overText } from '../components/common/LimitText';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
+import { plainText } from '../utils/richText';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
 
@@ -44,6 +45,8 @@ export const useNoticeEditor = (restaurantId: number) => {
   // null: 아직 고르지 않음, 'new': 새 공지
   const [selected, setSelected] = useState<number | 'new' | null>(null);
   const [draft, setDraft] = useState<NoticeDraft>(EMPTY);
+  /** 칸을 다시 깔 때마다 바뀐다. 내용 편집기는 처음 값만 받으므로 새로 그리는 데 쓴다 */
+  const [loads, setLoads] = useState(0);
   const [tried, setTried] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string; done: boolean } | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
@@ -68,6 +71,7 @@ export const useNoticeEditor = (restaurantId: number) => {
     const next = found ?? (target === 'new' ? undefined : from[0]);
     setSelected(next ? next.noticeId : 'new');
     setDraft(next ? draftOf(next) : EMPTY);
+    setLoads((n) => n + 1);
     setTried(false);
     // 다른 공지를 고르면 충돌 알림을 없앤다
     setConflict(null);
@@ -78,10 +82,12 @@ export const useNoticeEditor = (restaurantId: number) => {
     if (selected === null && query.data) select(query.data[0]?.noticeId ?? 'new', query.data);
   }, [query.data, selected]);
 
+  /** 서식 표시는 글자 수에 넣지 않는다. 서버도 같다 */
+  const contentText = plainText(draft.content).trim();
   // 넘은 것은 적는 동안, 안 적은 것은 저장을 눌러 본 뒤에 보인다
   const problems = [
     { field: 'title', name: '제목을', max: NOTICE_MAX.title, value: draft.title.trim() },
-    { field: 'content', name: '내용을', max: NOTICE_MAX.content, value: draft.content.trim() },
+    { field: 'content', name: '내용을', max: NOTICE_MAX.content, value: contentText },
   ].flatMap(({ field, name, max, value }) => {
     const message = value ? overText(value, max) : `${name} 적어 주세요.`;
     return message ? [{ field, message, missing: !value }] : [];
@@ -171,7 +177,12 @@ export const useNoticeEditor = (restaurantId: number) => {
     save.mutate(
       {
         target,
-        body: { ...draft, title: draft.title.trim(), content: draft.content.trim() },
+        body: {
+          ...draft,
+          title: draft.title.trim(),
+          // 목록을 끝내며 남은 빈 항목은 뺀다
+          content: draft.content.trim().replace(/(\n- ?)+$/, ''),
+        },
         sent,
       },
       { onSuccess: () => onSaved?.(JSON.stringify(latest.current) === sent) },
@@ -209,6 +220,8 @@ export const useNoticeEditor = (restaurantId: number) => {
     current,
     draft,
     setDraft,
+    loads,
+    contentText,
     errors,
     changed,
     otherBubble,

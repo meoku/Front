@@ -1,7 +1,7 @@
 // 공지 고치는 칸 (SCR-NOTICE-0005). 식당 안내(2-12 공지 탭)와 미리보기(2-10)가 같이 쓴다
 import { css } from '@emotion/react';
 import { MessageCircle, Plus } from 'lucide-react';
-import { ReactNode, useId, useState } from 'react';
+import { lazy, ReactNode, Suspense, useId, useState } from 'react';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
@@ -14,6 +14,13 @@ import AdminDialog from './AdminDialog';
 import BubbleField from './BubbleField';
 import GuideCard from './GuideCard';
 import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
+
+// 편집기는 공지를 쓰는 화면에서만 받는다
+const RichTextEditor = lazy(() =>
+  import('./RichTextEditor').catch(() => ({
+    default: () => <ErrorNotice onRetry={() => window.location.reload()} />,
+  })),
+);
 
 interface NoticeFieldsProps {
   editor: NoticeEditor;
@@ -44,6 +51,7 @@ const noteCss = css`
 const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   const id = useId();
   const panel = Boolean(footer);
+  const contentHeight = panel ? 180 : 240;
   const [pending, setPending] = useState<number | 'new' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const errorOf = (field: string) => editor.errors.find((e) => e.field === field);
@@ -185,28 +193,34 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
       ) : (
         titleNote
       )}
-      <textarea
-        data-guide-field="n-content"
-        aria-label="내용"
-        placeholder="내용을 적어 주세요"
-        aria-invalid={Boolean(errorOf('content'))}
-        aria-describedby={`${id}-err-content`}
-        value={editor.draft.content}
-        onChange={(e) => editor.setDraft({ ...editor.draft, content: e.target.value })}
-        css={[
-          guideInputCss(Boolean(errorOf('content'))),
-          css`
-            height: ${panel ? 180 : 240}px;
-            padding: 12px 14px;
-            line-height: 1.6;
-            resize: none;
-          `,
-        ]}
-      />
+      <Suspense
+        fallback={
+          <div
+            css={[
+              guideInputCss(),
+              css`
+                height: ${contentHeight}px;
+              `,
+            ]}
+          />
+        }
+      >
+        <RichTextEditor
+          key={editor.loads}
+          field="n-content"
+          label="내용"
+          placeholder="내용을 적어 주세요"
+          height={contentHeight}
+          invalid={Boolean(errorOf('content'))}
+          describedBy={`${id}-err-content`}
+          initialValue={editor.draft.content}
+          onChange={(content) => editor.setDraft((prev) => ({ ...prev, content }))}
+        />
+      </Suspense>
       <FieldNote
         id={`${id}-err-content`}
         error={errorOf('content')?.message}
-        hint={`${editor.draft.content.trim().length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
+        hint={`${editor.contentText.length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
       <BubbleField
