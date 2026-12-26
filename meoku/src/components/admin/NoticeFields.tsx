@@ -1,7 +1,7 @@
 // 공지 고치는 칸 (SCR-NOTICE-0005). 식당 안내(2-12 공지 탭)와 미리보기(2-10)가 같이 쓴다
 import { css } from '@emotion/react';
 import { MessageCircle, Plus } from 'lucide-react';
-import { lazy, ReactNode, Suspense, useId, useState } from 'react';
+import { lazy, ReactNode, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
@@ -73,6 +73,11 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   const contentHeight = panel ? 180 : 296;
   const [pending, setPending] = useState<number | 'new' | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  // 새 공지 줄은 맨 위에 생긴다. 목록을 내린 채 눌러도 보이게 한다
+  useEffect(() => {
+    if (editor.selected === 'new') listRef.current?.scrollTo({ top: 0 });
+  }, [editor.selected]);
   const errorOf = (field: string) => editor.errors.find((e) => e.field === field);
 
   // 새 공지를 누르면 바로 제목을 쓰게 한다
@@ -320,6 +325,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
       </button>
       {/* 글이 많으면 목록만 스크롤된다 */}
       <ul
+        ref={listRef}
         aria-label="공지 목록"
         css={css`
           max-height: ${panel ? 192 : 320}px;
@@ -427,6 +433,10 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
                   display: flex;
                   align-items: flex-start;
                   gap: 24px;
+                  /* 도구 줄은 410 이 있어야 한다. 두 칸이 안 들어가면 묶음을 아래로 내린다 */
+                  @media (max-width: 1211px) {
+                    flex-wrap: wrap;
+                  }
                 `}
               >
                 {/* 창이 좁아지면 오른쪽이 340 까지 먼저 줄고 그다음 왼쪽이 준다 */}

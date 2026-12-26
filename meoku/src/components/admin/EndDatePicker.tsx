@@ -244,7 +244,10 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
         <div
           role="dialog"
           aria-label="공지 종료일 고르기"
+          // 빈 곳이나 못 고르는 날을 눌러도 초점이 상자에 남아 Esc 로 닫힌다
+          tabIndex={-1}
           css={css`
+            outline: none;
             position: absolute;
             top: 32px;
             right: 0;

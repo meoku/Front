@@ -235,7 +235,7 @@ export const useNoticeEditor = (restaurantId: number) => {
           bubbleText: bubbleOn ? fields.bubbleText : '',
           title: draft.title.trim(),
           // 목록을 끝내며 남은 빈 항목은 뺀다
-          content: draft.content.trim().replace(/(\n- ?)+$/, ''),
+          content: draft.content.trim().replace(/(\n(- ?|\uFDDA))+$/, ''),
         },
         sent,
       },
