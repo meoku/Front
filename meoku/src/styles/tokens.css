@@ -23,6 +23,9 @@
   --color_04: #999999; /* 비활성 텍스트 */
   --color_05: #666666; /* 본문 텍스트 */
   --color_06: #333333; /* 강조 텍스트 */
+  --text_purple: #7a2fa0; /* 공지에서 고르는 글자색 */
+  --text_green: #187a2f; /* 공지에서 고르는 글자색 */
+  --text_link: #1a56b0; /* 글 속 링크 */
   --background_color_01: #f8f8f8; /* 페이지 배경 */
   --background_color_02: #ffffff; /* 카드 / 헤더 배경 */
 

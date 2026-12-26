@@ -162,7 +162,7 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
                   background: var(--background_color_01);
                   font-size: var(--font_size_14);
                   line-height: 1.6;
-                  color: var(--color_05);
+                  color: var(--color_06);
                 `,
                 pinned && pinnedCss(lastPinned),
               ]}
