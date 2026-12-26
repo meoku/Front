@@ -12,7 +12,7 @@ import {
   restaurantQuery,
 } from '../../api/restaurantQueries';
 import ErrorNotice from '../../components/common/ErrorNotice';
-import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
 /** 볼 수 없게 된 식당이면 기억을 지운다. 그사이 다른 식당을 기억했으면 그대로 둔다 */
@@ -61,7 +61,7 @@ export const HomeRedirect = () => {
   }, [data, notFound, isFetching]);
 
   // 서버 오류면 기억을 지우지 않고 다시 시도하게 한다
-  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : null;
+  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
 };
 
 const RestaurantGate = () => {
@@ -82,7 +82,7 @@ const RestaurantGate = () => {
     // 식당을 바꾸면 앞 식당의 상태(본 공지, 보던 장)를 버리고 새로 그린다
     return <App key={data.addressCode} restaurant={data} canSwitch={!isOnly && !only.isPending} />;
   }
-  return error ? <LoadFailed onRetry={() => refetch()} /> : <Loading />;
+  return error ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
 };
 
 export default RestaurantGate;

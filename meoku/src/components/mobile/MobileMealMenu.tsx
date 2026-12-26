@@ -88,7 +88,9 @@ const MobileMealMenu = ({ day, meal, first, newTagIds }: MobileMealMenuProps) =>
               color: var(--color_05);
             `}
           >
-            <TextB20>{day.holidayFg === 'Y' ? '공휴일' : '준비중입니다.'}</TextB20>
+            <TextB20>
+              {day.holidayFg === 'Y' ? '공휴일' : day.loading ? '' : '준비중입니다.'}
+            </TextB20>
           </div>
         </div>
       </MobileMainDiv>

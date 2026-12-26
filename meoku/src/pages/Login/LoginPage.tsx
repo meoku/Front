@@ -13,6 +13,7 @@ import { myAccountQuery } from '../../hooks/useMyAccount';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 
@@ -108,10 +109,12 @@ const LoginPage = () => {
     loginMutate(undefined, { onSettled: () => (sending.current = false) });
   };
 
-  if (checking) return <Loading />;
+  if (checking) return <LoadingPage />;
 
   return (
     <AuthLayout bigLogo>
+      {/* 로그인한 뒤 내 정보를 읽고 옮길 때까지 이어진다 */}
+      {isPending && <Loading />}
       <MobileView>
         <h1
           css={[

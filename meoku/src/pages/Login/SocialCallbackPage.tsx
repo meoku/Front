@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { socialLogin } from '../../api/authApi';
-import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { takeReturnTo } from '../../utils/returnTo';
 import { redirectUriOf, saveSocialSignup, SocialName, takeSocialResult } from '../../utils/social';
@@ -50,7 +50,7 @@ const SocialCallbackPage = () => {
     run();
   }, []);
 
-  return <Loading />;
+  return <LoadingPage />;
 };
 
 export default SocialCallbackPage;

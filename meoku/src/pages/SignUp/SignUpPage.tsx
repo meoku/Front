@@ -6,6 +6,7 @@ import { signUp } from '../../api/authApi';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { needsConsent } from '../../components/auth/ProfileFields';
 import Loading from '../../components/common/Loading';
+import LoadingPage from '../../components/common/LoadingPage';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
 import { getErrorMessage, getFieldError } from '../../utils/apiError';
@@ -99,7 +100,7 @@ const SignUpPage = () => {
   });
   const { leave, checking } = useReturnAfterLogin(isPending);
 
-  if (checking) return <Loading />;
+  if (checking) return <LoadingPage />;
 
   // 첫 화면을 건너뛰어 주소로 들어오면 처음부터 한다. 이메일 확인이 만료돼 돌아가는 중에는 막지 않는다
   const profileReady =
@@ -148,6 +149,7 @@ const SignUpPage = () => {
 
   return (
     <AuthLayout onBack={onSocial || onLast ? () => navigate(-1) : undefined}>
+      {isPending && <Loading />}
       <Outlet context={context} />
     </AuthLayout>
   );
