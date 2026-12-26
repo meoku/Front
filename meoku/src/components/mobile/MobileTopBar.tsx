@@ -3,10 +3,12 @@ import { ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.svg';
+import { logout } from '../../api/authApi';
+import { Avatar } from '../auth/ProfileMenu';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
 import ShareModal from '../modal/ShareModal';
 import { useMember } from '../../hooks/useMember';
-import { homePathOf } from '../../hooks/useMyAccount';
+import { useAccountMenu } from '../../hooks/useAccountMenu';
 import { rememberReturnTo } from '../../utils/returnTo';
 
 const menuItemCss = css`
@@ -36,6 +38,13 @@ const accountButtonCss = css`
   text-decoration: none;
 `;
 
+/** 프로필 메뉴의 항목 (시안 M5-2) */
+const subItemCss = css`
+  box-sizing: border-box;
+  font-size: var(--font_size_14);
+  text-decoration: none;
+`;
+
 const loginButtonCss = css`
   border-color: var(--color_01);
   background: var(--color_01);
@@ -49,18 +58,22 @@ interface MobileTopBarProps {
   addressCode?: string;
   /** 메뉴 버튼 왼쪽의 나팔. 식당 화면에만 있다 */
   bell?: ReactNode;
+  /** 내 정보는 로그아웃하기 전에 화면을 먼저 치운다 */
+  onLogout?: () => void;
 }
 
 /** 모바일 맨 윗줄: 로고, 식당 이름, 메뉴. 탭 줄은 RestaurantTabs 가 아래에 따로 그린다 */
-const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
+const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: MobileTopBarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [modal, setModal] = useState<'prepare' | 'share' | null>(null);
 
   const navigate = useNavigate();
-  const { status, me } = useMember();
-  const goLogin = () => {
+  const { status } = useMember();
+  const menu = useAccountMenu();
+  const goAuth = (path: '/login' | '/signup') => {
+    setIsMenuOpen(false);
     rememberReturnTo();
-    navigate('/login');
+    navigate(path);
   };
 
   const openModal = (next: 'prepare' | 'share') => {
@@ -143,43 +156,41 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
               css={css`
                 display: flex;
                 gap: 8px;
-                min-height: 44px;
-                margin-bottom: 8px;
-                padding: 16px 20px 16px 42px;
+                min-height: 36px;
+                margin-bottom: 6px;
+                padding: 16px 20px 18px 42px;
                 border-bottom: 1px solid var(--color_02);
               `}
             >
               {status === 'guest' && (
                 <>
-                  <button type="button" css={[accountButtonCss, loginButtonCss]} onClick={goLogin}>
+                  <button
+                    type="button"
+                    css={[accountButtonCss, loginButtonCss]}
+                    onClick={() => goAuth('/login')}
+                  >
                     로그인
                   </button>
-                  {/* 가입 화면을 만들면 잇는다 (R-023 Slice 2) */}
-                  <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
+                  <button type="button" css={accountButtonCss} onClick={() => goAuth('/signup')}>
                     회원가입
                   </button>
                 </>
               )}
-              {/* 내 정보 화면을 만들면 잇는다 (R-023 Slice 3) */}
-              {status === 'member' && (
-                <button type="button" css={accountButtonCss} onClick={() => openModal('prepare')}>
-                  {me?.nickname}
-                </button>
-              )}
-              {status === 'admin' && me && (
-                <Link
-                  to={homePathOf(me)}
-                  css={[
-                    accountButtonCss,
-                    css`
-                      display: flex;
-                      align-items: center;
-                      justify-content: center;
-                    `,
-                  ]}
+              {menu && (
+                <p
+                  css={css`
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
+                    font-size: var(--font_size_16);
+                    font-weight: var(--font_weight_bold);
+                    color: var(--color_06);
+                  `}
                 >
-                  관리 화면
-                </Link>
+                  <Avatar />
+                  {menu.name}
+                </p>
               )}
             </div>
             <span
@@ -212,6 +223,46 @@ const MobileTopBar = ({ children, addressCode, bell }: MobileTopBarProps) => {
               <button type="button" css={menuItemCss} onClick={() => openModal('share')}>
                 공유하기
               </button>
+            )}
+            {menu && (
+              <>
+                <div
+                  css={css`
+                    height: 1px;
+                    margin: 6px 20px 6px 42px;
+                    background: var(--color_02);
+                  `}
+                />
+                {menu.items.map(({ label, to }) => (
+                  <Link
+                    key={label}
+                    to={to}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      rememberReturnTo();
+                    }}
+                    css={[menuItemCss, subItemCss]}
+                  >
+                    {label}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onLogout();
+                  }}
+                  css={[
+                    menuItemCss,
+                    subItemCss,
+                    css`
+                      color: var(--color_05);
+                    `,
+                  ]}
+                >
+                  로그아웃
+                </button>
+              </>
             )}
           </nav>
         )}

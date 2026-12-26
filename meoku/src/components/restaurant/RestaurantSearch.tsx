@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { searchRestaurants } from '../../api/publicApi';
+import { RestaurantSearchItem, searchRestaurants } from '../../api/publicApi';
 import { findNameMatch, isBlankName } from '../../utils/restaurantName';
 
 const hintCss = css`
@@ -47,10 +47,20 @@ interface RestaurantSearchProps {
   autoFocus?: boolean;
   /** 결과를 골랐을 때. 지금 보는 식당을 고르면 옮기지 않고 이것만 부른다 */
   onPick?: () => void;
+  /** 넘기면 식당으로 옮기지 않고 고른 식당만 알려 준다 */
+  onSelect?: (restaurant: RestaurantSearchItem) => void;
+  /** currentCode 식당 옆의 글자 */
+  currentLabel?: string;
 }
 
 /** 크기는 늘 높이 166이다. 결과가 많으면 결과 자리 안에서 넘겨 본다 */
-const RestaurantSearch = ({ currentCode, autoFocus, onPick }: RestaurantSearchProps) => {
+const RestaurantSearch = ({
+  currentCode,
+  autoFocus,
+  onPick,
+  onSelect,
+  currentLabel = '지금 보는 식당',
+}: RestaurantSearchProps) => {
   const [text, setText] = useState('');
   const [keyword, setKeyword] = useState('');
 
@@ -82,7 +92,8 @@ const RestaurantSearch = ({ currentCode, autoFocus, onPick }: RestaurantSearchPr
                 aria-current={now ? 'page' : undefined}
                 title={restaurantName}
                 onClick={(e) => {
-                  if (now) e.preventDefault();
+                  if (now || onSelect) e.preventDefault();
+                  onSelect?.({ restaurantName, addressCode });
                   onPick?.();
                 }}
                 css={css`
@@ -122,7 +133,7 @@ const RestaurantSearch = ({ currentCode, autoFocus, onPick }: RestaurantSearchPr
                       color: var(--color_05);
                     `}
                   >
-                    지금 보는 식당
+                    {currentLabel}
                   </small>
                 )}
               </Link>

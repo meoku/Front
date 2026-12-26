@@ -18,6 +18,12 @@ export interface MyAccount {
     addressCode: string;
     publicYn: 'Y' | 'N';
   } | null;
+  /** 가린 값. SNS 회원은 null */
+  email: string | null;
+  ageRange: string | null;
+  sex: 'M' | 'F' | null;
+  optionalConsent: boolean;
+  overseasConsent: boolean;
 }
 
 export interface TemplateCorner {

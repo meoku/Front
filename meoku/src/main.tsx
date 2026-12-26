@@ -25,6 +25,16 @@ import RestaurantInfoPage from './pages/admin/RestaurantInfoPage.tsx';
 import CommunityPage from './pages/admin/CommunityPage.tsx';
 import GuidePage from './pages/admin/GuidePage.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
+import AccountStep from './pages/SignUp/AccountStep.tsx';
+import InfoStep from './pages/SignUp/InfoStep.tsx';
+import SocialCallbackPage from './pages/Login/SocialCallbackPage.tsx';
+import FindPage from './pages/Account/FindPage.tsx';
+import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
+import MePage from './pages/Account/MePage.tsx';
+import FlashToast from './components/common/FlashToast.tsx';
+import LegalPage from './pages/Legal/LegalPage.tsx';
+import { terms } from './legal/terms.ts';
+import { privacy } from './legal/privacy.ts';
 import { onOtherTabLogin } from './api/session.ts';
 import RequestLoading from './components/common/RequestLoading.tsx';
 import { registerSW } from 'virtual:pwa-register';
@@ -127,25 +137,42 @@ const router = createBrowserRouter([
     element: <LoginPage />,
   },
   {
+    path: '/login/:provider',
+    element: <SocialCallbackPage />,
+  },
+  {
     path: '/signup',
     element: <SignUpPage />,
+    children: [
+      { index: true, element: <AccountStep /> },
+      { path: 'info', element: <InfoStep /> },
+    ],
+  },
+  {
+    path: '/find',
+    element: <FindPage />,
+  },
+  {
+    path: '/password',
+    element: <NewPasswordPage />,
+  },
+  {
+    path: '/me',
+    element: <MePage />,
+  },
+  {
+    path: '/terms',
+    element: <LegalPage key="terms" document={terms} />,
+  },
+  {
+    path: '/privacy',
+    element: <LegalPage key="privacy" document={privacy} />,
   },
   // {
   //   path: "/ex",
   //   element: <ExForm />,
   // },
 ]);
-async function enableMocking() {
-  if (process.env.NODE_ENV !== 'development') {
-    return;
-  }
-
-  const { worker } = await import('./mocks/browser');
-
-  // `worker.start()` returns a Promise that resolves
-  // once the Service Worker is up and ready to intercept requests.
-  return worker.start();
-}
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -159,15 +186,17 @@ const queryClient = new QueryClient({
 // 한 브라우저에는 한 계정만 로그인된다 (BR-AUTH-0010). 다른 탭에서 바뀌면 앞 계정의 정보를 버리고 다시 읽는다
 onOtherTabLogin(() => queryClient.resetQueries());
 
-enableMocking().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RecoilRoot>
-          <RouterProvider router={router} />
-          <RequestLoading />
-        </RecoilRoot>
-      </QueryClientProvider>
-    </React.StrictMode>,
-  );
-});
+// 약관 창을 연 채 새로고침하면 창은 닫히고 쌓은 주소만 남는다. 되돌려 두어야 뒤로 가기가 헛돌지 않는다 (LegalPopup)
+if (window.history.state?.popup) window.history.back();
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <RecoilRoot>
+        <RouterProvider router={router} />
+        <RequestLoading />
+        <FlashToast />
+      </RecoilRoot>
+    </QueryClientProvider>
+  </React.StrictMode>,
+);

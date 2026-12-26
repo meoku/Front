@@ -11,3 +11,9 @@ export const getErrorMessage = (error: unknown, fallback: string): string => {
   if (status === 401) return '로그인이 필요해요. 다시 로그인해 주세요.';
   return status >= 400 && status < 500 && typeof data === 'string' && data.trim() ? data : fallback;
 };
+
+/** 어느 칸이 틀렸는지 알려 주는 400 */
+export const getFieldError = (error: unknown): { field: string; message: string } | undefined => {
+  const data = getErrorStatus(error) === 400 && isAxiosError(error) && error.response?.data;
+  return data && typeof data.field === 'string' ? data : undefined;
+};

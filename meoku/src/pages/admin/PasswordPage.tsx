@@ -10,12 +10,9 @@ import Toast from '../../components/admin/Toast';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
 import PasswordInput from '../../components/common/PasswordInput';
 import { myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
-import { getErrorStatus } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
 import { takeReturnTo } from '../../utils/returnTo';
-
-// 회원가입과 같은 규칙 (서버도 같은 규칙으로 다시 검사한다)
-const RULES = [/^.{8,64}$/, /[A-Za-z]/, /\d/, /[@$!%*#?&]/];
-const RULE_TEXT = '영문, 숫자, 특수문자(@$!%*#?&)를 포함해 8~64자로 입력해 주세요.';
 
 type Field = 'current' | 'next' | 'confirm';
 
@@ -30,11 +27,11 @@ const PasswordPage = () => {
   const [tried, setTried] = useState(false);
   const [confirmLeft, setConfirmLeft] = useState(false);
   const [currentWrong, setCurrentWrong] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [pending, setPending] = useState(false);
 
   const { current, next, confirm } = values;
-  const rulesMet = RULES.every((rule) => rule.test(next));
+  const rulesMet = isPassword(next);
   const sameAsCurrent = rulesMet && next === current;
   const matches = next !== '' && next === confirm;
 
@@ -42,7 +39,7 @@ const PasswordPage = () => {
     e.preventDefault();
     if (pending || !me) return;
     setTried(true);
-    setFailed(false);
+    setFailed('');
     if (!current) setCurrentWrong(true);
     if (!current || !rulesMet || sameAsCurrent || !matches) return;
     setPending(true);
@@ -56,14 +53,16 @@ const PasswordPage = () => {
       if (getErrorStatus(err) === 400) setCurrentWrong(true);
       else if (getErrorStatus(err) === 401)
         return clearSession(); // 로그인이 풀렸다. ProtectedRoute 가 로그인 화면으로 보낸다
-      else setFailed(true);
+      else setFailed(getErrorMessage(err, '바꾸지 못했어요. 다시 시도해 주세요.'));
       setPending(false);
     }
   };
 
   const currentLabel = forced ? '임시 비밀번호' : '지금 비밀번호';
   const nextInvalid = tried && (!rulesMet || sameAsCurrent);
-  const confirmInvalid = !matches && (tried || (confirmLeft && confirm !== ''));
+  // 쓸 수 없는 비밀번호면 위 칸의 안내만 보인다
+  const usable = rulesMet && !(tried && sameAsCurrent);
+  const confirmInvalid = usable && !matches && (tried || (confirmLeft && confirm !== ''));
 
   const field = (
     name: Field,
@@ -165,29 +164,31 @@ const PasswordPage = () => {
               ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
               : rulesMet
                 ? '사용할 수 있는 비밀번호입니다.'
-                : RULE_TEXT,
+                : PASSWORD_RULE_TEXT,
             nextInvalid ? 'err' : rulesMet ? 'good' : undefined,
           )}
           {field(
             'confirm',
             '새 비밀번호 확인',
             confirmInvalid,
-            matches ? '비밀번호가 일치합니다.' : confirmInvalid && '비밀번호가 일치하지 않습니다.',
-            matches ? 'good' : 'err',
+            usable && matches
+              ? '비밀번호가 일치합니다.'
+              : confirmInvalid && '비밀번호가 일치하지 않습니다.',
+            usable && matches ? 'good' : 'err',
           )}
           <button type="submit" aria-disabled={pending} css={bigButtonCss}>
             {forced ? '바꾸고 시작하기' : '비밀번호 바꾸기'}
           </button>
           {failed && (
             <Toast
-              onClose={() => setFailed(false)}
+              onClose={() => setFailed('')}
               css={css`
                 position: absolute;
                 top: auto;
                 bottom: 58px;
               `}
             >
-              바꾸지 못했어요. 다시 시도해 주세요.
+              {failed}
             </Toast>
           )}
         </form>
