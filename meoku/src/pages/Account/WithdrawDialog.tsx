@@ -5,6 +5,7 @@ import AdminButton from '../../components/admin/AdminButton';
 import { dialogCss, dialogTitleCss } from '../../components/admin/AdminDialog';
 import { msgCss } from '../../components/admin/adminStyles';
 import TextField from '../../components/auth/TextField';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 
 interface WithdrawDialogProps {
@@ -21,6 +22,7 @@ const WithdrawDialog = ({ needsPassword, onClose, onDone }: WithdrawDialogProps)
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  usePopupBack(() => !pending && onClose());
 
   useLayoutEffect(() => {
     const dialog = ref.current;

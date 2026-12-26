@@ -1,10 +1,10 @@
 // 맨 윗줄 나팔 아이콘(안 본 새 글이 있으면 점). PC 는 누르면 최근 공지 3개 창 (SCR-NOTICE-0002, 2-6)
 import { css } from '@emotion/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Pin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
-import { isNewNotice } from '../../utils/noticeSeen';
+import { isNewNotice, recentNotices } from '../../utils/noticeSeen';
 import ErrorNotice from '../common/ErrorNotice';
 
 export const BellIcon = () => (
@@ -67,6 +67,35 @@ export const NewChip = () => (
     NEW
   </span>
 );
+
+/** 상단 고정 표시: 날짜 옆의 작은 선 핀. 색은 NEW 만 쓴다 */
+export const PinMark = () => (
+  <Pin
+    size={14}
+    strokeWidth={2}
+    role="img"
+    aria-label="상단 고정"
+    css={css`
+      flex: none;
+      color: var(--color_05);
+    `}
+  />
+);
+
+/** 날짜와 핀 */
+export const noticeDateCss = css`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font_size_12);
+  color: var(--color_05);
+`;
+
+/** 이용자 목록의 고정 묶음: 옅은 회색 바탕, 사이는 흰 선, 묶음의 끝은 회색 선 */
+export const pinnedCss = (last: boolean) => css`
+  border-bottom: 1px solid var(${last ? '--color_03' : '--background_color_02'});
+  background: var(--color_02);
+`;
 
 const Dot = () => (
   <span
@@ -240,60 +269,61 @@ const NoticeBell = ({ notices }: { notices: NoticesState }) => {
             </button>
           </div>
           <NoticeStatus notices={notices} />
-          {notices.notices.slice(0, 3).map(({ noticeId, title, createdDate }) => (
-            <button
-              key={noticeId}
-              type="button"
-              onClick={() => notices.openList(noticeId)}
-              css={css`
-                box-sizing: border-box;
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                width: 100%;
-                padding: 12px 20px;
-                border: 0;
-                background: none;
-                font-family: inherit;
-                text-align: left;
-                cursor: pointer;
-                &:hover {
-                  background: var(--background_color_01);
-                }
-              `}
-            >
-              <span
-                css={css`
-                  flex: 1;
-                  min-width: 0;
-                  display: flex;
-                  flex-direction: column;
-                  gap: 6px;
-                `}
+          {recentNotices(notices.notices).map(
+            ({ noticeId, title, createdDate, pinnedYn }, i, shown) => (
+              <button
+                key={noticeId}
+                type="button"
+                onClick={() => notices.openList(noticeId)}
+                css={[
+                  css`
+                    box-sizing: border-box;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    width: 100%;
+                    padding: 12px 20px;
+                    border: 0;
+                    background: none;
+                    font-family: inherit;
+                    text-align: left;
+                    cursor: pointer;
+                    &:hover {
+                      background: var(--background_color_01);
+                    }
+                  `,
+                  pinnedYn === 'Y' && pinnedCss(shown[i + 1]?.pinnedYn !== 'Y'),
+                ]}
               >
                 <span
                   css={css`
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
-                    font-size: var(--font_size_14);
-                    color: var(--color_06);
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
                   `}
                 >
-                  {title}
+                  <span
+                    css={css`
+                      overflow: hidden;
+                      text-overflow: ellipsis;
+                      white-space: nowrap;
+                      font-size: var(--font_size_14);
+                      color: var(--color_06);
+                    `}
+                  >
+                    {title}
+                  </span>
+                  <span css={noticeDateCss}>
+                    {dotDate(createdDate)}
+                    {pinnedYn === 'Y' && <PinMark />}
+                  </span>
                 </span>
-                <span
-                  css={css`
-                    font-size: var(--font_size_12);
-                    color: var(--color_05);
-                  `}
-                >
-                  {dotDate(createdDate)}
-                </span>
-              </span>
-              {isNewNotice(createdDate) && <NewChip />}
-            </button>
-          ))}
+                {isNewNotice(createdDate) && <NewChip />}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>

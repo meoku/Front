@@ -1,3 +1,4 @@
+import { PublicNotice } from '../api/publicApi';
 import { formatDate } from './dateUtils';
 
 // 새 공지 점 (BR-NOTICE-0008): 그 브라우저에 식당별로 마지막으로 본 가장 큰 공지 번호를 기억한다
@@ -11,6 +12,13 @@ export const isNewNotice = (createdDate: string, today = new Date()) => {
   const oldest = new Date(today);
   oldest.setDate(oldest.getDate() - (NEW_DAYS - 1));
   return createdDate >= formatDate(oldest);
+};
+
+/** 최근 공지 창의 세 줄. 고정한 공지가 많아도 새 글이 한 줄은 보이게 고정은 두 개까지만 먼저 둔다 */
+export const recentNotices = (notices: PublicNotice[]) => {
+  const pinned = notices.filter(({ pinnedYn }) => pinnedYn === 'Y');
+  const others = notices.filter(({ pinnedYn }) => pinnedYn !== 'Y');
+  return [...pinned.slice(0, others.length > 0 ? 2 : 3), ...others].slice(0, 3);
 };
 
 /** 처음 온 사람은 0. 저장소를 못 쓰는 환경에서도 터지지 않는다 */

@@ -4,11 +4,13 @@ import { ReactNode, useId } from 'react';
 
 interface GuideCardProps {
   title: string;
+  /** 머리 줄 오른쪽 끝 */
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-const GuideCard = ({ title, className, children }: GuideCardProps) => {
+const GuideCard = ({ title, action, className, children }: GuideCardProps) => {
   const id = useId();
   return (
     <section
@@ -22,22 +24,29 @@ const GuideCard = ({ title, className, children }: GuideCardProps) => {
         overflow: hidden;
       `}
     >
-      <h2
-        id={id}
+      <div
         css={css`
           display: flex;
           align-items: center;
+          justify-content: space-between;
           height: 44px;
-          margin: 0;
           padding: 0 20px;
           background: var(--color_02);
-          font-size: var(--font_size_16);
-          font-weight: var(--font_weight_bold);
-          color: #000;
         `}
       >
-        {title}
-      </h2>
+        <h2
+          id={id}
+          css={css`
+            margin: 0;
+            font-size: var(--font_size_16);
+            font-weight: var(--font_weight_bold);
+            color: #000;
+          `}
+        >
+          {title}
+        </h2>
+        {action}
+      </div>
       <div
         css={css`
           display: flex;

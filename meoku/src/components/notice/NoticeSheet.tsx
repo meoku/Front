@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { useLayoutEffect, useRef } from 'react';
 import icClose from '/icClose.svg';
 import { NoticesState } from '../../hooks/useNotices';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import NoticeList from './NoticeList';
 
 const NoticeSheet = ({ notices, mobile = false }: { notices: NoticesState; mobile?: boolean }) => {
@@ -10,6 +11,7 @@ const NoticeSheet = ({ notices, mobile = false }: { notices: NoticesState; mobil
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const close = () => notices.close();
+  usePopupBack(close);
 
   // 브라우저 dialog 로 열어 Tab 이 창 뒤로 나가지 않는다. 열려 있는 동안 뒤 화면은 움직이지 않는다
   useLayoutEffect(() => {

@@ -51,11 +51,13 @@ export interface PublicNotice {
   noticeId: number;
   title: string;
   content: string;
+  /** Y 면 목록 맨 위에 고정 */
+  pinnedYn: 'Y' | 'N';
   /** '2026-12-25' */
   createdDate: string;
 }
 
-/** 최신순 100개 */
+/** 고정한 공지가 먼저, 그 안에서 최신순으로 100개 */
 export const fetchPublicNotices = async (addressCode: string): Promise<PublicNotice[]> => {
   const response = await axiosInstance.get<PublicNotice[]>(
     `/public/restaurants/${encodeURIComponent(addressCode)}/notices`,

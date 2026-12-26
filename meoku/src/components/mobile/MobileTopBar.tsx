@@ -9,6 +9,7 @@ import ServicePrepareModal from '../modal/ServicePrepareModal';
 import ShareModal from '../modal/ShareModal';
 import { useMember } from '../../hooks/useMember';
 import { useAccountMenu } from '../../hooks/useAccountMenu';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { rememberReturnTo } from '../../utils/returnTo';
 
 const menuItemCss = css`
@@ -66,6 +67,7 @@ interface MobileTopBarProps {
 const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: MobileTopBarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [modal, setModal] = useState<'prepare' | 'share' | null>(null);
+  usePopupBack(() => setIsMenuOpen(false), isMenuOpen);
 
   const navigate = useNavigate();
   const { status } = useMember();
@@ -103,6 +105,8 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
               width: 148px;
               height: 32px;
               margin-left: 10px;
+              /* 누르는 곳은 44, 보이는 크기는 그대로 */
+              padding: 6px 0;
             `}
             src={icNav}
             alt="먹어요 구내식당 홈"

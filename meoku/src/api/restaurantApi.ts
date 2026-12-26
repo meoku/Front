@@ -113,28 +113,28 @@ export const saveGuide = async (
   };
 };
 
+/** 공지에서 관리자가 적는 것 */
+export type NoticeDraft = Pick<PublicNotice, 'title' | 'content' | 'pinnedYn'>;
+
 export interface AdminNotice extends PublicNotice {
   /** 받은 그대로 돌려준다 */
   version: string;
 }
 
-/** 최신순 전부 */
+/** 고정한 공지가 먼저, 그 안에서 최신순 전부 */
 export const fetchNotices = async (restaurantId: number): Promise<AdminNotice[]> => {
   const response = await axiosInstance.get<AdminNotice[]>(`/restaurants/${restaurantId}/notices`);
   return Array.isArray(response.data) ? response.data : [];
 };
 
-export const createNotice = async (
-  restaurantId: number,
-  body: { title: string; content: string },
-): Promise<AdminNotice> =>
+export const createNotice = async (restaurantId: number, body: NoticeDraft): Promise<AdminNotice> =>
   (await axiosInstance.post<AdminNotice>(`/restaurants/${restaurantId}/notices`, body)).data;
 
 /** version 이 다르면 409, 없으면 404 */
 export const updateNotice = async (
   restaurantId: number,
   noticeId: number,
-  body: { title: string; content: string; version: string },
+  body: NoticeDraft & { version: string },
 ): Promise<AdminNotice> =>
   (await axiosInstance.put<AdminNotice>(`/restaurants/${restaurantId}/notices/${noticeId}`, body))
     .data;

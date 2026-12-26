@@ -1,7 +1,8 @@
 import { css } from '@emotion/react';
 import { ChevronRight, X } from 'lucide-react';
-import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { bigButtonCss } from '../admin/adminStyles';
 import { dialogCss, dialogTitleCss } from '../admin/AdminDialog';
 import { MOBILE } from './authStyles';
@@ -42,22 +43,7 @@ const Popup = ({ title, children, onAgree, onClose }: PopupProps) => {
     return () => dialog?.close();
   }, []);
 
-  // 휴대폰의 뒤로 가기가 화면을 떠나지 않고 창만 닫게, 같은 주소를 한 번 더 쌓는다
-  useEffect(() => {
-    if (!window.history.state?.popup) {
-      window.history.pushState({ ...window.history.state, popup: true }, '');
-    }
-    window.addEventListener('popstate', onClose);
-    return () => window.removeEventListener('popstate', onClose);
-  }, []);
-
-  // 쌓은 주소를 되돌리면 위에서 창이 닫힌다. 두 번 눌러도 한 번만 되돌린다
-  const closing = useRef(false);
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    window.history.back();
-  };
+  usePopupBack(onClose);
 
   // 부르는 곳의 글자 모양(가운데 정렬 등)을 물려받지 않게 밖에 그린다
   return createPortal(
@@ -66,7 +52,7 @@ const Popup = ({ title, children, onAgree, onClose }: PopupProps) => {
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        onClose();
       }}
       css={[
         dialogCss,
@@ -106,7 +92,7 @@ const Popup = ({ title, children, onAgree, onClose }: PopupProps) => {
         <h1 id={id} css={dialogTitleCss}>
           {title}
         </h1>
-        <button type="button" aria-label="닫기" onClick={close} css={iconCss}>
+        <button type="button" aria-label="닫기" onClick={onClose} css={iconCss}>
           <X size={24} aria-hidden="true" />
         </button>
       </div>
@@ -150,7 +136,7 @@ const Popup = ({ title, children, onAgree, onClose }: PopupProps) => {
             type="button"
             onClick={() => {
               onAgree();
-              close();
+              onClose();
             }}
             css={bigButtonCss}
           >

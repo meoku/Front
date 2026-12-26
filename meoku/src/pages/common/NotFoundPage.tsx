@@ -1,5 +1,8 @@
 import { css } from '@emotion/react';
+import { Link } from 'react-router-dom';
 import icNav from '../../assets/icNav.svg';
+import { buttonCss, primaryButtonCss } from '../../components/community/communityStyles';
+
 const NotFoundPage = () => {
   return (
     <div
@@ -24,6 +27,19 @@ const NotFoundPage = () => {
         alt="image"
       />
       존재하지 않는 페이지 입니다.
+      <Link
+        to="/"
+        css={[
+          buttonCss,
+          primaryButtonCss,
+          css`
+            margin-top: 24px;
+            text-decoration: none;
+          `,
+        ]}
+      >
+        식단표로 가기
+      </Link>
     </div>
   );
 };

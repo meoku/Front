@@ -2,6 +2,7 @@
 import { css, keyframes } from '@emotion/react';
 import { ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { isMobile } from 'react-device-detect';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { buttonCss, dangerButtonCss } from './communityStyles';
 
 const slideUp = keyframes`
@@ -46,7 +47,7 @@ export const dialogButtonsCss = css`
 interface CommunityDialogProps {
   title: string;
   children: ReactNode;
-  /** X·바깥·Esc 로 닫기 */
+  /** X·바깥·Esc·뒤로 가기로 닫기 */
   onClose: () => void;
   /** 창을 열 때 제목 다음에 읽어 줄 글의 id */
   describedBy?: string;
@@ -61,6 +62,7 @@ const CommunityDialog = ({
   className,
 }: CommunityDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  usePopupBack(onClose);
   const id = useId();
 
   useLayoutEffect(() => {
