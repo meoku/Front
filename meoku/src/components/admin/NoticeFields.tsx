@@ -8,16 +8,11 @@ import { formatDate } from '../../utils/dateUtils';
 import ErrorNotice from '../common/ErrorNotice';
 import { FieldNote } from '../common/LimitText';
 import Loading from '../common/Loading';
-import { PinMark } from '../notice/NoticeBell';
+import ToggleSwitch from '../common/ToggleSwitch';
+import { noticeDateCss, PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
 import GuideCard from './GuideCard';
-import {
-  focusGuideField,
-  guideAddCss,
-  guideCheckCss,
-  guideDangerCss,
-  guideInputCss,
-} from './guideStyles';
+import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
 
 interface NoticeFieldsProps {
   editor: NoticeEditor;
@@ -104,6 +99,50 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
     })),
   ];
 
+  // 지우기와 떨어뜨려 카드 머리 줄에 둔다. 미리보기 칸은 머리 줄이 없어 제목 아래 줄 끝에 둔다
+  const pinSwitch = (
+    <div
+      css={css`
+        display: flex;
+        flex: none;
+        align-items: center;
+        font-size: var(--font_size_14);
+        font-weight: var(--font_weight_bold);
+        color: var(--color_06);
+      `}
+    >
+      <label
+        htmlFor={`${id}-pin`}
+        css={css`
+          padding-right: 8px;
+          line-height: 24px;
+          cursor: pointer;
+        `}
+      >
+        상단 고정
+      </label>
+      <ToggleSwitch
+        id={`${id}-pin`}
+        checked={editor.draft.pinnedYn === 'Y'}
+        onToggle={(on) => editor.setDraft({ ...editor.draft, pinnedYn: on ? 'Y' : 'N' })}
+      />
+    </div>
+  );
+  const titleNote = (
+    <FieldNote
+      id={`${id}-err-title`}
+      error={errorOf('title')?.message}
+      hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
+      css={[
+        noteCss,
+        panel &&
+          css`
+            margin: 0;
+          `,
+      ]}
+    />
+  );
+
   const form = (
     <>
       <input
@@ -121,12 +160,22 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           `,
         ]}
       />
-      <FieldNote
-        id={`${id}-err-title`}
-        error={errorOf('title')?.message}
-        hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
-        css={noteCss}
-      />
+      {panel ? (
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 24px;
+            margin: -4px 0;
+          `}
+        >
+          {titleNote}
+          {pinSwitch}
+        </div>
+      ) : (
+        titleNote
+      )}
       <textarea
         data-guide-field="n-content"
         aria-label="내용"
@@ -151,28 +200,6 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         hint={`${editor.draft.content.trim().length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
-      <label
-        css={[
-          guideCheckCss,
-          css`
-            align-self: flex-start;
-            gap: 8px;
-            width: auto;
-            font-size: var(--font_size_14);
-            font-weight: var(--font_weight_bold);
-            color: var(--color_06);
-          `,
-        ]}
-      >
-        <input
-          type="checkbox"
-          checked={editor.draft.pinnedYn === 'Y'}
-          onChange={(e) =>
-            editor.setDraft({ ...editor.draft, pinnedYn: e.target.checked ? 'Y' : 'N' })
-          }
-        />
-        상단 고정
-      </label>
       <div
         css={css`
           display: flex;
@@ -266,11 +293,11 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
                 }
               `}
             >
-              <b>
+              <b>{title}</b>
+              <span css={noticeDateCss}>
+                {date}
                 {pinned && <PinMark />}
-                {title}
-              </b>
-              <span>{date}</span>
+              </span>
             </button>
           </li>
         ))}
@@ -297,7 +324,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
             <GuideCard title="올린 공지" css={listWidthCss}>
               {list}
             </GuideCard>
-            <GuideCard title="공지 쓰기" css={formWidthCss}>
+            <GuideCard title="공지 쓰기" action={pinSwitch} css={formWidthCss}>
               {form}
             </GuideCard>
           </>

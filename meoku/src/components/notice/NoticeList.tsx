@@ -5,7 +5,7 @@ import { useLayoutEffect, useState } from 'react';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
 import { isNewNotice } from '../../utils/noticeSeen';
-import { NewChip, NoticeStatus, PinMark } from './NoticeBell';
+import { NewChip, noticeDateCss, NoticeStatus, pinnedCss, PinMark } from './NoticeBell';
 
 /** 글자 그대로, 줄바꿈 유지, 긴 단어도 화면을 넘지 않는다 */
 const textCss = css`
@@ -33,131 +33,146 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
         ?.scrollIntoView({ block: 'nearest' });
   }, [initialOpen]);
 
-  const rows = notices.notices.map(({ noticeId, title, content, createdDate, pinnedYn }) => {
-    const expanded = openId === noticeId;
-    const date = (
-      <span
-        css={css`
-          flex: none;
-          font-size: var(--font_size_12);
-          color: var(--color_05);
-        `}
-      >
-        {dotDate(createdDate)}
-      </span>
-    );
-    const name = (
-      <span
-        css={[
-          textCss,
-          css`
-            font-size: ${mobile ? 15 : 16}px;
-            font-weight: var(--font_weight_bold);
-            line-height: ${mobile ? 1.35 : 1.3};
-            color: var(--color_06);
-          `,
-          !mobile &&
+  const rows = notices.notices.map(
+    ({ noticeId, title, content, createdDate, pinnedYn }, i, all) => {
+      const expanded = openId === noticeId;
+      const pinned = pinnedYn === 'Y';
+      const lastPinned = pinned && all[i + 1]?.pinnedYn !== 'Y';
+      const date = (
+        <span
+          css={[
+            noticeDateCss,
             css`
-              flex: 1;
-              min-width: 0;
+              flex: none;
             `,
-        ]}
-      >
-        {pinnedYn === 'Y' && <PinMark />}
-        {title}
-        {isNewNotice(createdDate) && (
-          <span
-            css={css`
-              display: inline-flex;
-              margin-left: ${mobile ? 6 : 8}px;
-              vertical-align: ${mobile ? 1 : 2}px;
-            `}
-          >
-            <NewChip />
-          </span>
-        )}
-      </span>
-    );
-    return (
-      <li key={noticeId} data-notice-row={noticeId}>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setOpenId(expanded ? undefined : noticeId)}
-          css={css`
-            box-sizing: border-box;
-            display: flex;
-            align-items: center;
-            gap: ${mobile ? 10 : 12}px;
-            width: 100%;
-            min-height: ${mobile ? 64 : 60}px;
-            padding: ${mobile ? '12px 20px' : '0 28px'};
-            border: 0;
-            border-bottom: 1px solid var(--color_02);
-            background: none;
-            font-family: inherit;
-            text-align: left;
-            cursor: pointer;
-            &:hover {
-              background: var(--background_color_01);
-            }
-            &:focus-visible {
-              outline: 2px solid var(--color_06);
-              outline-offset: -2px;
-            }
-          `}
+          ]}
         >
-          {mobile ? (
-            <span
-              css={css`
+          {/* PC 는 날짜가 오른쪽에 줄을 맞추므로 핀이 앞에 온다 */}
+          {pinned && !mobile && <PinMark />}
+          {dotDate(createdDate)}
+          {pinned && mobile && <PinMark />}
+        </span>
+      );
+      const name = (
+        <span
+          css={[
+            textCss,
+            css`
+              font-size: ${mobile ? 15 : 16}px;
+              font-weight: var(--font_weight_bold);
+              line-height: ${mobile ? 1.35 : 1.3};
+              color: var(--color_06);
+            `,
+            !mobile &&
+              css`
                 flex: 1;
                 min-width: 0;
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-              `}
-            >
-              {name}
-              {date}
-            </span>
-          ) : (
+              `,
+          ]}
+        >
+          {title}
+          {isNewNotice(createdDate) && (
             <>
-              {name}
-              {date}
+              {/* 여백 대신 빈칸을 둔다. NEW 만 다음 줄로 넘어가도 제목의 왼쪽 선에 맞는다 */}
+              {'  '}
+              <span
+                css={css`
+                  display: inline-flex;
+                  vertical-align: ${mobile ? 1 : 2}px;
+                `}
+              >
+                <NewChip />
+              </span>
             </>
           )}
-          <ChevronDown
-            size={16}
-            strokeWidth={2}
-            color="#666666"
-            aria-hidden="true"
-            css={css`
-              flex: none;
-              transition: transform 0.2s ease;
-              transform: rotate(${expanded ? 180 : 0}deg);
-            `}
-          />
-        </button>
-        {expanded && (
-          <div
+        </span>
+      );
+      return (
+        <li key={noticeId} data-notice-row={noticeId}>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setOpenId(expanded ? undefined : noticeId)}
             css={[
-              textCss,
               css`
-                padding: ${mobile ? '14px 20px 18px' : '20px 28px 22px'};
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                gap: ${mobile ? 10 : 12}px;
+                width: 100%;
+                min-height: ${mobile ? 64 : 60}px;
+                padding: ${mobile ? '12px 20px' : '12px 28px'};
+                border: 0;
                 border-bottom: 1px solid var(--color_02);
-                background: var(--background_color_01);
-                font-size: var(--font_size_14);
-                line-height: 1.6;
-                color: var(--color_05);
+                background: none;
+                font-family: inherit;
+                text-align: left;
+                cursor: pointer;
+                &:hover {
+                  background: var(--background_color_01);
+                }
+                &:focus-visible {
+                  outline: 2px solid var(--color_06);
+                  outline-offset: -2px;
+                }
               `,
+              // 펼치면 내용까지 한 묶음이다
+              pinned && pinnedCss(lastPinned && !expanded),
             ]}
           >
-            {content}
-          </div>
-        )}
-      </li>
-    );
-  });
+            {mobile ? (
+              <span
+                css={css`
+                  flex: 1;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 6px;
+                `}
+              >
+                {name}
+                {date}
+              </span>
+            ) : (
+              <>
+                {name}
+                {date}
+              </>
+            )}
+            <ChevronDown
+              size={16}
+              strokeWidth={2}
+              color="#666666"
+              aria-hidden="true"
+              css={css`
+                flex: none;
+                transition: transform 0.2s ease;
+                transform: rotate(${expanded ? 180 : 0}deg);
+              `}
+            />
+          </button>
+          {expanded && (
+            <div
+              css={[
+                textCss,
+                css`
+                  padding: ${mobile ? '14px 20px 18px' : '20px 28px 22px'};
+                  border-bottom: 1px solid var(--color_02);
+                  background: var(--background_color_01);
+                  font-size: var(--font_size_14);
+                  line-height: 1.6;
+                  color: var(--color_05);
+                `,
+                pinned && pinnedCss(lastPinned),
+              ]}
+            >
+              {content}
+            </div>
+          )}
+        </li>
+      );
+    },
+  );
 
   return (
     <>
