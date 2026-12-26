@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   AdminPost,
   clearPostReports,
+  CommunitySettings,
   fetchAdminPost,
   fetchAdminPosts,
   fetchReports,
@@ -356,6 +357,15 @@ const listCss = [
   `,
 ];
 
+/** 꺼져 있으면 어디서 켜는지 알려 준다 */
+const emptyText = (kind: PostKind, { boardYn, suggestionYn }: CommunitySettings) => {
+  const board = kind === 'BOARD';
+  if ((board ? boardYn : suggestionYn) === 'N') {
+    return `${board ? '게시판이' : '메뉴 제안이'} 꺼져 있어요. 오른쪽 위에서 켤 수 있어요.`;
+  }
+  return board ? '아직 글이 없어요.' : '아직 제안이 없어요.';
+};
+
 interface PostManagerProps {
   restaurantId: number;
   restaurantName: string;
@@ -363,6 +373,7 @@ interface PostManagerProps {
   writer: string;
   /** 탭과 같은 줄 오른쪽의 켜고 끄기 */
   switches: ReactNode;
+  settings: CommunitySettings;
 }
 
 const TABS = ['report', 'board', 'suggestion'] as const;
@@ -370,7 +381,13 @@ type Tab = (typeof TABS)[number];
 
 const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
 
-const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostManagerProps) => {
+const PostManager = ({
+  restaurantId,
+  restaurantName,
+  writer,
+  switches,
+  settings,
+}: PostManagerProps) => {
   // 새로고침해도 보던 탭과 글이 그대로 열리게 주소에 적는다
   const [params, setParams] = useSearchParams();
   const [opened] = useState(() => ({
@@ -473,9 +490,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, switches }: PostMan
     )
   ) : (
     <section aria-label={kind === 'BOARD' ? '글 목록' : '제안 목록'} css={listCss}>
-      {posts.length === 0 && (
-        <p css={emptyCss}>{kind === 'BOARD' ? '아직 글이 없어요.' : '아직 제안이 없어요.'}</p>
-      )}
+      {posts.length === 0 && <p css={emptyCss}>{emptyText(kind, settings)}</p>}
       {posts.map((post) => (
         <ListItem
           key={post.postId}

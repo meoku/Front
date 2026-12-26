@@ -36,6 +36,7 @@ const CommunityPage = () => {
         restaurantId={restaurantId}
         restaurantName={restaurantName}
         writer={me?.id ?? ''}
+        settings={data}
         switches={<CommunitySwitches restaurantId={restaurantId} settings={data} />}
       />
     );

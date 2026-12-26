@@ -11,6 +11,7 @@ import {
   fetchManagers,
   resetManagerPassword,
 } from '../../api/adminApi';
+import { fetchCommunitySettings } from '../../api/communityAdminApi';
 import { isManagerId, useAvailability } from '../../hooks/useAvailability';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
@@ -99,6 +100,27 @@ const Row = ({ label, value, children }: RowProps) => (
     {children}
   </div>
 );
+
+const onOff = (yn: 'Y' | 'N') => (yn === 'Y' ? '켜짐' : '꺼짐');
+
+const Community = ({ restaurantId, search }: { restaurantId: number; search: string }) => {
+  const { data } = useQuery({
+    queryKey: ['communitySettings', restaurantId],
+    queryFn: () => fetchCommunitySettings(restaurantId),
+  });
+  return (
+    <Section title="이용자 게시판·메뉴 제안">
+      <Row
+        label="켜고 끄기"
+        value={data && `게시판 ${onOff(data.boardYn)} · 메뉴 제안 ${onOff(data.suggestionYn)}`}
+      >
+        <AdminLinkButton to={`/admin/community${search}`} small>
+          게시판·제안으로 가기
+        </AdminLinkButton>
+      </Row>
+    </Section>
+  );
+};
 
 interface AccountsProps {
   restaurantId: number;
@@ -354,6 +376,7 @@ const RestaurantDetail = ({ restaurant, onSecret, onNotice }: RestaurantDetailPr
           </AdminLinkButton>
         </Row>
       </Section>
+      <Community restaurantId={restaurantId} search={search} />
       <Accounts restaurantId={restaurantId} onSecret={onSecret} />
       <Section title="식단">
         <Row
