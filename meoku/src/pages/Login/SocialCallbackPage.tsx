@@ -39,7 +39,7 @@ const SocialCallbackPage = () => {
           saveSocialSignup({ provider, signupToken, keep });
           // 뒤로 가면 다른 사이트가 아니라 가입 첫 화면이 나오게, 이 자리를 바꾸고 다음 화면을 쌓는다
           window.history.replaceState({ ...window.history.state, usr: null }, '', '/signup');
-          return navigate('/signup/info');
+          return navigate('/signup/social');
         }
         const me = await queryClient.fetchQuery(myAccountQuery);
         navigate(takeReturnTo(me), { replace: true });

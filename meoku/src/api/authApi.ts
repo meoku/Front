@@ -1,4 +1,5 @@
 import { Available } from './adminApi';
+import { consentText } from '../legal/consents';
 import axiosInstance from './axiosConfig';
 import { MyAccount } from '../type/restaurant';
 import { RestaurantSearchItem } from './publicApi';
@@ -32,6 +33,7 @@ export interface Profile {
 const toProfileRequest = ({ restaurant, ...profile }: Profile) => ({
   ...profile,
   restaurantAddressCode: restaurant?.addressCode,
+  consentVersion: consentText.version,
 });
 
 export interface SignUpForm {

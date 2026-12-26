@@ -21,7 +21,8 @@ import GuidePage from './pages/admin/GuidePage.tsx';
 import Suggest from './pages/Suggest/SuggestMenu.tsx';
 import SignUpPage from './pages/SignUp/SignUpPage.tsx';
 import AccountStep from './pages/SignUp/AccountStep.tsx';
-import InfoStep from './pages/SignUp/InfoStep.tsx';
+import RestaurantStep from './pages/SignUp/RestaurantStep.tsx';
+import SocialStep from './pages/SignUp/SocialStep.tsx';
 import SocialCallbackPage from './pages/Login/SocialCallbackPage.tsx';
 import FindPage from './pages/Account/FindPage.tsx';
 import NewPasswordPage from './pages/Account/NewPasswordPage.tsx';
@@ -124,7 +125,8 @@ const router = createBrowserRouter([
     element: <SignUpPage />,
     children: [
       { index: true, element: <AccountStep /> },
-      { path: 'info', element: <InfoStep /> },
+      { path: 'social', element: <SocialStep /> },
+      { path: 'restaurant', element: <RestaurantStep /> },
     ],
   },
   {

@@ -1,11 +1,10 @@
-// 회원가입 첫 화면: 간편 가입, 계정, 약관 (SCR-AUTH-0015, BR-AUTH-0013, BR-AUTH-0024, BR-AUTH-0025)
+// 아이디 가입의 첫 화면: 간편 가입, 계정, 닉네임, 나이대·성별, 약관 (SCR-AUTH-0015, BR-AUTH-0024, BR-AUTH-0025)
 import { css } from '@emotion/react';
 import { RefreshCw } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { checkAvailable, checkEmailCode, sendEmailCode } from '../../api/authApi';
 import { bigButtonCss, msgCss } from '../../components/admin/adminStyles';
-import Agreements, { missingAgreement } from '../../components/auth/Agreements';
 import {
   disabledCss,
   footLinkCss,
@@ -17,8 +16,10 @@ import SnsButtons from '../../components/auth/SnsButtons';
 import TextField, { FIELD_HEIGHT, iconButtonCss } from '../../components/auth/TextField';
 import { useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
-import { isEmail } from '../../utils/email';
+import { EMAIL_MAX, isEmail } from '../../utils/email';
 import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
+import { overLimit } from '../../utils/textLimit';
+import ProfilePart, { useProfilePart } from './ProfilePart';
 import { useSignUp } from './signUpContext';
 
 type Notice = { state?: 'err' | 'good'; text: ReactNode };
@@ -36,7 +37,8 @@ const ID_NOTICES: Record<ReturnType<typeof useAvailability>['status'], Notice | 
 };
 
 const AccountStep = () => {
-  const { values, errors, change, notice, toInfo } = useSignUp();
+  const { values, errors, change, notice, toRestaurant } = useSignUp();
+  const { missing: profileMissing, ...nickname } = useProfilePart();
   const { id, password, passwordConfirm, email } = values;
   // 이메일을 고치면 확인이 풀리고, 확인한 주소로 되돌리면 다시 살아난다
   const sent = values.codeSentTo !== '' && values.codeSentTo === email;
@@ -76,7 +78,7 @@ const AccountStep = () => {
           ? '비밀번호를 한 번 더 똑같이 적어 주세요.'
           : !emailToken
             ? '이메일을 인증해 주세요.'
-            : missingAgreement(values);
+            : profileMissing;
   const ready = !missing;
 
   const send = async () => {
@@ -123,7 +125,7 @@ const AccountStep = () => {
     }
   };
 
-  // 확인되면 더 적을 것이 없으니, 누를 수 있으면 [다음]으로 옮긴다
+  // 확인되면 인증번호 칸이 꺼져 커서를 잃는다. 다른 칸을 다 적었으면 [다음]으로 옮긴다
   const form = useRef<HTMLFormElement>(null);
   const wasConfirmed = useRef(emailToken !== '');
   useEffect(() => {
@@ -133,9 +135,8 @@ const AccountStep = () => {
     wasConfirmed.current = emailToken !== '';
   }, [emailToken]);
 
-  const idNotice: Notice | null = errors.id
-    ? { state: 'err', text: errors.id }
-    : ID_NOTICES[idStatus];
+  const idError = overLimit(id, 20) ?? errors.id;
+  const idNotice: Notice | null = idError ? { state: 'err', text: idError } : ID_NOTICES[idStatus];
   const passwordNotice: Notice | null = !password
     ? null
     : passwordOk
@@ -150,8 +151,9 @@ const AccountStep = () => {
         ? { state: 'good', text: '비밀번호가 일치합니다.' }
         : { state: 'err', text: '비밀번호가 일치하지 않습니다.' };
 
-  const shownEmailNotice: Notice | null = errors.email
-    ? { state: 'err', text: errors.email }
+  const emailError = overLimit(email.trim(), EMAIL_MAX) ?? errors.email;
+  const shownEmailNotice: Notice | null = emailError
+    ? { state: 'err', text: emailError }
     : emailToken
       ? null
       : waiting
@@ -167,7 +169,7 @@ const AccountStep = () => {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) toInfo();
+        if (ready) toRestaurant();
       }}
     >
       <h1
@@ -206,7 +208,6 @@ const AccountStep = () => {
           label="아이디"
           hint="5~20자 영문·숫자"
           autoComplete="username"
-          maxLength={20}
           value={id}
           onChange={(e) => change({ id: e.target.value })}
           state={idNotice?.state}
@@ -247,7 +248,6 @@ const AccountStep = () => {
           label="이메일"
           type="email"
           autoComplete="email"
-          maxLength={100}
           value={email}
           onChange={(e) => {
             change({ email: e.target.value });
@@ -296,10 +296,10 @@ const AccountStep = () => {
       </div>
       <div
         css={css`
-          margin-top: 16px;
+          margin-top: 12px;
         `}
       >
-        <Agreements {...values} onChange={change} />
+        <ProfilePart {...nickname} />
       </div>
       <button
         type="submit"

@@ -1,4 +1,5 @@
 import { css } from '@emotion/react';
+import { consentText } from '../../legal/consents';
 import { privacy } from '../../legal/privacy';
 import { terms } from '../../legal/terms';
 import { cardCss, cardRowCss } from './authStyles';
@@ -6,6 +7,9 @@ import Checkbox from './Checkbox';
 import LegalPopup from './LegalPopup';
 import LegalSections from './LegalSections';
 import OptionalConsents from './OptionalConsents';
+
+// 동의 내역에 남는 버전의 약관을 보인다
+const shownTerms = terms.versions.find(({ version }) => version === consentText.termsVersion)!;
 
 interface Agreed {
   termsAgreed: boolean;
@@ -16,6 +20,9 @@ interface Agreed {
 
 interface AgreementsProps extends Agreed {
   onChange: (changes: Partial<Agreed>) => void;
+  /** 나이대나 성별을 골랐는데 선택 동의가 모자란다 */
+  consentMissing: boolean;
+  onClearPicked: () => void;
 }
 
 /** 아직 체크하지 않은 필수 동의를 알리는 말. 다 했으면 빈 글자 */
@@ -32,6 +39,8 @@ const Agreements = ({
   optionalConsent,
   overseasConsent,
   onChange,
+  consentMissing,
+  onClearPicked,
 }: AgreementsProps) => (
   <div>
     <div css={cardCss} role="group" aria-label="약관 동의">
@@ -55,27 +64,29 @@ const Agreements = ({
               }
             `}
           >
-            <strong>전체 동의</strong> (선택 동의 포함)
+            <strong>{consentText.all}</strong> {consentText.allNote}
           </span>
         </Checkbox>
       </div>
       <div css={cardRowCss}>
         <Checkbox checked={termsAgreed} onChange={(value) => onChange({ termsAgreed: value })}>
-          이용약관 동의 (필수)
+          {consentText.terms}
         </Checkbox>
         <LegalPopup title={terms.title} onAgree={() => onChange({ termsAgreed: true })}>
-          <LegalSections sections={terms.versions[0].sections} />
+          <LegalSections sections={shownTerms.sections} />
         </LegalPopup>
       </div>
       <div css={cardRowCss}>
         <Checkbox checked={over14} onChange={(value) => onChange({ over14: value })}>
-          만 14세 이상입니다. (필수)
+          {consentText.over14}
         </Checkbox>
       </div>
       <OptionalConsents
         optionalConsent={optionalConsent}
         overseasConsent={overseasConsent}
         onChange={onChange}
+        missing={consentMissing}
+        onClearPicked={onClearPicked}
       />
     </div>
     <p

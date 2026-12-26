@@ -1,13 +1,12 @@
-// 닉네임, 내 식당, 나이대·성별. 가입과 내 정보가 같이 쓴다 (SCR-AUTH-0002, SCR-AUTH-0010)
+// 닉네임, 내 식당, 나이대·성별 칸. 가입과 내 정보가 같이 쓴다 (SCR-AUTH-0002, SCR-AUTH-0010)
 import { css } from '@emotion/react';
 import { ChevronRight, RefreshCw } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
+import { overLimit } from '../../utils/textLimit';
 import { fieldCss, msgCss } from '../admin/adminStyles';
-import { cardCss } from './authStyles';
-import OptionalConsents from './OptionalConsents';
 import RestaurantPicker from './RestaurantPicker';
 import TextField, {
   boxCss,
@@ -40,13 +39,9 @@ export const useNicknameStatus = (nickname: string, savedNickname?: string) => {
   return { status: mine ? ('available' as const) : status, mine, recheck };
 };
 
-/** 나이대·성별은 두 동의가 모두 있어야 받는다 (BR-AUTH-0016) */
-export const consented = ({ optionalConsent, overseasConsent }: Profile) =>
-  optionalConsent && overseasConsent;
-
-/** 나이대나 성별을 골랐는데 동의가 모자란다. 이대로는 저장할 수 없다 */
-export const needsConsent = (profile: Profile) =>
-  (profile.ageRange !== null || profile.sex !== null) && !consented(profile);
+/** 나이대나 성별을 골랐는데 선택 동의가 모자란다. 이대로는 저장할 수 없다 (BR-AUTH-0016) */
+export const needsConsent = ({ ageRange, sex, optionalConsent, overseasConsent }: Profile) =>
+  (ageRange !== null || sex !== null) && !(optionalConsent && overseasConsent);
 
 const chipsCss = (columns: number) => css`
   display: grid;
@@ -84,134 +79,111 @@ const labelCss = css`
   }
 `;
 
-const consentErrorCss = css`
-  height: auto;
-  margin-top: 6px;
-  white-space: normal;
-  word-break: keep-all;
-  &:empty {
-    display: none;
-  }
-`;
-
-interface ProfileFieldsProps {
-  value: Profile;
-  onChange: (changes: Partial<Profile>) => void;
-  nicknameStatus: AvailabilityStatus;
+interface NicknameFieldProps {
+  value: string;
+  onChange: (nickname: string) => void;
+  status: AvailabilityStatus;
   /** 이미 내가 쓰는 닉네임 그대로다 */
-  nicknameMine?: boolean;
-  onRecheckNickname: () => void;
+  mine?: boolean;
+  onRecheck: () => void;
   /** 저장할 때 서버가 알려 준 이유 */
-  errors: { nickname?: string; restaurant?: string };
-  /** 가입: 앞의 약관 묶음에서 이미 물었다. 동의한 사람에게만 나이대·성별을 보인다 */
-  consentAsked?: boolean;
-  /** 내 정보: 동의하지 않고 저장하려고 했다 */
-  consentMissing?: boolean;
+  error?: string;
 }
 
-const ProfileFields = ({
+export const NicknameField = ({
   value,
   onChange,
-  nicknameStatus,
-  nicknameMine = false,
-  onRecheckNickname,
-  errors,
-  consentAsked = false,
-  consentMissing = false,
-}: ProfileFieldsProps) => {
-  const id = useId();
-  const [picking, setPicking] = useState(false);
+  status,
+  mine = false,
+  onRecheck,
+  error,
+}: NicknameFieldProps) => {
   const [rolling, setRolling] = useState(false);
   const [rollFailed, setRollFailed] = useState('');
 
   // 늦게 온 새 이름이 그사이 직접 적은 이름을 덮지 않게 한다
-  const latestNickname = useRef(value.nickname);
-  latestNickname.current = value.nickname;
+  const latestNickname = useRef(value);
+  latestNickname.current = value;
 
   const reroll = async () => {
     if (rolling) return;
-    const before = value.nickname;
+    const before = value;
     setRolling(true);
     setRollFailed('');
     try {
       const nickname = await fetchNewNickname();
-      if (latestNickname.current === before) onChange({ nickname });
+      if (latestNickname.current === before) onChange(nickname);
     } catch (err) {
       setRollFailed(getErrorMessage(err, '새 이름을 뽑지 못했어요. 직접 적어 주세요.'));
     }
     setRolling(false);
   };
 
-  // 다시 누르면 고른 것을 푼다. 내 정보에서 둘 다 풀면 동의도 필요 없다
-  const pick = (changes: Pick<Partial<Profile>, 'ageRange' | 'sex'>) => {
-    const { ageRange, sex } = { ...value, ...changes };
-    const none = ageRange === null && sex === null;
-    onChange(
-      none && !consentAsked
-        ? { ...changes, optionalConsent: false, overseasConsent: false }
-        : changes,
-    );
-  };
-
   const nicknameError =
-    errors.nickname ??
-    (nicknameStatus === 'taken'
+    overLimit(value, 12) ??
+    error ??
+    (status === 'taken'
       ? '이미 쓰고 있는 닉네임이에요.'
-      : nicknameStatus === 'invalid'
+      : status === 'invalid'
         ? '2~12자 한글·영문·숫자로 적어 주세요.'
         : undefined);
-  const failed = nicknameStatus === 'failed';
-  const usable = nicknameStatus === 'available' && !nicknameMine;
+  const failed = status === 'failed';
+  const usable = status === 'available' && !mine;
 
   return (
-    <div
-      css={css`
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      `}
-    >
-      <TextField
-        label="닉네임"
-        autoComplete="off"
-        maxLength={12}
-        value={value.nickname}
-        onChange={(e) => {
-          setRollFailed('');
-          onChange({ nickname: e.target.value });
-        }}
-        state={nicknameError || failed || rollFailed ? 'err' : usable ? 'good' : undefined}
-        message={
-          nicknameError ??
-          (failed
-            ? '확인하지 못했어요. 오른쪽을 눌러 다시 확인해 주세요.'
-            : rollFailed
-              ? rollFailed
-              : !value.nickname
-                ? '닉네임을 적어 주세요.'
-                : usable
-                  ? '사용할 수 있는 닉네임입니다. 실명은 쓰지 말아 주세요.'
-                  : '실명은 쓰지 말아 주세요.')
-        }
-        icon={
-          <button
-            type="button"
-            aria-label={failed ? '닉네임 다시 확인' : '닉네임 다시 뽑기'}
-            onClick={failed ? onRecheckNickname : reroll}
-            css={iconButtonCss}
-          >
-            <RefreshCw size={20} aria-hidden="true" />
-          </button>
-        }
-      />
+    <TextField
+      label="닉네임"
+      autoComplete="off"
+      value={value}
+      onChange={(e) => {
+        setRollFailed('');
+        onChange(e.target.value);
+      }}
+      state={nicknameError || failed || rollFailed ? 'err' : usable ? 'good' : undefined}
+      message={
+        nicknameError ??
+        (failed
+          ? '확인하지 못했어요. 오른쪽을 눌러 다시 확인해 주세요.'
+          : rollFailed
+            ? rollFailed
+            : !value
+              ? '닉네임을 적어 주세요.'
+              : usable
+                ? '사용할 수 있는 닉네임입니다. 실명은 쓰지 말아 주세요.'
+                : '실명은 쓰지 말아 주세요.')
+      }
+      icon={
+        <button
+          type="button"
+          aria-label={failed ? '닉네임 다시 확인' : '닉네임 다시 뽑기'}
+          onClick={failed ? onRecheck : reroll}
+          css={iconButtonCss}
+        >
+          <RefreshCw size={20} aria-hidden="true" />
+        </button>
+      }
+    />
+  );
+};
 
+interface RestaurantFieldProps {
+  value: Profile['restaurant'];
+  onChange: (restaurant: Profile['restaurant']) => void;
+  error?: string;
+}
+
+export const RestaurantField = ({ value, onChange, error }: RestaurantFieldProps) => {
+  const id = useId();
+  const [picking, setPicking] = useState(false);
+  return (
+    <>
       <div>
         <button
           type="button"
           onClick={() => setPicking(true)}
           aria-describedby={`${id}-restaurant-msg`}
           css={[
-            boxCss(Boolean(errors.restaurant)),
+            boxCss(Boolean(error)),
             css`
               position: relative;
               padding-right: 54px;
@@ -229,8 +201,7 @@ const ProfileFields = ({
             `,
           ]}
         >
-          <span css={[textLabelCss, value.restaurant && floatedCss]}>내 식당</span>{' '}
-          {value.restaurant?.restaurantName}
+          <span css={[textLabelCss, value && floatedCss]}>내 식당</span> {value?.restaurantName}
           <ChevronRight size={20} aria-hidden="true" />
         </button>
         <p
@@ -241,111 +212,93 @@ const ProfileFields = ({
             css`
               /* 알릴 것이 없으면 자리도 없다. 있을 때만 생긴다 */
               height: auto;
-              margin-top: ${errors.restaurant ? 3 : 0}px;
+              margin-top: ${error ? 3 : 0}px;
             `,
           ]}
         >
-          {errors.restaurant}
+          {error}
         </p>
       </div>
 
-      {(!consentAsked || consented(value)) && (
-        <>
-          <div
-            role="group"
-            aria-labelledby={`${id}-age`}
-            css={[
-              fieldCss,
-              css`
-                margin-top: var(--space_2);
-              `,
-            ]}
-          >
-            <p id={`${id}-age`} css={labelCss}>
-              나이대<small>선택</small>
-            </p>
-            <div css={chipsCss(3)}>
-              {AGES.map((ageRange) => (
-                <button
-                  key={ageRange}
-                  type="button"
-                  aria-pressed={value.ageRange === ageRange}
-                  onClick={() => pick({ ageRange: value.ageRange === ageRange ? null : ageRange })}
-                  css={chipCss}
-                >
-                  {ageRange}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div
-            role="group"
-            aria-labelledby={`${id}-sex`}
-            css={[
-              fieldCss,
-              css`
-                margin-top: var(--space_2);
-              `,
-            ]}
-          >
-            <p id={`${id}-sex`} css={labelCss}>
-              성별<small>선택</small>
-            </p>
-            <div css={chipsCss(2)}>
-              {SEXES.map(({ value: sex, label }) => (
-                <button
-                  key={sex}
-                  type="button"
-                  aria-pressed={value.sex === sex}
-                  onClick={() => pick({ sex: value.sex === sex ? null : sex })}
-                  css={chipCss}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* 내 정보에서 고른 사람에게만 보인다 */}
-      {!consentAsked && (value.ageRange !== null || value.sex !== null) && (
-        <div
-          role="group"
-          aria-label="나이대·성별 동의"
-          css={css`
-            margin-top: var(--space_2);
-          `}
-        >
-          <div css={cardCss}>
-            <OptionalConsents
-              optionalConsent={value.optionalConsent}
-              overseasConsent={value.overseasConsent}
-              onChange={onChange}
-              member
-            />
-          </div>
-          <p aria-live="polite" css={[msgCss('err'), consentErrorCss]}>
-            {consentMissing &&
-              needsConsent(value) &&
-              '나이대와 성별을 저장하려면 선택 동의 두 개에 모두 체크해 주세요. 지우려면 고른 것을 다시 눌러 주세요.'}
-          </p>
-        </div>
-      )}
-
       {picking && (
         <RestaurantPicker
-          currentCode={value.restaurant?.addressCode}
+          currentCode={value?.addressCode}
           onClose={() => setPicking(false)}
           onPick={(restaurant) => {
             setPicking(false);
-            onChange({ restaurant });
+            onChange(restaurant);
           }}
         />
       )}
-    </div>
+    </>
   );
 };
 
-export default ProfileFields;
+interface AgeSexFieldsProps {
+  value: Pick<Profile, 'ageRange' | 'sex'>;
+  onChange: (changes: Partial<Pick<Profile, 'ageRange' | 'sex'>>) => void;
+}
+
+/** 안 골라도 된다. 다시 누르면 고른 것을 푼다 */
+export const AgeSexFields = ({ value, onChange }: AgeSexFieldsProps) => {
+  const id = useId();
+  return (
+    <>
+      <div
+        role="group"
+        aria-labelledby={`${id}-age`}
+        css={[
+          fieldCss,
+          css`
+            margin-top: var(--space_2);
+          `,
+        ]}
+      >
+        <p id={`${id}-age`} css={labelCss}>
+          나이대<small>선택</small>
+        </p>
+        <div css={chipsCss(3)}>
+          {AGES.map((ageRange) => (
+            <button
+              key={ageRange}
+              type="button"
+              aria-pressed={value.ageRange === ageRange}
+              onClick={() => onChange({ ageRange: value.ageRange === ageRange ? null : ageRange })}
+              css={chipCss}
+            >
+              {ageRange}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        role="group"
+        aria-labelledby={`${id}-sex`}
+        css={[
+          fieldCss,
+          css`
+            margin-top: var(--space_2);
+          `,
+        ]}
+      >
+        <p id={`${id}-sex`} css={labelCss}>
+          성별<small>선택</small>
+        </p>
+        <div css={chipsCss(2)}>
+          {SEXES.map(({ value: sex, label }) => (
+            <button
+              key={sex}
+              type="button"
+              aria-pressed={value.sex === sex}
+              onClick={() => onChange({ sex: value.sex === sex ? null : sex })}
+              css={chipCss}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};

@@ -1,10 +1,10 @@
-// 회원가입의 틀. /signup(계정과 약관) → /signup/info(닉네임과 식당). 소셜로 온 사람은 뒤의 한 화면만 적는다
+// 회원가입의 틀. 첫 화면은 아이디 /signup, 소셜 /signup/social. 둘째 화면은 같이 /signup/restaurant (BR-AUTH-0012)
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { signUp } from '../../api/authApi';
 import AuthLayout from '../../components/auth/AuthLayout';
-import { consented } from '../../components/auth/ProfileFields';
+import { needsConsent } from '../../components/auth/ProfileFields';
 import Loading from '../../components/common/Loading';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { useReturnAfterLogin } from '../../hooks/useReturnAfterLogin';
@@ -19,7 +19,9 @@ const EXPIRED = '시간이 지나 다시 확인해야 해요.';
 
 const SignUpPage = () => {
   const navigate = useNavigate();
-  const onInfo = useLocation().pathname === '/signup/info';
+  const { pathname } = useLocation();
+  const onSocial = pathname === '/signup/social';
+  const onLast = pathname === '/signup/restaurant';
   const queryClient = useQueryClient();
   const [values, setValues] = useState<SignUpValues>(EMPTY);
   const [errors, setErrors] = useState<SignUpErrors>({});
@@ -29,7 +31,7 @@ const SignUpPage = () => {
   const expired = saved !== null && isExpired(saved);
   const [social, setSocial] = useState(expired ? null : saved);
   // 적던 화면을 새로고침한 사람에게만 알린다. 그만뒀다가 나중에 [회원가입]을 누른 사람에게는 상관없다
-  const [notice, setNotice] = useState(expired && onInfo ? EXPIRED : '');
+  const [notice, setNotice] = useState(expired && (onSocial || onLast) ? EXPIRED : '');
   const leaveSocial = () => {
     clearSocialSignup();
     setSocial(null);
@@ -39,7 +41,12 @@ const SignUpPage = () => {
   }, []);
 
   // 가입하는 사이 뒤로 가기를 눌러 이미 옮겼으면 그대로 둔다
-  const backToAccount = () => window.location.pathname === '/signup/info' && navigate(-1);
+  const backToFirst = () => window.location.pathname === '/signup/restaurant' && navigate(-1);
+
+  // 돌아오면 고칠 칸이 화면 밖에 있을 수 있다
+  useEffect(() => {
+    document.querySelector<HTMLInputElement>('main input[aria-invalid=true]')?.focus();
+  }, [pathname]);
 
   // 같은 순간 두 번 눌러도 요청은 한 번만 간다 (isPending 은 다음 그리기 때 바뀐다)
   const sending = useRef(false);
@@ -49,9 +56,7 @@ const SignUpPage = () => {
       // 닉네임을 확인한 결과는 남긴다. 가입에 실패하면 바로 다시 누를 수 있어야 한다
       queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'availability' });
       const { id, password, emailToken, nickname, restaurant } = values;
-      const { optionalConsent, overseasConsent } = values;
-      // 골랐다가 앞 화면에서 동의를 풀었으면 보내지 않는다
-      const { ageRange, sex } = consented(values) ? values : { ageRange: null, sex: null };
+      const { ageRange, sex, optionalConsent, overseasConsent } = values;
       return signUp(
         social ? { signupToken: social.signupToken } : { id, password, emailToken },
         { nickname, restaurant, ageRange, sex, optionalConsent, overseasConsent },
@@ -79,13 +84,17 @@ const SignUpPage = () => {
         // 이메일을 확인한 지 60분이 지났거나 그사이 가입된 이메일이다
         setValues((v) => ({ ...v, emailToken: '', codeSentTo: '', code: '' }));
         setErrors({ email: error.message });
-        backToAccount();
+        backToFirst();
       } else if (error?.field === 'id') {
         setErrors({ id: error.message });
-        backToAccount();
-      } else if (error?.field === 'nickname' || error?.field === 'restaurant') {
-        setErrors({ [error.field]: error.message });
-      } else setFailed(getErrorMessage(err, '가입하지 못했어요. 다시 시도해 주세요.'));
+        backToFirst();
+      } else if (error?.field === 'nickname') {
+        setErrors({ nickname: error.message });
+        backToFirst();
+      } else if (error?.field === 'restaurant') {
+        setErrors({ restaurant: error.message });
+      } else
+        setFailed(error?.message ?? getErrorMessage(err, '가입하지 못했어요. 다시 시도해 주세요.'));
     },
   });
   const { leave, checking } = useReturnAfterLogin(isPending);
@@ -93,15 +102,17 @@ const SignUpPage = () => {
   if (checking) return <Loading />;
 
   // 첫 화면을 건너뛰어 주소로 들어오면 처음부터 한다. 이메일 확인이 만료돼 돌아가는 중에는 막지 않는다
+  const profileReady =
+    values.nickname && values.termsAgreed && values.over14 && !needsConsent(values);
   const accountReady =
-    values.emailToken &&
-    values.codeSentTo === values.email &&
-    isPassword(values.password) &&
-    values.password === values.passwordConfirm &&
-    values.termsAgreed &&
-    values.over14;
-  if (onInfo && !social && !accountReady && !errors.email) {
-    return <Navigate to="/signup" replace />;
+    social ||
+    (values.emailToken &&
+      values.codeSentTo === values.email &&
+      isPassword(values.password) &&
+      values.password === values.passwordConfirm);
+  if (onSocial && !social) return <Navigate to="/signup" replace />;
+  if (onLast && !(accountReady && profileReady) && !errors.email) {
+    return <Navigate to={social ? '/signup/social' : '/signup'} replace />;
   }
 
   const context: SignUpContext = {
@@ -118,10 +129,11 @@ const SignUpPage = () => {
       }));
     },
     social,
-    toInfo: () => {
-      leaveSocial();
+    toRestaurant: () => {
+      // 소셜로 확인하고도 아이디 가입을 적었으면 아이디로 가입한다
+      if (!onSocial) leaveSocial();
       setNotice('');
-      navigate('/signup/info');
+      navigate('/signup/restaurant');
     },
     notice,
     submit: () => {
@@ -135,7 +147,7 @@ const SignUpPage = () => {
   };
 
   return (
-    <AuthLayout onBack={onInfo ? () => navigate(-1) : undefined}>
+    <AuthLayout onBack={onSocial || onLast ? () => navigate(-1) : undefined}>
       <Outlet context={context} />
     </AuthLayout>
   );
