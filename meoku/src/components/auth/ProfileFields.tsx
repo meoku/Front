@@ -21,6 +21,9 @@ const SEXES = [
   { value: 'F', label: '여성' },
 ] as const;
 
+/** 다시 뽑기를 한 번 누르면 이만큼 다시 못 누른다 */
+const REROLL_WAIT_MS = 1000;
+
 const isNickname = (value: string) => /^[가-힣A-Za-z0-9]{2,12}$/.test(value);
 
 /** savedNickname: 이미 내가 쓰는 닉네임. 겹치는지 묻지 않는다 */
@@ -110,12 +113,14 @@ export const NicknameField = ({
     const before = value;
     setRolling(true);
     setRollFailed('');
+    const wait = new Promise((resolve) => setTimeout(resolve, REROLL_WAIT_MS));
     try {
       const nickname = await fetchNewNickname();
       if (latestNickname.current === before) onChange(nickname);
     } catch (err) {
       setRollFailed(getErrorMessage(err, '새 이름을 뽑지 못했어요. 직접 적어 주세요.'));
     }
+    await wait;
     setRolling(false);
   };
 
@@ -156,6 +161,7 @@ export const NicknameField = ({
         <button
           type="button"
           aria-label={failed ? '닉네임 다시 확인' : '닉네임 다시 뽑기'}
+          aria-disabled={rolling && !failed}
           onClick={failed ? onRecheck : reroll}
           css={iconButtonCss}
         >
