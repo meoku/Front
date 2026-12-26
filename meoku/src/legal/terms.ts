@@ -6,6 +6,7 @@ export const terms: LegalDocument = {
   title: '이용약관',
   versions: [
     {
+      version: '2026-12-26',
       effectiveDate: '[정해지면 넣음]',
       sections: [
         {

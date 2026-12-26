@@ -8,13 +8,16 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { footLinkCss, titleCss } from '../../components/auth/authStyles';
 import TextField from '../../components/auth/TextField';
 import { getErrorMessage } from '../../utils/apiError';
-import { isEmail } from '../../utils/email';
+import { EMAIL_MAX, isEmail } from '../../utils/email';
+import { overLimit } from '../../utils/textLimit';
 
 const FindPage = () => {
   const [email, setEmail] = useState('');
   const [emailWrong, setEmailWrong] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ state: 'good' | 'err'; text: string } | null>(null);
+
+  const tooLong = overLimit(email.trim(), EMAIL_MAX);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,15 +52,14 @@ const FindPage = () => {
           label="가입할 때 적은 이메일"
           type="email"
           autoComplete="email"
-          maxLength={100}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
             setEmailWrong(false);
             setNotice(null);
           }}
-          state={emailWrong ? 'err' : undefined}
-          message={emailWrong && '이메일 주소를 다시 확인해 주세요.'}
+          state={tooLong || emailWrong ? 'err' : undefined}
+          message={tooLong ?? (emailWrong && '이메일 주소를 다시 확인해 주세요.')}
         />
         <button
           type="submit"

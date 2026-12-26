@@ -16,10 +16,14 @@ import {
   titleCss,
   viewCss,
 } from '../../components/auth/authStyles';
-import ProfileFields, {
+import {
+  AgeSexFields,
   needsConsent,
+  NicknameField,
+  RestaurantField,
   useNicknameStatus,
 } from '../../components/auth/ProfileFields';
+import OptionalConsents from '../../components/auth/OptionalConsents';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { MyAccount } from '../../type/restaurant';
 import { getErrorMessage, getFieldError } from '../../utils/apiError';
@@ -41,9 +45,16 @@ const profileOf = (me: MyAccount): Profile => ({
   overseasConsent: me.overseasConsent,
 });
 
-/** 저장되는 값만 비교한다. 동의만 하고 고르지 않으면 저장할 것이 없다 (서버도 동의 시각을 남기지 않는다) */
+/** 저장되는 값만 비교한다 */
 const picked = (p: Profile) =>
-  JSON.stringify([p.nickname, p.restaurant?.addressCode, p.ageRange, p.sex]);
+  JSON.stringify([
+    p.nickname,
+    p.restaurant?.addressCode,
+    p.ageRange,
+    p.sex,
+    p.optionalConsent,
+    p.overseasConsent,
+  ]);
 
 const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const navigate = useNavigate();
@@ -54,19 +65,28 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const [pending, setPending] = useState(false);
   const [toast, setToast] = useState<{ done: boolean; text: string } | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
   const { status, mine: nicknameMine, recheck } = useNicknameStatus(value.nickname, me.nickname);
 
-  // 동의만 풀어도 누를 수 있어야 무엇을 할지 안내가 나온다
-  const changed = picked(value) !== picked(saved) || needsConsent(value);
-  const ready = changed && status === 'available' && !errors.nickname && !errors.restaurant;
+  const changed = picked(value) !== picked(saved);
+  const ready =
+    changed &&
+    status === 'available' &&
+    !errors.nickname &&
+    !errors.restaurant &&
+    !needsConsent(value);
 
-  // 다른 기기에서 고쳐 내 정보가 바뀌었으면, 여기서 고친 것이 없을 때만 새 값으로 맞춘다
+  // 다른 기기에서 고쳐 내 정보가 바뀌었으면 새 값으로 맞추고, 여기서 고친 칸만 남긴다.
+  // 다른 기기에서 푼 동의가 여기서 저장할 때 되살아나지 않게 한다
   const lastSaved = useRef(saved);
   useEffect(() => {
     const before = lastSaved.current;
     lastSaved.current = saved;
-    setValue((v) => (picked(v) === picked(before) ? saved : v));
+    setValue((v) => {
+      const mine = Object.entries(v).filter(
+        ([key, field]) => JSON.stringify(field) !== JSON.stringify(before[key as keyof Profile]),
+      );
+      return { ...saved, ...Object.fromEntries(mine) };
+    });
   }, [picked(saved)]);
 
   // 내 식당이 비공개가 되거나 없어졌으면 다시 고르게 한다 (BR-AUTH-0018)
@@ -86,7 +106,6 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready || pending) return;
-    if (needsConsent(value)) return setConsentMissing(true);
     setPending(true);
     setToast(null);
     try {
@@ -103,7 +122,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       } else
         setToast({
           done: false,
-          text: getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'),
+          text: error?.message ?? getErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'),
         });
     }
     setPending(false);
@@ -154,15 +173,47 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
         </div>
       </div>
       <form onSubmit={save} noValidate>
-        <ProfileFields
-          value={value}
-          onChange={change}
-          nicknameStatus={status}
-          nicknameMine={nicknameMine}
-          onRecheckNickname={recheck}
-          errors={{ nickname: errors.nickname, restaurant: errors.restaurant ?? lostNotice }}
-          consentMissing={consentMissing}
-        />
+        <div
+          css={css`
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+          `}
+        >
+          <NicknameField
+            value={value.nickname}
+            onChange={(nickname) => change({ nickname })}
+            status={status}
+            mine={nicknameMine}
+            onRecheck={recheck}
+            error={errors.nickname}
+          />
+          <RestaurantField
+            value={value.restaurant}
+            onChange={(restaurant) => change({ restaurant })}
+            error={errors.restaurant ?? lostNotice}
+          />
+          <AgeSexFields value={value} onChange={change} />
+        </div>
+        <div
+          role="group"
+          aria-label="나이대·성별 동의"
+          css={[
+            cardCss,
+            css`
+              margin-top: 20px;
+            `,
+          ]}
+        >
+          <OptionalConsents
+            optionalConsent={value.optionalConsent}
+            overseasConsent={value.overseasConsent}
+            onChange={change}
+            missing={needsConsent(value)}
+            onClearPicked={() => change({ ageRange: null, sex: null })}
+            member
+          />
+        </div>
         <button
           type="submit"
           disabled={!ready && !pending}
