@@ -1,5 +1,7 @@
 import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { TEMPLATE_NAME_MAX } from '../../utils/template';
+import { overText } from '../common/LimitText';
 import AdminButton from './AdminButton';
 import { inputCss, msgCss } from './adminStyles';
 
@@ -60,6 +62,10 @@ const AdminDialog = ({
   const id = useId();
   const [name, setName] = useState(initialName ?? '');
 
+  // 이름을 받는 창은 템플릿 이름뿐이다
+  const over = overText(name.trim(), TEMPLATE_NAME_MAX);
+  const message = over ?? error;
+
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -80,7 +86,7 @@ const AdminDialog = ({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!pending) onConfirm(name);
+          if (!pending && !over) onConfirm(name);
         }}
       >
         <h2 id={`${id}-title`} css={dialogTitleCss}>
@@ -102,14 +108,13 @@ const AdminDialog = ({
           <input
             type="text"
             aria-label="템플릿 이름"
-            aria-invalid={Boolean(error)}
+            aria-invalid={Boolean(message)}
             aria-describedby={`${id}-error`}
-            maxLength={30}
             value={name}
             onFocus={(e) => e.target.select()}
             onChange={(e) => setName(e.target.value)}
             css={[
-              inputCss(error ? 'err' : undefined),
+              inputCss(message ? 'err' : undefined),
               css`
                 margin-top: var(--space_4);
               `,
@@ -126,7 +131,7 @@ const AdminDialog = ({
             `,
           ]}
         >
-          {error}
+          {message}
         </p>
         <div
           css={css`
@@ -138,7 +143,7 @@ const AdminDialog = ({
           <AdminButton type="button" aria-disabled={pending} onClick={() => !pending && onCancel()}>
             {cancelText}
           </AdminButton>
-          <AdminButton type="submit" dark danger={danger} aria-disabled={pending}>
+          <AdminButton type="submit" dark danger={danger} aria-disabled={pending || Boolean(over)}>
             {confirmText}
           </AdminButton>
         </div>

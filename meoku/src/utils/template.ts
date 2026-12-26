@@ -179,6 +179,11 @@ export const moveItem = <T>(list: T[], from: number, to: number): T[] => {
   return [...rest.slice(0, to), list[from], ...rest.slice(to)];
 };
 
+/** 식사·코너 이름과 스티커 문구, 메뉴 이름의 글자 수 (DB 칸 크기와 같다) */
+export const NAME_MAX = 20;
+export const MENU_NAME_MAX = 50;
+export const TEMPLATE_NAME_MAX = 30;
+
 /** 이 화면에서 만들 수 있는 잘못만 본다. 나머지 규칙은 서버가 검사한다 */
 export const validateTemplate = ({ meals: allMeals, days }: TemplateDraft): TemplateError[] => {
   // 모든 요일에서 뺀 식사는 저장할 때 빠지므로 보지 않는다
@@ -191,6 +196,8 @@ export const validateTemplate = ({ meals: allMeals, days }: TemplateDraft): Temp
 const validateUsed = (meals: DraftMeal[], days: DraftDay[]): TemplateError[] => [
   ...meals.flatMap(({ id, name }, index): TemplateError[] => {
     if (!name.trim()) return [{ mealId: id, message: '식사 이름을 적어 주세요.' }];
+    if (name.trim().length > NAME_MAX)
+      return [{ mealId: id, message: `식사 이름은 ${NAME_MAX}자까지 쓸 수 있어요.` }];
     return meals.findIndex((meal) => meal.name.trim() === name.trim()) < index
       ? [{ mealId: id, message: '같은 식사 이름이 있어요.' }]
       : [];
@@ -199,11 +206,14 @@ const validateUsed = (meals: DraftMeal[], days: DraftDay[]): TemplateError[] => 
     ...(corners.length === 0
       ? [{ dayOfWeek, message: '요일마다 식사가 1개 이상 있어야 해요.' }]
       : []),
-    ...corners.flatMap(({ mealId, cornerName }, cornerIndex) =>
-      cornerName.trim()
-        ? []
-        : [{ dayOfWeek, mealId, cornerIndex, message: '코너 이름을 적어 주세요.' }],
-    ),
+    ...corners.flatMap(({ mealId, cornerName }, cornerIndex) => {
+      const { length } = cornerName.trim();
+      if (length > 0 && length <= NAME_MAX) return [];
+      const message = length
+        ? `코너 이름은 ${NAME_MAX}자까지 쓸 수 있어요.`
+        : '코너 이름을 적어 주세요.';
+      return [{ dayOfWeek, mealId, cornerIndex, message }];
+    }),
     ...meals.flatMap(({ id }) => {
       const inMeal = corners.filter((corner) => corner.mealId === id);
       return inMeal.length > 0 && inMeal.every((corner) => corner.mainMealYn === 'N')

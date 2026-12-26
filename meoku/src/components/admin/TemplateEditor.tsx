@@ -193,7 +193,7 @@ const TemplateEditor = ({
         `'${source.templateName}'의 저장된 내용을 복사해 만들어요.` +
         (unsaved ? ' 지금 화면에서 저장하지 않은 내용은 사라져요.' : ''),
       confirmText: '만들기',
-      initialName: initialName.slice(0, 30),
+      initialName,
       run: async (name) => {
         const created = await createTemplate(restaurantId, name, source.templateId);
         setTemplates((prev) => sortTemplates([...prev, created]));

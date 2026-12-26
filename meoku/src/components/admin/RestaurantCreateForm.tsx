@@ -1,8 +1,14 @@
 import { css } from '@emotion/react';
 import { FormEvent, useId, useState } from 'react';
-import { checkManagerId, checkRestaurantName, createRestaurant } from '../../api/adminApi';
+import {
+  checkManagerId,
+  checkRestaurantName,
+  createRestaurant,
+  RESTAURANT_NAME_MAX,
+} from '../../api/adminApi';
 import { isManagerId, useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
+import { overText } from '../common/LimitText';
 import AdminButton from './AdminButton';
 import AvailabilityField from './AvailabilityField';
 import { OneTimeSecret } from './TemporaryPassword';
@@ -21,8 +27,14 @@ const RestaurantCreateForm = ({ onCreated, onCancel }: RestaurantCreateFormProps
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const newName = name.trim();
+  const nameOver = overText(newName, RESTAURANT_NAME_MAX);
   const newId = managerId.trim();
-  const nameCheck = useAvailability(newName, newName !== '', 'name', checkRestaurantName);
+  const nameCheck = useAvailability(
+    newName,
+    newName !== '' && !nameOver,
+    'name',
+    checkRestaurantName,
+  );
   const idCheck = useAvailability(newId, isManagerId(newId), 'managerId', checkManagerId);
   const ready = nameCheck.status === 'available' && idCheck.status === 'available';
 
@@ -65,7 +77,7 @@ const RestaurantCreateForm = ({ onCreated, onCancel }: RestaurantCreateFormProps
           kind="restaurantName"
           status={nameCheck.status}
           onRecheck={nameCheck.recheck}
-          maxLength={50}
+          error={nameOver}
           autoFocus
           value={name}
           onChange={(e) => {

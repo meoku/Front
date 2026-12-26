@@ -1,7 +1,10 @@
 // 코너 스티커 창 (메뉴 등록, 캔버스 6-1과 같음)
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { NAME_MAX } from '../../utils/template';
+import { overText } from '../common/LimitText';
+import { ERROR } from './adminStyles';
 
 const STICKER_PRESETS = ['12월 특식', 'NEW', '인기'];
 const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
@@ -27,6 +30,7 @@ interface StickerPopoverProps {
 /** 스티커 글자를 고르거나 적는다. 바깥을 누르거나 Esc로 닫힌다 */
 const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps) => {
   const [draft, setDraft] = useState(value ?? '');
+  const noteId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -45,6 +49,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
     return () => document.removeEventListener('mousedown', onDown);
   }, [onClose]);
 
+  const over = overText(draft.trim(), NAME_MAX);
   const isPreset = STICKER_PRESETS.includes(draft);
   return (
     <div
@@ -203,7 +208,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
           margin-top: 8px;
           height: 32px;
           padding: 0 10px;
-          border: 1px solid var(--color_03);
+          border: 1px solid ${over ? ERROR : 'var(--color_03)'};
           border-radius: 8px;
         `}
       >
@@ -212,7 +217,8 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
           type="text"
           aria-label="스티커 문구"
           placeholder="스티커 문구"
-          maxLength={20}
+          aria-invalid={Boolean(over)}
+          aria-describedby={noteId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           css={css`
@@ -228,12 +234,26 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
         <span
           css={css`
             font-size: 11px;
-            color: var(--color_05);
+            color: ${over ? ERROR : 'var(--color_05)'};
           `}
         >
-          {draft.length}/20
+          {draft.trim().length}/{NAME_MAX}
         </span>
       </label>
+      {/* 아래 여백 안에 들어가 창 크기가 그대로다 */}
+      <p
+        id={noteId}
+        aria-live="polite"
+        css={css`
+          height: 18px;
+          margin: 2px 0 -6px;
+          font-size: 12px;
+          line-height: 18px;
+          color: ${ERROR};
+        `}
+      >
+        {over}
+      </p>
       <div
         css={css`
           display: flex;
@@ -262,8 +282,14 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
         </button>
         <button
           type="button"
-          onClick={() => onApply(draft.trim() || null)}
+          aria-disabled={Boolean(over)}
+          onClick={() => !over && onApply(draft.trim() || null)}
           css={css`
+            &[aria-disabled='true'] {
+              background: var(--color_02);
+              color: var(--color_05);
+              cursor: default;
+            }
             height: 36px;
             padding: 0 20px;
             border: none;

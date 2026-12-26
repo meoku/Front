@@ -10,6 +10,8 @@ import {
   DraftCorner,
   DraftMeal,
   fillMissingMeals,
+  MENU_NAME_MAX,
+  NAME_MAX,
 } from './template';
 
 /** date 가 속한 주의 월~일 'YYYY-MM-DD' 7개 */
@@ -236,6 +238,19 @@ export const toUploadPayload = (
       ),
     );
     for (const detail of written) {
+      const long =
+        ((detail.mealName ?? '').trim().length > NAME_MAX && ['식사 이름은', NAME_MAX]) ||
+        ((detail.menuDetailsName ?? '').trim().length > NAME_MAX && ['코너 이름은', NAME_MAX]) ||
+        (detail.subBridgeList.some(
+          (row) => (row.menuItemName ?? '').trim().length > MENU_NAME_MAX,
+        ) && ['메뉴 이름은', MENU_NAME_MAX]);
+      if (long) {
+        return {
+          payload: [],
+          error: `${label}의 ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 안내가 있는 칸을 줄여 주세요.`,
+          menuDate: day.menuDate,
+        };
+      }
       if (!hasText(detail.menuDetailsName)) {
         return {
           payload: [],

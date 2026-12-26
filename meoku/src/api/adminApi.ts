@@ -37,6 +37,9 @@ export interface Available {
   available: boolean;
 }
 
+/** 서버와 같은 식당 이름 길이 (BR-RESTAURANT-0004) */
+export const RESTAURANT_NAME_MAX = 50;
+
 export const checkRestaurantName = async (restaurantName: string): Promise<Available> => {
   const response = await axiosInstance.get<Available>('/admin/restaurants/check-name', {
     params: { restaurantName },
