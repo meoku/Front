@@ -9,11 +9,47 @@ import { BellIcon } from '../notice/NoticeBell';
 interface BubbleFieldProps {
   value: string;
   onChange: (value: string) => void;
-  /** 다른 공지의 말풍선이 떠 있어, 적으면 그것 대신 뜬다 */
-  replacing: boolean;
+  error?: string;
+  /** 지금 떠 있는 다른 공지의 제목 */
+  other?: string;
+  /** 저장하면 그것 대신 뜬다 */
+  replaces: boolean;
+  /** 종료일이 없어 끌 때까지 뜬다 */
+  endless: boolean;
+  /** 안내가 늘어도 아래가 밀리지 않게 네 줄 자리를 비운다 */
+  reserve: boolean;
 }
 
-const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
+const lineCss = css`
+  display: flex;
+  height: 20px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre;
+  color: var(--color_05);
+  /* 긴 제목만 줄고 뒷말은 늘 보인다 */
+  b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: var(--font_weight_bold);
+  }
+  span {
+    flex: none;
+  }
+`;
+
+const BubbleField = ({
+  value,
+  onChange,
+  error,
+  other,
+  replaces,
+  endless,
+  reserve,
+}: BubbleFieldProps) => {
   const id = useId();
   const [cut, setCut] = useState(false);
   // 한글을 조합하는 동안의 글. 조합이 끝난 뒤에 들어가는 만큼만 남긴다
@@ -44,26 +80,12 @@ const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        margin-top: 8px;
+        margin-top: 12px;
       `}
     >
-      <label
-        htmlFor={id}
-        css={css`
-          padding: 0 14px;
-          font-size: var(--font_size_14);
-          font-weight: var(--font_weight_bold);
-          line-height: 20px;
-          color: var(--color_06);
-        `}
-      >
-        먹구 말풍선 (선택)
-      </label>
       <div
         css={css`
           position: relative;
-          /* 넓은 카드에서도 이름 바로 아래에 모여 보인다 */
-          max-width: 410px;
           height: 168px;
           border-radius: 10px;
           background: var(--color_02);
@@ -96,7 +118,8 @@ const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
           <BellIcon />
           <textarea
             ref={fieldRef}
-            id={id}
+            aria-label="말풍선에 보일 말"
+            aria-invalid={Boolean(error)}
             data-guide-field="n-bubble"
             placeholder="말풍선에 보일 짧은 말"
             aria-describedby={`${id}-note`}
@@ -160,19 +183,41 @@ const BubbleField = ({ value, onChange, replacing }: BubbleFieldProps) => {
           `}
         />
       </div>
-      <div id={`${id}-note`} aria-live="polite">
+      <div
+        id={`${id}-note`}
+        aria-live="polite"
+        css={css`
+          min-height: ${reserve ? 88 : 0}px;
+        `}
+      >
         <FieldNote
+          error={error}
           hint={
             cut
               ? '말풍선에는 두 줄까지만 들어가요.'
-              : value && replacing
-                ? '저장하면 지금 떠 있는 말풍선 대신 떠요.'
-                : `한 줄에 ${BUBBLE_LINE}자, 두 줄까지 쓸 수 있어요.`
+              : `한 줄에 ${BUBBLE_LINE}자, 두 줄까지 쓸 수 있어요.`
           }
           css={css`
             padding: 0 14px;
           `}
         />
+        {(other || endless) && (
+          <div
+            css={css`
+              margin-top: 8px;
+            `}
+          >
+            {other && (
+              <p css={lineCss}>
+                <span>지금은 </span>
+                <b>{other}</b>
+                <span> 말풍선이 떠 있어요.</span>
+              </p>
+            )}
+            {other && replaces && <p css={lineCss}>저장하면 이 공지로 바뀌어요.</p>}
+            {endless && <p css={lineCss}>종료일이 없어 끌 때까지 계속 떠요.</p>}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -117,6 +117,8 @@ export const saveGuide = async (
 export interface NoticeDraft extends Pick<PublicNotice, 'title' | 'content' | 'pinnedYn'> {
   /** 빈 글이면 말풍선을 내린다 */
   bubbleText: string;
+  /** 빈 글이면 계속 게시 */
+  endDate: string;
 }
 
 export interface AdminNotice extends PublicNotice {
@@ -124,7 +126,7 @@ export interface AdminNotice extends PublicNotice {
   version: string;
 }
 
-/** 고정한 공지가 먼저, 그 안에서 최신순 전부 */
+/** 이용자에게 보이는 고정이 먼저, 나머지는 끝난 것도 함께 최신순 전부 */
 export const fetchNotices = async (restaurantId: number): Promise<AdminNotice[]> => {
   const response = await axiosInstance.get<AdminNotice[]>(`/restaurants/${restaurantId}/notices`);
   return Array.isArray(response.data) ? response.data : [];

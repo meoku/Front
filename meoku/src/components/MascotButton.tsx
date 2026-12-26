@@ -4,11 +4,12 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PublicRestaurant } from '../api/publicApi';
+import { PublicNotice, PublicRestaurant } from '../api/publicApi';
 import meokuFloatingButton from '../assets/meoku_floating_button.png';
 import { useNotices } from '../hooks/useNotices';
 import { usePopupBack } from '../hooks/usePopupBack';
 import { BUBBLE_TEXT_WIDTH, isBubbleClosed, rememberBubbleClosed } from '../utils/bubble';
+import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { restaurantTabs } from '../utils/restaurantTabs';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 import { BellIcon } from './notice/NoticeBell';
@@ -53,7 +54,7 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [closedId, setClosedId] = useState<number | null>(null);
+  const [closed, setClosed] = useState<PublicNotice | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   usePopupBack(() => setMenuOpen(false), menuOpen);
@@ -105,11 +106,17 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
   const hidden = isWriting(pathname) || typing;
   const bubble = notices.notices.find(({ bubbleText }) => bubbleText);
   const showBubble =
-    bubble !== undefined && bubble.noticeId !== closedId && !isBubbleClosed(bubble.noticeId);
+    bubble !== undefined &&
+    !(
+      bubble.noticeId === closed?.noticeId &&
+      bubble.bubbleText === closed.bubbleText &&
+      !isEnded(closed.endDate, seoulToday())
+    ) &&
+    !isBubbleClosed(bubble);
   const closeBubble = () => {
     if (!bubble) return;
-    rememberBubbleClosed(bubble.noticeId);
-    setClosedId(bubble.noticeId);
+    rememberBubbleClosed(bubble);
+    setClosed(bubble);
     // 누른 버튼이 사라지므로 초점을 먹구로 옮긴다. 공지 창을 닫아도 여기로 돌아온다
     buttonRef.current?.focus();
   };

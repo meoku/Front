@@ -5,6 +5,7 @@ import { lazy, ReactNode, Suspense, useId, useState } from 'react';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
+import { isEnded } from '../../utils/noticeEnd';
 import ErrorNotice from '../common/ErrorNotice';
 import { FieldNote } from '../common/LimitText';
 import Loading from '../common/Loading';
@@ -12,6 +13,7 @@ import ToggleSwitch from '../common/ToggleSwitch';
 import { noticeDateCss, PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
 import BubbleField from './BubbleField';
+import EndDatePicker from './EndDatePicker';
 import GuideCard from './GuideCard';
 import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
 
@@ -42,6 +44,23 @@ const formWidthCss = css`
   min-width: 0;
 `;
 
+/** 묶음의 한 줄: 왼쪽에 이름, 오른쪽 끝에 고르는 것 */
+const lineCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_bold);
+  color: var(--color_06);
+  /* 이름만. 스위치도 label 이다 */
+  label[for] {
+    flex: 1;
+    line-height: 28px;
+    cursor: pointer;
+  }
+`;
+
 /** 칸에 바로 붙는 안내 줄 */
 const noteCss = css`
   margin: -8px 0;
@@ -51,7 +70,7 @@ const noteCss = css`
 const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   const id = useId();
   const panel = Boolean(footer);
-  const contentHeight = panel ? 180 : 240;
+  const contentHeight = panel ? 180 : 296;
   const [pending, setPending] = useState<number | 'new' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const errorOf = (field: string) => editor.errors.find((e) => e.field === field);
@@ -95,6 +114,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
     date: string;
     pinned: boolean;
     bubble: boolean;
+    ended: boolean;
   }[] = [
     ...(editor.selected === 'new'
       ? [
@@ -104,60 +124,108 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
             date: dotDate(formatDate(new Date())),
             pinned: false,
             bubble: false,
+            ended: false,
           },
         ]
       : []),
-    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn, bubbleText }) => ({
-      noticeId,
-      title,
-      date: dotDate(createdDate),
-      pinned: pinnedYn === 'Y',
-      bubble: Boolean(bubbleText),
-    })),
+    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn, bubbleText, endDate }) => {
+      const ended = isEnded(endDate, editor.today);
+      return {
+        noticeId,
+        title,
+        date: dotDate(createdDate),
+        // 핀과 말풍선 그림은 지금 이용자에게 보이는 공지에만 붙는다
+        pinned: pinnedYn === 'Y' && !ended,
+        bubble: Boolean(bubbleText) && !ended,
+        ended,
+      };
+    }),
   ];
 
-  // 지우기와 떨어뜨려 카드 머리 줄에 둔다. 미리보기 칸은 머리 줄이 없어 제목 아래 줄 끝에 둔다
-  const pinSwitch = (
+  const { draft } = editor;
+  const endError = errorOf('end')?.message;
+  // 공지가 이용자에게 어떻게 보일지 정하는 묶음
+  const settings = (
     <div
       css={css`
-        display: flex;
-        flex: none;
-        align-items: center;
-        font-size: var(--font_size_14);
-        font-weight: var(--font_weight_bold);
-        color: var(--color_06);
+        flex: 0 1000 410px;
+        min-width: 340px;
       `}
     >
-      <label
-        htmlFor={`${id}-pin`}
+      <div
         css={css`
-          padding-right: 8px;
-          line-height: 24px;
-          cursor: pointer;
+          position: relative;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          padding: 16px 14px;
+          border: var(--border_default);
+          border-radius: 10px;
         `}
       >
-        상단 고정
-      </label>
-      <ToggleSwitch
-        id={`${id}-pin`}
-        checked={editor.draft.pinnedYn === 'Y'}
-        onToggle={(on) => editor.setDraft({ ...editor.draft, pinnedYn: on ? 'Y' : 'N' })}
-      />
+        <div css={lineCss}>
+          공지 종료일
+          <EndDatePicker
+            // 다른 공지를 고르면 열린 달력을 닫는다
+            key={editor.loads}
+            value={draft.endDate}
+            today={editor.today}
+            describedBy={`${id}-end`}
+            onChange={(endDate) => editor.setDraft((prev) => ({ ...prev, endDate }))}
+          />
+        </div>
+        {/* 줄 사이의 빈 곳에 들어가 아래 줄을 밀지 않는다 */}
+        <div
+          id={`${id}-end`}
+          aria-live="polite"
+          css={css`
+            position: absolute;
+            top: 46px;
+            left: 14px;
+          `}
+        >
+          {(endError || isEnded(draft.endDate, editor.today)) && (
+            <FieldNote
+              error={endError}
+              hint="이용자에게 안 보여요. 종료일을 바꾸면 다시 올라가요."
+              css={css`
+                padding: 0;
+              `}
+            />
+          )}
+        </div>
+        <div css={lineCss}>
+          <label htmlFor={`${id}-pin`}>상단 고정</label>
+          <ToggleSwitch
+            id={`${id}-pin`}
+            checked={draft.pinnedYn === 'Y'}
+            onToggle={(on) => editor.setDraft((prev) => ({ ...prev, pinnedYn: on ? 'Y' : 'N' }))}
+          />
+        </div>
+        <div css={lineCss}>
+          <label htmlFor={`${id}-bubble`}>먹구 말풍선으로도 알리기</label>
+          <ToggleSwitch
+            id={`${id}-bubble`}
+            checked={draft.bubbleOn}
+            onToggle={editor.setBubbleOn}
+          />
+        </div>
+      </div>
+      {draft.bubbleOn && (
+        <BubbleField
+          // 다른 공지를 고르면 앞 공지에서 뜬 안내를 버린다
+          key={editor.loads}
+          value={draft.bubbleText}
+          onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
+          error={errorOf('bubble')?.message}
+          other={editor.otherBubble?.title}
+          replaces={!endError}
+          endless={!draft.endDate}
+          reserve={panel}
+        />
+      )}
     </div>
-  );
-  const titleNote = (
-    <FieldNote
-      id={`${id}-err-title`}
-      error={errorOf('title')?.message}
-      hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
-      css={[
-        noteCss,
-        panel &&
-          css`
-            margin: 0;
-          `,
-      ]}
-    />
   );
 
   const form = (
@@ -177,22 +245,12 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           `,
         ]}
       />
-      {panel ? (
-        <div
-          css={css`
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            height: 24px;
-            margin: -4px 0;
-          `}
-        >
-          {titleNote}
-          {pinSwitch}
-        </div>
-      ) : (
-        titleNote
-      )}
+      <FieldNote
+        id={`${id}-err-title`}
+        error={errorOf('title')?.message}
+        hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
+        css={noteCss}
+      />
       <Suspense
         fallback={
           <div
@@ -223,18 +281,13 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         hint={`${editor.contentText.length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
-      <BubbleField
-        // 다른 공지를 고르면 앞 공지에서 뜬 안내를 버린다
-        key={editor.selected}
-        value={editor.draft.bubbleText}
-        onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
-        replacing={editor.otherBubble}
-      />
+      {panel && settings}
       <div
         css={css`
           display: flex;
           align-items: center;
           gap: 8px;
+          min-height: 44px;
           margin-top: 12px;
         `}
       >
@@ -273,7 +326,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           overflow-y: auto;
         `}
       >
-        {rows.map(({ noticeId, title, date, pinned, bubble }) => (
+        {rows.map(({ noticeId, title, date, pinned, bubble, ended }) => (
           <li key={noticeId}>
             <button
               type="button"
@@ -324,9 +377,19 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
                 }
               `}
             >
-              <b>{title}</b>
+              <b style={ended ? { color: 'var(--color_05)' } : undefined}>{title}</b>
               <span css={noticeDateCss}>
                 {date}
+                {ended && (
+                  <strong
+                    css={css`
+                      margin-left: 4px;
+                      font-weight: var(--font_weight_bold);
+                    `}
+                  >
+                    끝남
+                  </strong>
+                )}
                 {pinned && <PinMark />}
                 {bubble && (
                   <MessageCircle size={14} strokeWidth={2} role="img" aria-label="먹구 말풍선" />
@@ -358,8 +421,28 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
             <GuideCard title="올린 공지" css={listWidthCss}>
               {list}
             </GuideCard>
-            <GuideCard title="공지 쓰기" action={pinSwitch} css={formWidthCss}>
-              {form}
+            <GuideCard title="공지 쓰기" css={formWidthCss}>
+              <div
+                css={css`
+                  display: flex;
+                  align-items: flex-start;
+                  gap: 24px;
+                `}
+              >
+                {/* 창이 좁아지면 오른쪽이 340 까지 먼저 줄고 그다음 왼쪽이 준다 */}
+                <div
+                  css={[
+                    columnCss,
+                    css`
+                      flex: 1 1 584px;
+                      min-width: 0;
+                    `,
+                  ]}
+                >
+                  {form}
+                </div>
+                {settings}
+              </div>
             </GuideCard>
           </>
         )}
@@ -383,7 +466,11 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
       {deleting && (
         <AdminDialog
           title="이 공지를 지울까요?"
-          description="지우면 되살릴 수 없어요."
+          description={
+            editor.current?.bubbleText && !isEnded(editor.current.endDate, editor.today)
+              ? '지우면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
+              : '지우면 되살릴 수 없어요.'
+          }
           confirmText="지우기"
           danger
           onCancel={() => setDeleting(false)}

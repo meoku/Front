@@ -1,4 +1,7 @@
 // 먹구 말풍선 문구 (BR-NOTICE-0011): 한 줄 14자, 2줄. 서버(NoticeService)와 DB 칸(29자)의 제한과 같아야 한다
+import { PublicNotice } from '../api/publicApi';
+import { isEnded, seoulToday } from './noticeEnd';
+
 export const BUBBLE_LINE = 14;
 const BUBBLE_LINES = 2;
 /** 말풍선의 글 자리. 글꼴이 없어 맑은 고딕으로 보여도 한글 14자(196)가 들어간다 */
@@ -86,20 +89,28 @@ export const fitBubble = (
   return { text: prev, caret: Math.min(caret, prev.length), cut: true };
 };
 
-// 닫은 말풍선은 그 브라우저에서 다시 뜨지 않는다. 공지 번호로 기억해 문구를 고쳐도 같다
+/** 제목이 말풍선에 다 들어가면 그 글, 아니면 빈 글 */
+export const bubbleOfTitle = (title: string) => {
+  const { text, cut } = fitBubble('', title, title.length);
+  return cut ? '' : text;
+};
+
+type Bubble = Pick<PublicNotice, 'noticeId' | 'bubbleText' | 'endDate'>;
+// 닫은 말풍선은 그 브라우저에서 다시 뜨지 않는다. 문구가 바뀌었거나 끝난 공지를 다시 올리면 뜬다 (BR-NOTICE-0013)
 const closedKey = (noticeId: number) => `noticeBubbleClosed:${noticeId}`;
 
-export const isBubbleClosed = (noticeId: number) => {
+export const isBubbleClosed = ({ noticeId, bubbleText }: Bubble) => {
   try {
-    return localStorage.getItem(closedKey(noticeId)) !== null;
+    const closed = JSON.parse(localStorage.getItem(closedKey(noticeId)) ?? 'null');
+    return closed?.bubbleText === bubbleText && !isEnded(closed.endDate, seoulToday());
   } catch {
     return false;
   }
 };
 
-export const rememberBubbleClosed = (noticeId: number) => {
+export const rememberBubbleClosed = ({ noticeId, bubbleText, endDate }: Bubble) => {
   try {
-    localStorage.setItem(closedKey(noticeId), '1');
+    localStorage.setItem(closedKey(noticeId), JSON.stringify({ bubbleText, endDate }));
   } catch {
     // 기억하지 못하면 다음에 다시 뜰 뿐이다
   }

@@ -4,13 +4,11 @@ import { ReactNode, useId } from 'react';
 
 interface GuideCardProps {
   title: string;
-  /** 머리 줄 오른쪽 끝 */
-  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-const GuideCard = ({ title, action, className, children }: GuideCardProps) => {
+const GuideCard = ({ title, className, children }: GuideCardProps) => {
   const id = useId();
   return (
     <section
@@ -21,16 +19,16 @@ const GuideCard = ({ title, action, className, children }: GuideCardProps) => {
         border: var(--border_default);
         border-radius: var(--radius_card);
         background: var(--background_color_02);
-        overflow: hidden;
       `}
     >
       <div
         css={css`
           display: flex;
           align-items: center;
-          justify-content: space-between;
           height: 44px;
           padding: 0 20px;
+          /* 날짜 고르기가 카드 밖으로 나가도 잘리지 않게 자르지 않고 머리 띠를 둥글린다 */
+          border-radius: var(--radius_card_inner) var(--radius_card_inner) 0 0;
           background: var(--color_02);
         `}
       >
@@ -45,7 +43,6 @@ const GuideCard = ({ title, action, className, children }: GuideCardProps) => {
         >
           {title}
         </h2>
-        {action}
       </div>
       <div
         css={css`
