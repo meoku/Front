@@ -1,4 +1,4 @@
-// 공지 고치는 칸의 상태 (SCR-NOTICE-0005, BR-NOTICE-0007·0009·0010). 식당 안내·미리보기가 같이 쓴다
+// 공지 고치는 칸의 상태 (SCR-NOTICE-0005, BR-NOTICE-0007·0009·0010·0011). 식당 안내·미리보기가 같이 쓴다
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -15,11 +15,12 @@ import { getErrorMessage, getErrorStatus } from '../utils/apiError';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
 
-const EMPTY: NoticeDraft = { title: '', content: '', pinnedYn: 'N' };
-const draftOf = ({ title, content, pinnedYn }: AdminNotice): NoticeDraft => ({
+const EMPTY: NoticeDraft = { title: '', content: '', pinnedYn: 'N', bubbleText: '' };
+const draftOf = ({ title, content, pinnedYn, bubbleText = '' }: AdminNotice): NoticeDraft => ({
   title,
   content,
   pinnedYn,
+  bubbleText,
 });
 /** 서버와 같은 순서: 고정한 공지가 먼저, 그 안에서 최신순 */
 const byPinned = (a: AdminNotice, b: AdminNotice) =>
@@ -56,7 +57,10 @@ export const useNoticeEditor = (restaurantId: number) => {
   const changed =
     draft.title !== base.title ||
     draft.content !== base.content ||
-    draft.pinnedYn !== base.pinnedYn;
+    draft.pinnedYn !== base.pinnedYn ||
+    draft.bubbleText !== base.bubbleText;
+  /** 지금 말풍선이 떠 있는 다른 공지. 이 공지에 문구를 적어 저장하면 내려간다 */
+  const otherBubble = list.find((n) => n.bubbleText && n.noticeId !== current?.noticeId);
 
   /** 고른 글로 칸을 다시 깐다. 없으면 맨 위 글, 0개면 새 공지 */
   const select = (target: number | 'new', from: AdminNotice[] = list) => {
@@ -126,7 +130,11 @@ export const useNoticeEditor = (restaurantId: number) => {
     // 보낸 대상(번호 또는 새 공지)을 기준으로 처리한다
     onSuccess: (saved, { target, sent }) => {
       const others = latestList().filter((n) => n.noticeId !== saved.noticeId);
-      setList([...others, saved].sort(byPinned));
+      // 말풍선이 옮겨 오면 앞 공지의 문구와 version 도 바뀐다. 문구는 바로 비우고 version 은 새로 받는다
+      const moved = Boolean(saved.bubbleText) && others.some((n) => n.bubbleText);
+      const rest = moved ? others.map((n) => ({ ...n, bubbleText: undefined })) : others;
+      setList([...rest, saved].sort(byPinned));
+      if (moved) query.refetch();
       const stillHere =
         target === 'new' ? selectedRef.current === 'new' : selectedRef.current === target.noticeId;
       if (stillHere) {
@@ -203,6 +211,7 @@ export const useNoticeEditor = (restaurantId: number) => {
     setDraft,
     errors,
     changed,
+    otherBubble,
     select,
     submit,
     remove: () => current && !remove.isPending && !save.isPending && remove.mutate(current),

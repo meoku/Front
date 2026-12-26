@@ -25,6 +25,7 @@ import { fetchMyAccount } from '../../api/userApi';
 import RestaurantPicker from '../../components/auth/RestaurantPicker';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
+import MascotButton from '../../components/MascotButton';
 import LoadingPage from '../../components/common/LoadingPage';
 import Toast from '../../components/admin/Toast';
 import { myAccountQuery } from '../../hooks/useMyAccount';
@@ -183,6 +184,7 @@ const RestaurantGate = () => {
     return (
       <>
         <Outlet key={data.addressCode} context={context} />
+        <MascotButton key={`mascot-${data.addressCode}`} restaurant={data} />
         {/* 뒤로 가면 보던 자리로, 새로 열면 맨 위로. 브라우저에 맡기면 가끔 맨 위로 간다 */}
         <ScrollRestoration />
         {savingPick && <Loading />}

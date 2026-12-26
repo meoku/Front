@@ -53,6 +53,8 @@ export interface PublicNotice {
   content: string;
   /** Y 면 목록 맨 위에 고정 */
   pinnedYn: 'Y' | 'N';
+  /** 먹구 말풍선에 보일 말. 한 식당에 한 공지만 있다 */
+  bubbleText?: string;
   /** '2026-12-25' */
   createdDate: string;
 }

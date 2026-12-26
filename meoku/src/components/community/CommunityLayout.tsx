@@ -1,4 +1,4 @@
-// 게시판·메뉴 제안 화면의 머리, 탭, 공지 창, 맨 아래 배너. 모바일의 떠 있는 버튼은 두지 않는다
+// 게시판·메뉴 제안 화면의 머리, 탭, 공지 창, 맨 아래 배너
 import { css } from '@emotion/react';
 import { ReactNode } from 'react';
 import { isMobile } from 'react-device-detect';

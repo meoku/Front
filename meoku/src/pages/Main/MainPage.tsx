@@ -9,7 +9,6 @@ import RestaurantName from '../../components/restaurant/RestaurantName';
 import RestaurantTabs from '../../components/restaurant/RestaurantTabs';
 import WeekMenu from '../../components/menu/WeekMenu';
 import { MenuLikes } from '../../components/menu/WeekMenuBoard';
-import FloatingButton from '../../components/FloatingButton';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
 import BriefingBox from '../../components/guide/BriefingBox';
@@ -24,7 +23,6 @@ import WeatherBox from '../../components/guide/WeatherBox';
 import { hasTemperature, useWeather } from '../../hooks/useWeather';
 import { ReactNode } from 'react';
 import { mondayOf, sheetsForWeek } from '../../utils/briefing';
-import { restaurantTabs } from '../../utils/restaurantTabs';
 
 /** 관리자 "메인 화면"(SCR-NOTICE-0006): 고칠 곳만 또렷하고 나머지는 흐리며 눌리지 않는다 */
 export interface MainEdit {
@@ -155,11 +153,6 @@ const MainPage = ({ restaurant, canSwitch, edit, likes }: MainPageProps) => {
       {edit?.origin ?? <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} />}
       <SiteFooter dim={editing} weatherSource={showWeather} />
       {notices.view?.kind === 'list' && <NoticeSheet notices={notices} />}
-      {!editing && (
-        <FloatingButton
-          suggestionTo={restaurantTabs(restaurant).find(({ key }) => key === 'suggestion')?.to}
-        />
-      )}
     </div>
   );
 };

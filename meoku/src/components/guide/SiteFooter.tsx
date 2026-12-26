@@ -24,8 +24,8 @@ const SiteFooter = ({ mobile = false, dim = false, weatherSource = false }: Site
         ${mobile
           ? css`
               margin-top: 40px;
-              /* 떠 있는 버튼(아래 20 + 48)이 글을 가리지 않게 */
-              padding: 28px 24px 68px;
+              /* 떠 있는 먹구·말풍선(MascotButton)과 아래에 붙은 칸이 글을 가리지 않게 */
+              padding: 28px 24px calc(var(--mascot-space, 68px) + var(--bottom-bar, 0px));
             `
           : css`
               margin-top: 64px;

@@ -1,6 +1,6 @@
 // 공지 고치는 칸 (SCR-NOTICE-0005). 식당 안내(2-12 공지 탭)와 미리보기(2-10)가 같이 쓴다
 import { css } from '@emotion/react';
-import { Plus } from 'lucide-react';
+import { MessageCircle, Plus } from 'lucide-react';
 import { ReactNode, useId, useState } from 'react';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { dotDate } from '../../utils/briefing';
@@ -11,6 +11,7 @@ import Loading from '../common/Loading';
 import ToggleSwitch from '../common/ToggleSwitch';
 import { noticeDateCss, PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
+import BubbleField from './BubbleField';
 import GuideCard from './GuideCard';
 import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
 
@@ -80,7 +81,13 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   );
 
   // 새로 쓰는 공지도 목록 맨 위에 골라진 줄로 보인다
-  const rows: { noticeId: number | 'new'; title: string; date: string; pinned: boolean }[] = [
+  const rows: {
+    noticeId: number | 'new';
+    title: string;
+    date: string;
+    pinned: boolean;
+    bubble: boolean;
+  }[] = [
     ...(editor.selected === 'new'
       ? [
           {
@@ -88,14 +95,16 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
             title: editor.draft.title.trim() || '새 공지',
             date: dotDate(formatDate(new Date())),
             pinned: false,
+            bubble: false,
           },
         ]
       : []),
-    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn }) => ({
+    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn, bubbleText }) => ({
       noticeId,
       title,
       date: dotDate(createdDate),
       pinned: pinnedYn === 'Y',
+      bubble: Boolean(bubbleText),
     })),
   ];
 
@@ -200,6 +209,13 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         hint={`${editor.draft.content.trim().length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
+      <BubbleField
+        // 다른 공지를 고르면 앞 공지에서 뜬 안내를 버린다
+        key={editor.selected}
+        value={editor.draft.bubbleText}
+        onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
+        replacing={editor.otherBubble?.title}
+      />
       <div
         css={css`
           display: flex;
@@ -243,7 +259,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           overflow-y: auto;
         `}
       >
-        {rows.map(({ noticeId, title, date, pinned }) => (
+        {rows.map(({ noticeId, title, date, pinned, bubble }) => (
           <li key={noticeId}>
             <button
               type="button"
@@ -298,6 +314,9 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
               <span css={noticeDateCss}>
                 {date}
                 {pinned && <PinMark />}
+                {bubble && (
+                  <MessageCircle size={14} strokeWidth={2} role="img" aria-label="먹구 말풍선" />
+                )}
               </span>
             </button>
           </li>
