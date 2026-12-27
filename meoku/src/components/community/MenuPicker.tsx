@@ -1,7 +1,7 @@
 // 앵콜로 청할 메뉴 고르기: 나왔던 메뉴를 검색해 하나 고른다 (REQ-0002)
 import { css } from '@emotion/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { MouseEvent, useEffect, useId, useRef, useState } from 'react';
 import { fetchServedMenus, ServedMenu } from '../../api/communityApi';
 import { failOffline } from '../../hooks/useCommunity';
 import { servedText } from '../../utils/postText';
@@ -49,6 +49,8 @@ const resultsCss = css`
   box-sizing: border-box;
   height: 156px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color_03) transparent;
   border: var(--border_default);
   border-radius: 10px;
   background: var(--background_color_02);
@@ -73,7 +75,8 @@ const pressRowCss = css`
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  &:hover,
+  /* 결과 줄은 마우스와 화살표가 같은 한 줄을 고르므로 고른 줄만 칠한다 */
+  &:not([role='option']):hover,
   &[aria-selected='true'] {
     background: var(--background_color_01);
   }
@@ -92,6 +95,9 @@ const actionCss = css`
 const noticeCss = css`
   color: var(--color_05);
 `;
+
+/** 화살표로 목록이 밀릴 때 사파리는 가만히 있는 마우스에도 움직임을 보낸다 */
+const moved = (e: MouseEvent) => e.movementX !== 0 || e.movementY !== 0;
 
 interface MenuPickerProps {
   /** 검색 칸의 id. 칸 이름(label)이 가리킨다 */
@@ -369,6 +375,7 @@ const MenuPicker = ({
                 id={optionId(0)}
                 role="option"
                 aria-selected={active === 0}
+                onMouseMove={(e) => moved(e) && setActive(0)}
                 onClick={onNewMenu}
                 css={[rowCss, pressRowCss, actionCss]}
               >
@@ -392,6 +399,7 @@ const MenuPicker = ({
                     id={optionId(index)}
                     role="option"
                     aria-selected={active === index}
+                    onMouseMove={(e) => moved(e) && setActive(index)}
                     onClick={actions[index]}
                     css={[
                       rowCss,

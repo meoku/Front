@@ -54,7 +54,7 @@ const typeCss = css`
   cursor: pointer;
   &:has(:focus-visible) {
     outline: 2px solid var(--color_06);
-    outline-offset: -4px;
+    outline-offset: 0;
   }
   /* 보이지 않지만 화살표 키로 고를 수 있다 */
   input {
@@ -350,6 +350,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
             <input
               id={fieldId}
               type="text"
+              autoComplete="off"
               aria-invalid={Boolean(nameOver)}
               aria-describedby={`${id}-name-note`}
               autoFocus={focusField.current}

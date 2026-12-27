@@ -1,6 +1,6 @@
 // 게시판·제안의 창. PC는 가운데, 모바일은 아래에서 올라온다. 초점 가두기와 되돌리기는 브라우저 dialog 가 한다
 import { css, keyframes } from '@emotion/react';
-import { ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { isMobile } from 'react-device-detect';
 import { usePopupBack } from '../../hooks/usePopupBack';
 import { buttonCss, dangerButtonCss } from './communityStyles';
@@ -62,6 +62,7 @@ const CommunityDialog = ({
   className,
 }: CommunityDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const pressedOutside = useRef(false);
   usePopupBack(onClose);
   const id = useId();
@@ -71,6 +72,15 @@ const CommunityDialog = ({
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
+
+  // 누른 버튼이 없어지며 다른 내용으로 바뀌면 초점이 창 밖으로 빠진다. 새 제목으로 옮긴다
+  useEffect(() => {
+    const heading = titleRef.current;
+    if (!heading || document.activeElement !== document.body) return;
+    // 늘 붙여 두면 창이 열릴 때의 첫 초점이 제목으로 갈 수 있다
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [title]);
 
   return (
     <dialog
@@ -111,8 +121,10 @@ const CommunityDialog = ({
       ]}
     >
       <h2
+        ref={titleRef}
         id={id}
         css={css`
+          outline: none;
           font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_20)'};
           font-weight: var(--font_weight_bold);
           color: #000;
