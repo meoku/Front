@@ -42,7 +42,7 @@ export const showMenuLike = (
 
 /** 보고 있는 메뉴들의 또 먹고 싶어요 */
 export const useMenuLikes = (
-  { memberId, canTry, run, openLogin }: ReturnType<typeof useMemberAction>,
+  { memberId, canTry, blocked, run, openLogin }: ReturnType<typeof useMemberAction>,
   ids: number[],
 ) => {
   const { restaurant, notify } = useRestaurant();
@@ -81,10 +81,21 @@ export const useMenuLikes = (
 
   // 지금 상태를 알기 전에는 누를 수 없다. 내가 누른 것을 못 불러왔으면 안 누른 것으로 본다
   const loaded = !counts.isPending && (memberId === undefined || !mine.isPending);
+  const onPress = (menuItemId: number) => {
+    if (blocked) return () => notify(`${blocked}.`);
+    if (!canTry || !loaded) return undefined;
+    if (!counts.data)
+      return () => {
+        notify('불러오지 못했어요. 다시 눌러 주세요.');
+        counts.refetch();
+      };
+    return () => toggle(menuItemId);
+  };
   return {
     get,
-    toggle: canTry && loaded ? toggle : undefined,
-    /** 수를 못 불러오면 하트 없이 메뉴 이름만 보인다 */
-    failed: counts.isError && !counts.data,
+    /** 누르면 할 일. 누를 수 없는 사람에게는 까닭을 알리고, 아직 불러오는 중이면 없다 */
+    onPress,
+    /** 수를 알고 있다 */
+    counted: counts.data !== undefined,
   };
 };

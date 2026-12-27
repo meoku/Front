@@ -157,7 +157,6 @@ const MobileMealMenu = ({ day, meal, first, newTagIds, corners }: MobileMealMenu
                 corners &&
                 index === 0 &&
                 sticker &&
-                isMainCorner(detail) &&
                 css`
                   padding-top: 40px;
                 `

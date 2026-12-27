@@ -8,12 +8,11 @@ import { isNotFound, useMemberAction } from './useCommunity';
 import { Like, useLike } from './useLike';
 
 export interface CornerLike {
-  count: number;
+  /** 못 불러왔으면 없다 */
+  count?: number;
   liked: boolean;
-  /** 내가 누른 것을 아직 모르면 없다 */
+  /** 내가 누른 것을 아직 모르면 없다. 누를 수 없는 사람에게는 까닭을 알린다 */
   onToggle?: () => void;
-  /** 누를 수 없는 사람에게는 수만 보인다 */
-  readOnly?: boolean;
 }
 
 const idOf = ({ menuDate, mealName, cornerName }: CornerKey) =>
@@ -21,7 +20,7 @@ const idOf = ({ menuDate, mealName, cornerName }: CornerKey) =>
 
 /** 보는 주의 맛있어요. 코너를 넘기면 그 코너의 엄지를 준다. 없으면 엄지를 그리지 않는다 */
 export const useCornerLikes = (
-  { memberId, canTry, run, openLogin }: ReturnType<typeof useMemberAction>,
+  { memberId, canTry, blocked, run, openLogin }: ReturnType<typeof useMemberAction>,
   date: Date,
 ) => {
   const { restaurant, notify } = useRestaurant();
@@ -76,22 +75,25 @@ export const useCornerLikes = (
     );
   };
 
-  // 내가 누른 것을 알기 전에는 누를 수 없다
-  const known = memberId === undefined || mine.data !== undefined;
+  const onPress = (corner: CornerKey, current: Like) => {
+    if (blocked) return () => notify(`${blocked}.`);
+    // 내가 누른 것을 알기 전에는 누를 수 없다
+    if (!canTry || counts.isPending || (memberId !== undefined && mine.isPending)) return undefined;
+    if (!counts.data || (memberId !== undefined && !mine.data))
+      return () => {
+        notify('불러오지 못했어요. 다시 눌러 주세요.');
+        if (!counts.data) counts.refetch();
+        if (memberId !== undefined && !mine.data) mine.refetch();
+      };
+    return () => toggle(corner, current);
+  };
 
   return (corner: CornerKey): CornerLike | undefined => {
     // 앞날의 코너에는 맛있어요가 없다
     if (corner.menuDate > formatDate(new Date())) return undefined;
     const id = idOf(corner);
-    // 못 불러오면 수 없이 엄지만 보인다
-    const count = counts.data?.[id] ?? 0;
-    if (!canTry || (mine.isError && !mine.data))
-      return count > 0 ? { count, liked: false, readOnly: true } : undefined;
+    const count = counts.data && (counts.data[id] ?? 0);
     const liked = memberId !== undefined && Boolean(mine.data?.includes(id));
-    return {
-      count,
-      liked,
-      onToggle: known ? () => toggle(corner, { count, liked }) : undefined,
-    };
+    return { count, liked, onToggle: onPress(corner, { count: count ?? 0, liked }) };
   };
 };

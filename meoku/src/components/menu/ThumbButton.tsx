@@ -43,10 +43,10 @@ interface ThumbButtonProps {
   className?: string;
 }
 
-/** 수가 0이면 엄지만. 수가 생겨도 엄지가 밀리지 않게 자리를 비워 둔다. 좁으면 수가 엄지 아래로 간다 */
+/** 엄지와 누른 사람 수. 0도 적는다. 좁으면 수가 엄지 아래로 간다 */
 const ThumbButton = ({
   corner,
-  like: { count, liked, onToggle, readOnly },
+  like: { count, liked, onToggle },
   width,
   height,
   className,
@@ -60,39 +60,34 @@ const ThumbButton = ({
     flex-direction: ${narrow ? 'column' : 'row'};
     align-items: center;
     justify-content: ${narrow ? 'center' : 'flex-start'};
-    gap: ${narrow ? 0 : 3}px;
+    gap: ${narrow ? 0 : 4}px;
     width: ${width}px;
     height: ${height}px;
-    padding: ${narrow ? 0 : `0 0 0 ${height / 2 - 10}px`};
+    padding: ${narrow ? 0 : `0 0 0 ${height / 2 - 14}px`};
     border: 0;
     border-radius: ${narrow ? 10 : height / 2}px;
     background: none;
     font-family: inherit;
-    font-size: var(--font_size_12);
+    font-size: ${narrow ? 'var(--font_size_12)' : 'var(--font_size_14)'};
+    font-weight: var(--font_weight_bold);
     font-variant-numeric: tabular-nums;
     line-height: 14px;
-    color: ${liked ? 'var(--color_06)' : 'var(--color_05)'};
+    color: var(--color_06);
   `;
-  const label = `${cornerLabel(corner)} 맛있어요${count > 0 ? ` ${count}명` : ''}`;
+  const label = `${cornerLabel(corner)} 맛있어요${count === undefined ? '' : ` ${count}명`}`;
   const content = (
     <>
-      <Thumb liked={liked} popping={pressed && liked} size={18} />
+      <Thumb liked={liked} popping={pressed && liked} size={narrow ? 18 : 20} />
       <span
         css={css`
           min-height: 14px;
           white-space: nowrap;
         `}
       >
-        {count > 999 ? '999+' : count > 0 && count}
+        {count !== undefined && (count > 999 ? '999+' : count)}
       </span>
     </>
   );
-  if (readOnly)
-    return (
-      <span role="img" aria-label={label} className={className} css={boxCss}>
-        {content}
-      </span>
-    );
   return (
     <button
       type="button"

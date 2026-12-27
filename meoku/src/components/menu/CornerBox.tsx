@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 import { isMobile } from 'react-device-detect';
 import { CornerKey } from '../../api/communityApi';
 import { CornerLike } from '../../hooks/useCornerLikes';
-import { BoardDetail, isMainCorner } from '../../utils/menuSections';
+import { BoardDetail } from '../../utils/menuSections';
 import ThumbButton, { cornerLabel } from './ThumbButton';
 
 /** 식단표에서 코너로 하는 일. 관리자 미리보기에는 넘기지 않는다 */
@@ -81,12 +81,12 @@ export const CornerTitle = ({
 }) => {
   const key = keyOf(corner);
   if (!corner.actions || !key) return <>{children}</>;
-  const like = isMainCorner(corner.detail) ? corner.actions.like(key) : undefined;
+  const like = corner.actions.like(key);
   const [thumbWidth, height, right] = isMobile
-    ? [60, 44, 4]
+    ? [74, 44, 2]
     : width && width < 220
       ? [28, 36, 6]
-      : [60, 36, 4];
+      : [66, 36, 2];
   return (
     <div
       css={css`

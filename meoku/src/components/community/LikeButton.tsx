@@ -91,7 +91,7 @@ const flyingCss = css`
 `;
 
 const hoverCss = css`
-  border-radius: 10px;
+  background: var(--background_color_02);
   @media (hover: hover) {
     &:hover {
       background: var(--background_color_01);
@@ -156,46 +156,87 @@ const VARIANTS = {
     `,
     button: null,
   },
-  /** 메뉴 상세의 대표 메뉴 이름 옆 */
-  title: {
-    iconSize: 24,
+  /** 메뉴 상세 맨 아래의 큰 버튼. 대표 메뉴의 하트 */
+  main: {
+    iconSize: 20,
     box: css`
-      min-width: 44px;
-      height: 44px;
-      padding: 0 8px;
+      gap: 8px;
+      width: 100%;
+      height: ${isMobile ? 48 : 52}px;
+      border: var(--border_default);
+      border-radius: ${isMobile ? 'var(--radius_mobile)' : 'var(--radius_widget)'};
       font-size: var(--font_size_16);
+      font-weight: var(--font_weight_bold);
+      color: var(--color_06);
+      &[aria-pressed='true'] {
+        border-color: var(--color_01);
+        color: var(--color_01);
+      }
     `,
-    button: hoverCss,
+    button: css`
+      ${hoverCss}
+      &:focus-visible {
+        border-radius: ${isMobile ? 'var(--radius_mobile)' : 'var(--radius_widget)'};
+      }
+    `,
   },
-  /** 메뉴 상세의 함께 나오는 메뉴. 이름까지 한 번에 눌린다 */
+  /** 메뉴 상세의 함께 나오는 메뉴. 상자를 누른다 */
   side: {
-    iconSize: 18,
+    iconSize: 14,
     box: css`
-      min-height: 44px;
-      padding: 0 8px;
-      font-size: var(--font_size_14);
+      position: relative;
+      gap: ${isMobile ? 4 : 5}px;
+      min-height: ${isMobile ? 32 : 34}px;
+      padding: 0 8px 0 ${isMobile ? 10 : 12}px;
+      border: var(--border_default);
+      border-radius: 8px;
+      font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
       text-align: left;
       overflow-wrap: anywhere;
       & > span:first-of-type {
         color: var(--color_06);
+      }
+      & > span:last-of-type {
+        min-width: 8px;
+        font-size: var(--font_size_12);
+      }
+      /* 상자 사이의 틈까지 눌린다 */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
       }
     `,
     button: hoverCss,
   },
 };
 
-export const Heart = () => (
+const Heart = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
   </svg>
 );
 
+const MainText = ({ count }: { count?: number }) => (
+  <>
+    좋아요
+    <span
+      css={css`
+        margin-left: 8px;
+      `}
+    >
+      {count}
+    </span>
+  </>
+);
+
 interface LikeButtonProps {
-  count: number;
+  /** 아직 모르면 없다 */
+  count?: number;
   liked: boolean;
   /** 한 화면에 여럿이면 무엇의 좋아요인지. 화면 읽기 프로그램이 읽는다 */
   name?: string;
-  /** 없으면 누를 수 없고 하트와 수만 보인다 */
+  /** 없으면 누를 수 없고 하트와 수만 보인다. 상세 창은 불러오는 중에만 없다 */
   onToggle?: () => void;
   variant: keyof typeof VARIANTS;
 }
@@ -204,7 +245,8 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
   // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
   const [pressed, setPressed] = useState(false);
   const flying = pressed && liked;
-  const isMenu = variant !== 'post' && variant !== 'card';
+  const inDetail = variant === 'main' || variant === 'side';
+  const isMenu = inDetail || variant === 'row';
   const { iconSize, box, button } = VARIANTS[variant];
 
   const content = (
@@ -231,14 +273,20 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
           min-width: 16px;
           text-align: left;
           font-variant-numeric: tabular-nums;
-          ${liked && 'color: var(--color_06);'}
+          ${liked && variant !== 'main' && 'color: var(--color_06);'}
         `}
       >
-        {isMenu && count === 0 ? '' : count}
+        {variant === 'main' ? (
+          <MainText count={count} />
+        ) : variant === 'row' && count === 0 ? (
+          ''
+        ) : (
+          count
+        )}
       </span>
     </>
   );
-  const label = `${name ? `${name} ` : ''}${isMenu ? `또 먹고 싶어요 ${count}명` : `좋아요 ${count}개`}`;
+  const label = `${name ? `${name} ` : ''}${isMenu ? `${inDetail ? '좋아요' : '또 먹고 싶어요'}${count === undefined ? '' : ` ${count}명`}` : `좋아요 ${count}개`}`;
 
   return onToggle ? (
     <button
