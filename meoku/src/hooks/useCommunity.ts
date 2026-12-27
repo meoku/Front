@@ -9,6 +9,7 @@ import {
   Post,
   PostKind,
   PostPage,
+  SuggestionType,
 } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
 import { getErrorStatus } from '../utils/apiError';
@@ -46,11 +47,25 @@ export const postKey = (addressCode: string, postId: number, viewer?: string) =>
   viewer,
 ];
 
-export const usePosts = (addressCode: string, kind: PostKind, popular = false) => {
+export const usePosts = (
+  addressCode: string,
+  kind: PostKind,
+  popular = false,
+  type?: SuggestionType,
+) => {
   const { ready, member, viewer } = useViewer();
   const query = useInfiniteQuery({
-    queryKey: ['community', addressCode, 'posts', kind, popular ? 'popular' : 'recent', viewer],
-    queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, popular, pageParam),
+    // 보는 사람은 맨 뒤에 둔다. usePostLike 가 마지막 값으로 고른다
+    queryKey: [
+      'community',
+      addressCode,
+      'posts',
+      kind,
+      popular ? 'popular' : 'recent',
+      type ?? 'all',
+      viewer,
+    ],
+    queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, popular, type, pageParam),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,

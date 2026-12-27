@@ -10,7 +10,8 @@ interface RestaurantTabsProps {
   mobile?: boolean;
 }
 
-const pcTabCss = css`
+// 탭의 모양은 제안하기 창의 종류 고르기도 같이 쓴다
+export const pcTabCss = css`
   display: flex;
   align-items: center;
   padding: 0 2px;
@@ -25,13 +26,13 @@ const pcTabCss = css`
   }
 `;
 
-const pcOnCss = css`
+export const pcOnCss = css`
   font-weight: var(--font_weight_bold);
   color: var(--color_01);
   box-shadow: inset 0 -2px 0 var(--color_01);
 `;
 
-const mobileTabCss = css`
+export const mobileTabCss = css`
   display: flex;
   flex: none;
   align-items: center;
@@ -41,7 +42,7 @@ const mobileTabCss = css`
   white-space: nowrap;
 `;
 
-const mobileOnCss = css`
+export const mobileOnCss = css`
   font-weight: var(--font_weight_bold);
   color: var(--color_06);
   box-shadow: inset 0 -2px 0 var(--color_06);

@@ -4,14 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { deletePost, Post, reportPost } from '../../api/communityApi';
+import { deletePost, Post, reportPost, SuggestionType } from '../../api/communityApi';
 import { ConfirmDialog } from '../../components/community/CommunityDialog';
 import CommunityLayout from '../../components/community/CommunityLayout';
+import EncoreLine from '../../components/community/EncoreLine';
 import LikeButton from '../../components/community/LikeButton';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
 import SuggestionDialog from '../../components/community/SuggestionDialog';
+import SuggestionTypeSelect from '../../components/community/SuggestionTypeSelect';
 import {
   answerCss,
   buttonCss,
@@ -37,7 +39,15 @@ import {
 } from '../../hooks/useCommunity';
 import { useDraft } from '../../hooks/useDraft';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
-import { ANSWER_STATUS, hiddenNotice, postDay, writerName } from '../../utils/postText';
+import {
+  ANSWER_STATUS,
+  emptySuggestions,
+  hiddenNotice,
+  postDay,
+  TYPE_PARAMS,
+  typeOfParam,
+  writerName,
+} from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
 
 const PAGE_SIZE = 20;
@@ -120,7 +130,9 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
   const toggleLike = usePostLike(addressCode, onExpired);
   const param = useParams().postId;
   const openedId = param === undefined ? undefined : Number(param);
-  const recent = useSearchParams()[0].get('sort') === 'recent';
+  const [params] = useSearchParams();
+  const recent = params.get('sort') === 'recent';
+  const type = typeOfParam(params.get('type'));
 
   const {
     data,
@@ -131,7 +143,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = usePosts(addressCode, 'SUGGESTION', !recent);
+  } = usePosts(addressCode, 'SUGGESTION', !recent, type);
   // 인기순은 한 번에 받아 나눠 보인다
   const [count, setCount] = useState(PAGE_SIZE);
   // 순서와 상관없이 맨 위에 두는 제안: 방금 쓴 것, 주소로 열었는데 첫 목록에 없는 것
@@ -167,12 +179,22 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     } else setTopId(id);
   }, [listed]);
 
-  /** 펼친 제안과 순서는 주소에 둔다. 보던 자리는 그대로다 */
-  const show = (postId?: number, byRecent = recent) => {
+  /** 펼친 제안, 순서, 종류는 주소에 둔다. 보던 자리는 그대로다 */
+  const show = (
+    postId?: number,
+    {
+      byRecent = recent,
+      ofType = type,
+    }: { byRecent?: boolean; ofType?: SuggestionType | null } = {},
+  ) => {
     // 볼 수 없다는 안내는 다른 것을 누르면 없앤다
     if (topMissing) setTopId(undefined);
+    const query = new URLSearchParams();
+    if (byRecent) query.set('sort', 'recent');
+    if (ofType) query.set('type', TYPE_PARAMS[ofType]);
+    const search = query.toString();
     navigate(
-      `/restaurants/${addressCode}/suggestions${postId === undefined ? '' : `/${postId}`}${byRecent ? '?sort=recent' : ''}`,
+      `/restaurants/${addressCode}/suggestions${postId === undefined ? '' : `/${postId}`}${search && `?${search}`}`,
       { replace: true, preventScrollReset: true },
     );
   };
@@ -237,6 +259,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
               </span>
             )}
           </div>
+          {post.suggestionType === 'ENCORE' && <EncoreLine served={post.lastServed} label />}
           {post.content && (
             <Reason
               text={post.content}
@@ -329,7 +352,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
         {top.isError && !top.data && !topMissing && <ErrorNotice onRetry={() => top.refetch()} />}
         <div css={panelCss}>
           {shown.length === 0 ? (
-            <p css={emptyCss}>아직 제안이 없어요.</p>
+            <p css={emptyCss}>{emptySuggestions(type)}</p>
           ) : (
             <ul
               css={css`
@@ -386,7 +409,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           <button
             type="button"
             aria-pressed={!recent}
-            onClick={() => show(undefined, false)}
+            onClick={() => show(undefined, { byRecent: false })}
             css={segmentCss}
           >
             인기순
@@ -394,11 +417,23 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           <button
             type="button"
             aria-pressed={recent}
-            onClick={() => show(undefined, true)}
+            onClick={() => show(undefined, { byRecent: true })}
             css={segmentCss}
           >
             최신순
           </button>
+          <SuggestionTypeSelect
+            type={type}
+            onChange={(next) => {
+              // 맨 위에 따로 둔 제안이 다른 종류의 목록에 남지 않게 한다
+              setTopId(undefined);
+              setCount(PAGE_SIZE);
+              show(undefined, { ofType: next ?? null });
+            }}
+            css={css`
+              margin-left: ${isMobile ? 0 : 8}px;
+            `}
+          />
         </div>
         {canTry && (
           <button
@@ -420,9 +455,12 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             setWriting('');
           }}
           onSaved={async (saved) => {
-            if (!editing) {
+            // 고른 종류가 아니면 전체로 바꿔 방금 쓰거나 고친 것이 보이게 한다
+            const otherType = type !== undefined && saved.suggestionType !== type;
+            if (otherType) setCount(PAGE_SIZE);
+            if (!editing || otherType) {
               setTopId(saved.postId);
-              show();
+              show(undefined, { ofType: otherType ? null : type });
             }
             await refresh();
           }}
