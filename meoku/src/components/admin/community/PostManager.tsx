@@ -13,18 +13,23 @@ import {
   reportsQuery,
   setPostHidden,
 } from '../../../api/communityAdminApi';
-import { PostKind } from '../../../api/communityApi';
+import { PostKind, SuggestionType } from '../../../api/communityApi';
 import { getErrorMessage, getErrorStatus } from '../../../utils/apiError';
 import {
   ANSWER_STATUS,
+  emptySuggestions,
   postDay,
   postTime,
   REPORT_REASONS,
+  TYPE_PARAMS,
+  typeOfParam,
   writerName,
 } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import { emptyCss, metaCss, tagCss, themeTagCss } from '../../community/communityStyles';
+import EncoreLine from '../../community/EncoreLine';
+import SuggestionTypeSelect from '../../community/SuggestionTypeSelect';
 import AdminButton from '../AdminButton';
 import Toast from '../Toast';
 import { dotCss, panelCss, toolbarCss, toolTabCss } from '../adminStyles';
@@ -121,6 +126,16 @@ const ListItem = ({ post, kind, selected, onSelect }: ListItemProps) => (
         color: var(--color_05);
       `}
     >
+      {post.suggestionType === 'ENCORE' && (
+        <b
+          css={css`
+            font-weight: var(--font_weight_bold);
+            color: var(--color_06);
+          `}
+        >
+          앵콜
+        </b>
+      )}
       {!post.locked && <span>{writerName(post.nickname)}</span>}
       <span>{postDay(post.createdDate)}</span>
       {!post.locked && <span>좋아요 {post.likeCount}</span>}
@@ -286,6 +301,7 @@ const PostDetail = ({
         </h1>
         {post.hiddenBy && <span css={tagCss}>숨김</span>}
       </div>
+      {post.suggestionType === 'ENCORE' && <EncoreLine served={post.lastServed} label />}
       <div css={metaCss}>
         <b>{writerName(post.nickname)}</b>
         <span>{postTime(post.createdDate)}</span>
@@ -387,6 +403,11 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   }));
   const [tab, setTab] = useState<Tab | null>(opened.tab);
   const kind: PostKind = tab === 'board' ? 'BOARD' : 'SUGGESTION';
+  const [type, setType] = useState<SuggestionType | undefined>(() =>
+    typeOfParam(params.get('type')),
+  );
+  /** 목록에 거는 종류. 게시판에는 걸지 않는다 */
+  const listType = kind === 'SUGGESTION' ? type : undefined;
   const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>(
     opened.postId && isPostTab(opened.tab) ? { [kind]: opened.postId } : {},
   );
@@ -430,8 +451,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     isFetchingNextPage,
     isFetchNextPageError,
   } = useInfiniteQuery({
-    queryKey: ['adminCommunity', restaurantId, 'posts', kind],
-    queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, kind, pageParam),
+    queryKey: ['adminCommunity', restaurantId, 'posts', kind, listType ?? 'all'],
+    queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, kind, listType, pageParam),
     enabled: tab !== 'reaction',
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
@@ -483,7 +504,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   ) : (
     <section aria-label={kind === 'BOARD' ? '글 목록' : '제안 목록'} css={listCss}>
       {posts.length === 0 && (
-        <p css={emptyCss}>아직 {kind === 'BOARD' ? '글이' : '제안이'} 없어요.</p>
+        <p css={emptyCss}>{kind === 'BOARD' ? '아직 글이 없어요.' : emptySuggestions(listType)}</p>
       )}
       {posts.map((post) => (
         <ListItem
@@ -524,6 +545,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
       (prev) => {
         // 최고 관리자가 고른 식당(restaurantId)은 그대로 둔다
         prev.set('tab', tab);
+        if (tab === 'suggestion' && type) prev.set('type', TYPE_PARAMS[type]);
+        else prev.delete('type');
         if (shownId) prev.set('post', String(shownId));
         else prev.delete('post');
         if (commentId) prev.set('comment', String(commentId));
@@ -532,10 +555,12 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
       },
       { replace: true },
     );
-  }, [tab, shownId, commentId, setParams]);
+  }, [tab, type, shownId, commentId, setParams]);
   const shownKind = (tab === 'report' && pickedReport?.kind) || kind;
   const on = (kind === 'BOARD' ? boardYn : suggestionYn) === 'Y';
-  const empty = isPostTab(tab) && posts?.length === 0;
+  // 종류를 골라 0개인 것은 제안이 아예 없는 것이 아니다
+  const empty = isPostTab(tab) && !listType && posts?.length === 0;
+  const typeShown = tab === 'suggestion' && (on || !empty);
   const tabs: { key: Tab; label: string }[] = [
     { key: 'suggestion', label: '메뉴 제안' },
     { key: 'board', label: '이용자 게시판' },
@@ -604,13 +629,32 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           color: var(--color_05);
         `}
       >
-        <CommunitySwitch
-          restaurantId={restaurantId}
-          settings={settings}
-          field={kind === 'BOARD' ? 'boardYn' : 'suggestionYn'}
-          name={kind === 'BOARD' ? '이용자 게시판' : '메뉴 제안'}
-          hidden={!isPostTab(tab)}
-        />
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            /* 고르는 칸을 아래 목록의 오른쪽 끝에 맞춘다 */
+            ${typeShown && 'width: 420px;'}
+          `}
+        >
+          <CommunitySwitch
+            restaurantId={restaurantId}
+            settings={settings}
+            field={kind === 'BOARD' ? 'boardYn' : 'suggestionYn'}
+            name={kind === 'BOARD' ? '이용자 게시판' : '메뉴 제안'}
+            hidden={!isPostTab(tab)}
+          />
+          {typeShown && (
+            <SuggestionTypeSelect
+              type={type}
+              onChange={setType}
+              css={css`
+                height: 36px;
+              `}
+            />
+          )}
+        </div>
         {isPostTab(tab) && !on && posts && posts.length > 0 && (
           <span>
             지금은 이용자에게 안 보여요. 켜면 남은 {kind === 'BOARD' ? '글이' : '제안이'} 다시
