@@ -35,7 +35,7 @@ const SiteFooter = ({ mobile = false, dim = false, weatherSource = false }: Site
     >
       <Dim on={dim}>
         <img
-          src="/icMain.svg"
+          src="/icMain.png"
           alt=""
           css={css`
             display: block;

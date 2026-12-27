@@ -40,21 +40,21 @@ export default defineConfig({
         theme_color: '#000000',
         icons: [
           {
-            src: 'icMain144.svg',
+            src: 'icMain144.png',
             sizes: '144x144',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'icMain192.svg',
+            src: 'icMain192.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'icMain512.svg',
+            src: 'icMain512.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any',
           },
         ],

@@ -1,6 +1,6 @@
 import { css } from '@emotion/react';
 import { Link } from 'react-router-dom';
-import icNav from '../../assets/icNav.svg';
+import icNav from '../../assets/icNav.png';
 import { buttonCss, primaryButtonCss } from '../../components/community/communityStyles';
 
 const NotFoundPage = () => {

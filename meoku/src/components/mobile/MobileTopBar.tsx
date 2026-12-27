@@ -2,7 +2,7 @@ import { css, Global } from '@emotion/react';
 import { ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
-import icNav from '../../assets/icNav.svg';
+import icNav from '../../assets/icNav.png';
 import { logout } from '../../api/authApi';
 import { Avatar } from '../auth/ProfileMenu';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
@@ -107,6 +107,7 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
               margin-left: 10px;
               /* 누르는 곳은 44, 보이는 크기는 그대로 */
               padding: 6px 0;
+              object-fit: contain;
             `}
             src={icNav}
             alt="먹어요 구내식당 홈"

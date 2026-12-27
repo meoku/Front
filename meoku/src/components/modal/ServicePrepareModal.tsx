@@ -22,10 +22,11 @@ const ServicePrepareModal = ({ isOpen, onClose }: ServicePrepareModalProps) => {
         `}
       >
         <img
-          src="/icMain.svg"
+          src="/icMain.png"
           css={css`
             width: 57px;
             height: 63px;
+            object-fit: contain;
             margin-top: 48px;
           `}
         />

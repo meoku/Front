@@ -1,5 +1,5 @@
 import { css } from '@emotion/react';
-import icNav from '../assets/icNav.svg';
+import icNav from '../assets/icNav.png';
 import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
