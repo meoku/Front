@@ -1,6 +1,6 @@
 // 관리 화면의 이용자 의견
 import axiosInstance from './axiosConfig';
-import { AnswerStatus, Post, PostKind, ReportReason } from './communityApi';
+import { AnswerStatus, Post, PostKind, ReportReason, SuggestionType } from './communityApi';
 
 export interface CommunitySettings {
   boardYn: 'Y' | 'N';
@@ -72,9 +72,14 @@ export interface AdminPost extends Omit<Post, 'title'> {
 export const fetchAdminPosts = async (
   restaurantId: number,
   kind: PostKind,
+  suggestionType?: SuggestionType,
   before?: number,
 ): Promise<{ items: AdminPost[]; hasMore: boolean }> =>
-  (await axiosInstance.get(`${path(restaurantId)}/posts`, { params: { kind, before } })).data;
+  (
+    await axiosInstance.get(`${path(restaurantId)}/posts`, {
+      params: { kind, suggestionType, before },
+    })
+  ).data;
 
 export const fetchAdminPost = async (restaurantId: number, postId: number): Promise<AdminPost> =>
   (await axiosInstance.get<AdminPost>(`${path(restaurantId)}/posts/${postId}`)).data;

@@ -1,4 +1,4 @@
-import { AnswerStatus, ReportReason } from '../api/communityApi';
+import { AnswerStatus, LastServed, ReportReason, SuggestionType } from '../api/communityApi';
 
 /** 탈퇴한 사람의 글은 남고 이름만 바뀐다 (BR-COMMUNITY-0009) */
 export const writerName = (nickname: string | null) => nickname ?? '탈퇴한 회원';
@@ -16,6 +16,28 @@ export const postDay = (createdDate: string) => {
 /** '10.01 12:48' */
 export const postTime = (createdDate: string) =>
   `${postDay(createdDate)} ${createdDate.slice(11, 16)}`;
+
+/** '09.15 (화) 점심 한식' */
+export const servedText = ({ date, meal, corner }: LastServed) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const weekday = '일월화수목금토'[new Date(year, month - 1, day).getDay()];
+  return `${postDay(date)} (${weekday}) ${meal} ${corner}`;
+};
+
+/** 주소에 적는 제안의 종류 */
+export const TYPE_PARAMS: Record<SuggestionType, string> = { ENCORE: 'encore', NEW_MENU: 'new' };
+
+/** 모르는 값이면 전체 */
+export const typeOfParam = (param: string | null) =>
+  (Object.keys(TYPE_PARAMS) as SuggestionType[]).find((type) => TYPE_PARAMS[type] === param);
+
+/** 목록이 비었을 때 */
+export const emptySuggestions = (type?: SuggestionType) =>
+  type === undefined
+    ? '아직 제안이 없어요.'
+    : type === 'ENCORE'
+      ? '아직 앵콜 요청이 없어요.'
+      : '아직 새 메뉴 제안이 없어요.';
 
 /** 제안에 식당이 답한 상태 (BR-COMMUNITY-0013) */
 export const ANSWER_STATUS: Record<AnswerStatus, string> = {

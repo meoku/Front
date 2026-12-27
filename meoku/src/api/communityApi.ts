@@ -5,6 +5,24 @@ export type PostKind = 'BOARD' | 'SUGGESTION';
 
 export type AnswerStatus = 'REVIEWING' | 'PLANNED' | 'DIFFICULT';
 
+/** 제안의 종류: 앵콜 요청, 새 메뉴 제안 */
+export type SuggestionType = 'ENCORE' | 'NEW_MENU';
+
+/** 메뉴가 마지막으로 나온 날('YYYY-MM-DD')과 식사, 코너 */
+export interface LastServed {
+  date: string;
+  meal: string;
+  corner: string;
+}
+
+/** 앵콜로 청하는 메뉴 */
+export interface ServedMenu {
+  menuItemId: number;
+  name: string;
+  /** 고른 뒤에 나온 식단이 모두 지워졌으면 null */
+  lastServed: LastServed | null;
+}
+
 export interface Post {
   postId: number;
   kind: PostKind;
@@ -26,6 +44,11 @@ export interface Post {
   hidden: 'ADMIN' | 'REPORT' | null;
   answerStatus: AnswerStatus | null;
   answerText: string | null;
+  /** 제안에만 있다 */
+  suggestionType: SuggestionType | null;
+  /** 앵콜에만 있다 */
+  menuItemId: number | null;
+  lastServed: LastServed | null;
 }
 
 export interface PostPage {
@@ -45,10 +68,11 @@ export const fetchPosts = async (
   member: boolean,
   kind: PostKind,
   popular: boolean,
+  suggestionType?: SuggestionType,
   before?: number,
 ): Promise<PostPage> => {
   const response = await axiosInstance.get<PostPage>(postsPath(addressCode, member), {
-    params: { kind, before, sort: popular ? 'popular' : undefined },
+    params: { kind, suggestionType, before, sort: popular ? 'popular' : undefined },
   });
   return response.data;
 };
@@ -62,9 +86,21 @@ export const fetchPost = async (
   return response.data;
 };
 
+/** 오늘까지 나온 메뉴를 이름으로 찾는다. 20개까지 */
+export const fetchServedMenus = async (addressCode: string, word: string): Promise<ServedMenu[]> =>
+  (
+    await axiosInstance.get<ServedMenu[]>(
+      `/community/${encodeURIComponent(addressCode)}/served-menus`,
+      { params: { q: word } },
+    )
+  ).data;
+
 export interface PostText {
   title: string;
   content: string;
+  /** 제안의 종류와 앵콜로 청하는 메뉴. 앵콜의 title 은 서버가 메뉴 이름으로 넣는다 */
+  suggestionType?: SuggestionType;
+  menuItemId?: number;
 }
 
 export const writePost = async (
