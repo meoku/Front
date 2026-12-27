@@ -1,8 +1,7 @@
-// 코너 맛있어요. 식단표의 엄지 (REQ-0001, BR-COMMUNITY-0019)
+// 코너 추천. 식단표의 엄지 (REQ-0001, BR-COMMUNITY-0019)
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CornerKey, fetchCornerLikes, fetchMyCornerLikes, likeCorner } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
-import { formatDate } from '../utils/dateUtils';
 import { weekDates } from '../utils/menuWeek';
 import { isNotFound, useMemberAction } from './useCommunity';
 import { Like, useLike } from './useLike';
@@ -18,7 +17,7 @@ export interface CornerLike {
 const idOf = ({ menuDate, mealName, cornerName }: CornerKey) =>
   [menuDate, mealName, cornerName].join('\n');
 
-/** 보는 주의 맛있어요. 코너를 넘기면 그 코너의 엄지를 준다. 없으면 엄지를 그리지 않는다 */
+/** 보는 주의 코너 추천. 코너를 넘기면 그 코너의 엄지를 준다 */
 export const useCornerLikes = (
   { memberId, canTry, blocked, run, openLogin }: ReturnType<typeof useMemberAction>,
   date: Date,
@@ -88,9 +87,7 @@ export const useCornerLikes = (
     return () => toggle(corner, current);
   };
 
-  return (corner: CornerKey): CornerLike | undefined => {
-    // 앞날의 코너에는 맛있어요가 없다
-    if (corner.menuDate > formatDate(new Date())) return undefined;
+  return (corner: CornerKey): CornerLike => {
     const id = idOf(corner);
     const count = counts.data && (counts.data[id] ?? 0);
     const liked = memberId !== undefined && Boolean(mine.data?.includes(id));

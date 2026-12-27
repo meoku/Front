@@ -186,7 +186,7 @@ export interface CornerKey {
 export const likeCorner = (addressCode: string, corner: CornerKey, liked: boolean) =>
   sendLike(`/community/${encodeURIComponent(addressCode)}/corner-likes`, liked, corner);
 
-/** 코너마다 맛있어요 수. 0인 코너는 없다. 14일까지 */
+/** 코너마다 추천 수. 0인 코너는 없다. 14일까지 */
 export const fetchCornerLikes = async (addressCode: string, from: string, to: string) =>
   (
     await axiosInstance.get<(CornerKey & { likeCount: number })[]>(
@@ -195,7 +195,7 @@ export const fetchCornerLikes = async (addressCode: string, from: string, to: st
     )
   ).data;
 
-/** 내가 맛있어요를 누른 코너 */
+/** 내가 추천한 코너 */
 export const fetchMyCornerLikes = async (addressCode: string, from: string, to: string) =>
   (
     await axiosInstance.get<CornerKey[]>(

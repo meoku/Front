@@ -10,8 +10,8 @@ import ThumbButton, { cornerLabel } from './ThumbButton';
 /** 식단표에서 코너로 하는 일. 관리자 미리보기에는 넘기지 않는다 */
 export interface CornerActions {
   open: (corner: CornerKey) => void;
-  /** 엄지. 없으면 그리지 않는다 */
-  like: (corner: CornerKey) => CornerLike | undefined;
+  /** 엄지 */
+  like: (corner: CornerKey) => CornerLike;
 }
 
 interface CornerProps {
@@ -81,7 +81,6 @@ export const CornerTitle = ({
 }) => {
   const key = keyOf(corner);
   if (!corner.actions || !key) return <>{children}</>;
-  const like = corner.actions.like(key);
   const [thumbWidth, height, right] = isMobile
     ? [74, 44, 2]
     : width && width < 220
@@ -103,23 +102,20 @@ export const CornerTitle = ({
       `}
     >
       {children}
-      {like && (
-        <ThumbButton
-          key={Object.values(key).join()}
-          corner={key}
-          like={like}
-          width={thumbWidth}
-          height={height}
-          css={css`
-            position: absolute;
-            /* 모바일은 이름 아래 여백(8)의 반만큼 올려 이름과 줄을 맞춘다 */
-            top: calc(50% - ${isMobile ? 4 : 0}px);
-            right: ${right}px;
-            margin-top: -${height / 2}px;
-            pointer-events: auto;
-          `}
-        />
-      )}
+      <ThumbButton
+        key={Object.values(key).join()}
+        corner={key}
+        like={corner.actions.like(key)}
+        size={{ width: thumbWidth, height }}
+        css={css`
+          position: absolute;
+          /* 모바일은 이름 아래 여백(8)의 반만큼 올려 이름과 줄을 맞춘다 */
+          top: calc(50% - ${isMobile ? 4 : 0}px);
+          right: ${right}px;
+          margin-top: -${height / 2}px;
+          pointer-events: auto;
+        `}
+      />
     </div>
   );
 };

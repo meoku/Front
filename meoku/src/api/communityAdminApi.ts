@@ -166,7 +166,7 @@ export interface CornerReaction {
   likeCount: number;
 }
 
-/** 한 명이라도 맛있어요를 누른 코너. 식단표 차례 */
+/** 한 명이라도 추천한 코너. 식단표 차례 */
 export const fetchCornerReactions = async (restaurantId: number, from: string, to: string) =>
   (
     await axiosInstance.get<CornerReaction[]>(`${path(restaurantId)}/corner-reactions`, {

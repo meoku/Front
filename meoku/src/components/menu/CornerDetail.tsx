@@ -1,4 +1,4 @@
-// SCR-MENU-0008 메뉴 상세. 시안 Proposal-detail, MobileP-detail 의 창 그대로 (REQ-0002, REQ-0003)
+// SCR-MENU-0008 메뉴 상세. 시안 Proposal-detail, MobileP-detail 의 창 그대로 (REQ-0001 ~ REQ-0003)
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
@@ -6,12 +6,13 @@ import { isMobile } from 'react-device-detect';
 import { CornerKey, fetchMenuHistory } from '../../api/communityApi';
 import icNewTag from '../../assets/icNewTag.svg';
 import { useMemberAction } from '../../hooks/useCommunity';
+import { CornerLike } from '../../hooks/useCornerLikes';
 import { useMenuLikes } from '../../hooks/useMenuLikes';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
-import { formatDate } from '../../utils/dateUtils';
 import { BoardDetail, isMainCorner } from '../../utils/menuSections';
 import CommunityDialog from '../community/CommunityDialog';
 import LikeButton from '../community/LikeButton';
+import ThumbButton from './ThumbButton';
 import { showName } from './WeekMenuBoard';
 
 const side = isMobile ? 20 : 28;
@@ -29,21 +30,24 @@ const dialogCss = css`
     grid-column: 1;
     margin: 0 ${side}px;
   }
+  /* 코너 이름. 아래 선으로 메뉴와 나눈다 */
   & > h2 {
-    grid-row: 4;
+    grid-row: 3;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: ${isMobile ? 8 : 10}px;
-    font-size: ${isMobile ? 'var(--font_size_20)' : 'var(--font_size_24)'};
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px ${isMobile ? 8 : 10}px;
+    margin-top: ${isMobile ? 12 : 16}px;
+    padding-bottom: ${isMobile ? 12 : 16}px;
+    border-bottom: 1px solid var(--color_02);
+    font-size: var(--font_size_24);
     line-height: 1.3;
     color: var(--color_06);
     overflow-wrap: anywhere;
-    img {
-      flex: none;
-    }
     span {
-      min-width: 0;
+      font-size: var(--font_size_14);
+      font-weight: 400;
+      color: var(--color_05);
     }
   }
 `;
@@ -71,7 +75,7 @@ const closeCss = css`
   position: sticky;
   z-index: 1;
   top: 6px;
-  grid-row: 1 / 9;
+  grid-row: 1 / 8;
   align-self: start;
   justify-self: end;
   display: flex;
@@ -103,6 +107,29 @@ const photoCss = css`
   }
 `;
 
+const sectionTitleCss = css`
+  font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
+  font-weight: var(--font_weight_bold);
+  color: var(--color_05);
+`;
+
+const mainNameCss = css`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: ${isMobile ? 10 : 12}px;
+  font-size: var(--font_size_20);
+  font-weight: var(--font_weight_bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  img {
+    flex: none;
+  }
+  & > span {
+    min-width: 0;
+  }
+`;
+
 const chipCss = css`
   display: inline-flex;
   align-items: center;
@@ -129,15 +156,24 @@ const dayTitle = (iso: string) => {
 
 interface CornerDetailProps {
   corner: CornerKey;
+  /** 식단표의 엄지와 같은 것 */
+  cornerLike: CornerLike;
   detail: BoardDetail;
   newTagIds: number[];
   member: ReturnType<typeof useMemberAction>;
   onClose: () => void;
 }
 
-const CornerDetail = ({ corner, detail, newTagIds, member, onClose }: CornerDetailProps) => {
+const CornerDetail = ({
+  corner,
+  cornerLike,
+  detail,
+  newTagIds,
+  member,
+  onClose,
+}: CornerDetailProps) => {
   const { restaurant, notify } = useRestaurant();
-  const metaId = useId();
+  const mainId = useId();
   const items = detail.subBridgeList.flatMap(({ menuItemId, menuItemName }) => {
     const name = showName(menuItemName).trim();
     return name ? [{ id: menuItemId == null ? null : Number(menuItemId), name }] : [];
@@ -150,16 +186,11 @@ const CornerDetail = ({ corner, detail, newTagIds, member, onClose }: CornerDeta
     enabled: ids.length > 0,
   });
 
-  const served = corner.menuDate <= formatDate(new Date());
   const timesOf = (id: number | null) =>
     history.data?.find(({ menuItemId }) => menuItemId === id)?.recentCount;
-  // 오늘까지 한 번이라도 나온 메뉴만 누를 수 있다 (BR-COMMUNITY-0020)
   const blockedOf = (id: number | null) => {
     if (member.blocked) return member.blocked;
-    if (id === null) return '좋아요를 남길 수 없는 메뉴예요';
-    if (!served && history.data && timesOf(id) === undefined)
-      return '식단에 나온 뒤에 누를 수 있어요';
-    return undefined;
+    return id === null ? '좋아요를 남길 수 없는 메뉴예요' : undefined;
   };
   const heart = ({ id, name }: (typeof items)[number], variant: 'main' | 'side') => {
     const blocked = blockedOf(id);
@@ -178,25 +209,26 @@ const CornerDetail = ({ corner, detail, newTagIds, member, onClose }: CornerDeta
   const [main, ...others] = items;
   const times = main && timesOf(main.id);
   const isNew = isMainCorner(detail) && typeof main?.id === 'number' && newTagIds.includes(main.id);
-  const mainLiked = typeof main?.id === 'number' && likes.get(main.id).liked;
   const hint =
-    (main && blockedOf(main.id)) ??
+    member.blocked ??
     (member.status === 'guest'
-      ? '좋아요는 로그인 후 남길 수 있어요'
-      : mainLiked
-        ? '좋아요한 메뉴에 담겼어요'
-        : '마음에 들면 좋아요를 눌러 주세요');
+      ? '추천과 좋아요는 로그인 후 남길 수 있어요'
+      : cornerLike.liked
+        ? '이 코너를 추천했어요'
+        : '마음에 들면 이 코너를 추천해 주세요');
 
   return (
     <CommunityDialog
       title={
         <>
-          {isNew && <img src={icNewTag} alt="NEW" width={18} height={18} />}
-          <span>{main?.name ?? corner.cornerName}</span>
+          {corner.cornerName}
+          <span>
+            {dayTitle(corner.menuDate)} · {corner.mealName}
+          </span>
         </>
       }
       onClose={onClose}
-      describedBy={metaId}
+      describedBy={mainId}
       css={dialogCss}
     >
       <button
@@ -211,55 +243,48 @@ const CornerDetail = ({ corner, detail, newTagIds, member, onClose }: CornerDeta
         <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
         <span>메뉴 사진 준비중</span>
       </div>
-      <p
-        id={metaId}
-        css={css`
-          grid-row: 3;
-          margin-top: ${isMobile ? 18 : 24}px;
-          font-size: ${isMobile ? 'var(--font_size_12)' : 'var(--font_size_14)'};
-          color: var(--color_05);
-        `}
-      >
-        {dayTitle(corner.menuDate)} · {corner.mealName} · {corner.cornerName}
-      </p>
       {main && (
-        <div
+        <section
           css={css`
-            grid-row: 5;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: ${isMobile ? 10 : 12}px;
+            grid-row: 4;
+            margin-top: ${isMobile ? 16 : 20}px;
           `}
         >
-          {isNew && <span css={[chipCss, newChipCss]}>새 메뉴</span>}
-          {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다 */}
-          {history.data && main.id !== null && (
-            <span css={chipCss}>
-              {times === undefined ? '처음 나오는 메뉴' : `최근 3개월 ${times}회 제공`}
-            </span>
-          )}
-          <span css={chipCss}>칼로리 정보 준비중</span>
-        </div>
+          <h3 css={sectionTitleCss}>메인 메뉴</h3>
+          <p css={mainNameCss}>
+            {isNew && <img src={icNewTag} alt="NEW" width={18} height={18} />}
+            <span id={mainId}>{main.name}</span>
+            {heart(main, 'main')}
+          </p>
+          <div
+            css={css`
+              display: flex;
+              flex-wrap: wrap;
+              gap: 6px;
+              margin-top: ${isMobile ? 10 : 12}px;
+            `}
+          >
+            {isNew && <span css={[chipCss, newChipCss]}>새 메뉴</span>}
+            {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다 */}
+            {history.data && main.id !== null && (
+              <span css={chipCss}>
+                {times === undefined ? '처음 나오는 메뉴' : `최근 3개월 ${times}회 제공`}
+              </span>
+            )}
+            <span css={chipCss}>칼로리 정보 준비중</span>
+          </div>
+        </section>
       )}
       {others.length > 0 && (
         <section
           css={css`
-            grid-row: 6;
+            grid-row: 5;
             margin-top: ${isMobile ? 20 : 24}px;
             padding-top: ${isMobile ? 16 : 20}px;
             border-top: 1px solid var(--color_02);
           `}
         >
-          <h3
-            css={css`
-              font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
-              font-weight: var(--font_weight_bold);
-              color: var(--color_05);
-            `}
-          >
-            함께 나오는 메뉴
-          </h3>
+          <h3 css={sectionTitleCss}>함께 나오는 메뉴</h3>
           <ul
             css={css`
               display: flex;
@@ -282,29 +307,25 @@ const CornerDetail = ({ corner, detail, newTagIds, member, onClose }: CornerDeta
           </ul>
         </section>
       )}
-      {main && (
-        <div
-          css={css`
-            grid-row: 7;
-            margin-top: ${isMobile ? 20 : 24}px;
-          `}
-        >
-          {heart(main, 'main')}
-        </div>
-      )}
-      {main && (
-        <p
-          css={css`
-            grid-row: 8;
-            margin-top: 10px;
-            text-align: center;
-            font-size: var(--font_size_12);
-            color: var(--color_05);
-          `}
-        >
-          {hint}
-        </p>
-      )}
+      <div
+        css={css`
+          grid-row: 6;
+          margin-top: ${isMobile ? 20 : 24}px;
+        `}
+      >
+        <ThumbButton corner={corner} like={cornerLike} />
+      </div>
+      <p
+        css={css`
+          grid-row: 7;
+          margin-top: 10px;
+          text-align: center;
+          font-size: var(--font_size_12);
+          color: var(--color_05);
+        `}
+      >
+        {hint}
+      </p>
     </CommunityDialog>
   );
 };

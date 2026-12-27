@@ -156,29 +156,23 @@ const VARIANTS = {
     `,
     button: null,
   },
-  /** 메뉴 상세 맨 아래의 큰 버튼. 대표 메뉴의 하트 */
+  /** 메뉴 상세의 메인 메뉴 이름 바로 옆. 보이는 것보다 넓게 눌린다 */
   main: {
-    iconSize: 20,
+    iconSize: 18,
     box: css`
-      gap: 8px;
-      width: 100%;
-      height: ${isMobile ? 48 : 52}px;
-      border: var(--border_default);
-      border-radius: ${isMobile ? 'var(--radius_mobile)' : 'var(--radius_widget)'};
-      font-size: var(--font_size_16);
-      font-weight: var(--font_weight_bold);
-      color: var(--color_06);
-      &[aria-pressed='true'] {
-        border-color: var(--color_01);
-        color: var(--color_01);
+      position: relative;
+      flex: none;
+      gap: 5px;
+      font-size: var(--font_size_14);
+      font-weight: 400;
+      line-height: 1;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -13px -10px;
       }
     `,
-    button: css`
-      ${hoverCss}
-      &:focus-visible {
-        border-radius: ${isMobile ? 'var(--radius_mobile)' : 'var(--radius_widget)'};
-      }
-    `,
+    button: null,
   },
   /** 메뉴 상세의 함께 나오는 메뉴. 상자를 누른다 */
   side: {
@@ -215,19 +209,6 @@ const Heart = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
   </svg>
-);
-
-const MainText = ({ count }: { count?: number }) => (
-  <>
-    좋아요
-    <span
-      css={css`
-        margin-left: 8px;
-      `}
-    >
-      {count}
-    </span>
-  </>
 );
 
 interface LikeButtonProps {
@@ -272,16 +253,10 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
           min-width: 16px;
           text-align: left;
           font-variant-numeric: tabular-nums;
-          ${liked && variant !== 'main' && 'color: var(--color_06);'}
+          ${liked && 'color: var(--color_06);'}
         `}
       >
-        {variant === 'main' ? (
-          <MainText count={count} />
-        ) : variant === 'row' && count === 0 ? (
-          ''
-        ) : (
-          count
-        )}
+        {variant === 'row' && count === 0 ? '' : count}
       </span>
     </>
   );

@@ -35,7 +35,15 @@ function App() {
           <MobileApp restaurant={restaurant} canSwitch={canSwitch} corners={corners} />
         </div>
       </MobileView>
-      {shown && <CornerDetail {...shown} newTagIds={newTagIds} member={member} onClose={close} />}
+      {shown && (
+        <CornerDetail
+          {...shown}
+          cornerLike={likeOf(shown.corner)}
+          newTagIds={newTagIds}
+          member={member}
+          onClose={close}
+        />
+      )}
       {member.loginNeeded && <LoginPrompt onClose={member.closeLogin} returnTo={returnTo} />}
     </div>
   );
