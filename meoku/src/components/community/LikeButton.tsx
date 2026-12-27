@@ -1,4 +1,4 @@
-// 하트와 수. 글과 제안은 좋아요, 메뉴는 또 먹고 싶어요 (BR-COMMUNITY-0011, 0020)
+// 좋아요 하트와 수. 글, 제안, 메뉴가 같이 쓴다 (BR-COMMUNITY-0011, 0020)
 import { css, keyframes } from '@emotion/react';
 import { useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -144,7 +144,7 @@ const VARIANTS = {
       }
     `,
   },
-  /** 메뉴 줄 오른쪽의 또 먹고 싶어요. 수가 0이면 하트만 */
+  /** 내가 좋아요한 메뉴의 줄 오른쪽. 수가 0이면 하트만 */
   row: {
     iconSize: 20,
     box: css`
@@ -245,8 +245,7 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
   // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
   const [pressed, setPressed] = useState(false);
   const flying = pressed && liked;
-  const inDetail = variant === 'main' || variant === 'side';
-  const isMenu = inDetail || variant === 'row';
+  const isMenu = variant !== 'post' && variant !== 'card';
   const { iconSize, box, button } = VARIANTS[variant];
 
   const content = (
@@ -286,7 +285,7 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
       </span>
     </>
   );
-  const label = `${name ? `${name} ` : ''}${isMenu ? `${inDetail ? '좋아요' : '또 먹고 싶어요'}${count === undefined ? '' : ` ${count}명`}` : `좋아요 ${count}개`}`;
+  const label = `${name ? `${name} ` : ''}좋아요${count === undefined ? '' : ` ${count}${isMenu ? '명' : '개'}`}`;
 
   return onToggle ? (
     <button

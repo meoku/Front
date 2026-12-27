@@ -1,4 +1,4 @@
-// 메뉴의 또 먹고 싶어요. 메뉴 상세에서 누른다 (REQ-0003, BR-COMMUNITY-0020)
+// 메뉴의 좋아요. 메뉴 상세에서 누른다 (REQ-0003, BR-COMMUNITY-0020)
 import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchMenuLikes, fetchMyMenuLikes, likeMenu } from '../api/communityApi';
 import { useRestaurant } from '../pages/Restaurant/RestaurantGate';
@@ -14,7 +14,7 @@ const keysOf = (addressCode: string, memberId?: string) => {
   };
 };
 
-/** 또 먹고 싶은 메뉴 화면의 조회 */
+/** 내가 좋아요한 메뉴 화면의 조회 */
 export const likedMenusKey = (memberId?: string) => ['myMenuLikes', memberId];
 
 /** 담아 둔 하트를 바꾼다. 같은 메뉴가 나오는 다른 코너도 같이 바뀐다 */
@@ -40,7 +40,7 @@ export const showMenuLike = (
   );
 };
 
-/** 보고 있는 메뉴들의 또 먹고 싶어요 */
+/** 보고 있는 메뉴들의 좋아요 */
 export const useMenuLikes = (
   { memberId, canTry, blocked, run, openLogin }: ReturnType<typeof useMemberAction>,
   ids: number[],

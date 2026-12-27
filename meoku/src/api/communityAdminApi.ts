@@ -183,6 +183,6 @@ export interface MenuReaction {
   lastDate: string | null;
 }
 
-/** 또 먹고 싶어요가 많은 순 100개 */
+/** 좋아요가 많은 순 100개 */
 export const fetchMenuReactions = async (restaurantId: number) =>
   (await axiosInstance.get<MenuReaction[]>(`${path(restaurantId)}/menu-reactions`)).data;

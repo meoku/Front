@@ -11,7 +11,7 @@ export const useAccountMenu = () => {
     : {
         name: `${me.nickname}님`,
         items: [
-          { label: '또 먹고 싶은 메뉴', to: '/me/likes' },
+          { label: '내가 좋아요한 메뉴', to: '/me/likes' },
           // 내 식당이 메뉴 제안을 켰을 때만
           ...(mine?.publicYn === 'Y' && mine.suggestionYn === 'Y'
             ? [{ label: '메뉴 제안하기', to: `/restaurants/${mine.addressCode}/suggestions` }]

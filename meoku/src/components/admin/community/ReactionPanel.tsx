@@ -1,4 +1,4 @@
-// 이용자 의견의 메뉴 반응: 왼쪽은 고른 주의 코너마다 맛있어요, 오른쪽은 지금까지의 또 먹고 싶어요 (REQ-0006, BR-COMMUNITY-0022)
+// 이용자 의견의 메뉴 반응: 왼쪽은 고른 주의 코너마다 맛있어요, 오른쪽은 지금까지의 좋아요 (REQ-0006, BR-COMMUNITY-0022)
 import { css } from '@emotion/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -269,7 +269,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
           </div>
         )}
       </Card>
-      <Card title="또 먹고 싶어요" side="지금까지">
+      <Card title="좋아요" side="지금까지">
         {!menus.data ? (
           menus.isError ? (
             <div css={errorCss}>
@@ -281,7 +281,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
         ) : menus.data.length === 0 ? (
           <p css={emptyCss}>아직 없어요.</p>
         ) : (
-          <table aria-label="메뉴마다 또 먹고 싶어요" css={tableCss}>
+          <table aria-label="메뉴마다 좋아요" css={tableCss}>
             <colgroup>
               <col />
               <col width={80} />

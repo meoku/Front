@@ -1,4 +1,4 @@
-// SCR-COMMUNITY-0008 또 먹고 싶은 메뉴 (BR-COMMUNITY-0018)
+// SCR-COMMUNITY-0008 내가 좋아요한 메뉴 (BR-COMMUNITY-0018)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -187,7 +187,7 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   );
   const today = formatDate(new Date());
   let emptyTexts = [
-    '아직 또 먹고 싶은 메뉴가 없어요.',
+    '아직 좋아요한 메뉴가 없어요.',
     '식단표에서 코너를 누르고 메뉴의 하트를 눌러 보세요.',
   ];
   if (!mine)
@@ -219,7 +219,7 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   return (
     <AuthLayout wide onBack={() => navigate(returnPath())} onLogout={onLeave}>
       <h1 css={titleCss}>
-        또 먹고 싶은 메뉴
+        내가 좋아요한 메뉴
         {count > 0 && (
           <span
             css={css`

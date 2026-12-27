@@ -244,7 +244,7 @@ export const fetchMenuLikes = async (
     )),
   );
 
-/** 또 먹고 싶은 메뉴. 날짜는 'YYYY-MM-DD' */
+/** 내가 좋아요한 메뉴. 날짜는 'YYYY-MM-DD' */
 export interface LikedMenu {
   addressCode: string;
   restaurantName: string;
