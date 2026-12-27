@@ -95,9 +95,9 @@ export const CornerTitle = ({
         text-align: center;
         word-break: keep-all;
         overflow-wrap: anywhere;
-        & > :first-of-type {
-          /* 엄지와 모바일의 화살표 자리를 양옆에 같게 비운다 */
-          max-width: calc(100% - ${2 * (thumbWidth + right) + (isMobile ? 32 : 0)}px);
+        & > p {
+          /* 엄지(모바일은 넓게 눌리는 12까지)와 화살표 자리를 양옆에 같게 비운다 */
+          max-width: calc(100% - ${2 * (thumbWidth + right) + (isMobile ? 60 : 0)}px);
         }
       `}
     >
@@ -113,7 +113,6 @@ export const CornerTitle = ({
           top: calc(50% - ${isMobile ? 4 : 0}px);
           right: ${right}px;
           margin-top: -${height / 2}px;
-          pointer-events: auto;
         `}
       />
     </div>

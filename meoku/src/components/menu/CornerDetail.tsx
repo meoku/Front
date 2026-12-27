@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { isMobile } from 'react-device-detect';
 import { CornerKey, fetchMenuHistory } from '../../api/communityApi';
-import icNewTag from '../../assets/icNewTag.svg';
 import { useMemberAction } from '../../hooks/useCommunity';
 import { CornerLike } from '../../hooks/useCornerLikes';
 import { useMenuLikes } from '../../hooks/useMenuLikes';
@@ -63,6 +62,10 @@ const handleCss = css`
   border: 0;
   border-radius: 2px;
   background: var(--color_03);
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+  }
   /* 보이는 것보다 넓게 눌린다 */
   &::after {
     content: '';
@@ -88,6 +91,10 @@ const closeCss = css`
   border: 0;
   background: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+  }
 `;
 
 const photoCss = css`
@@ -113,21 +120,9 @@ const sectionTitleCss = css`
   color: var(--color_05);
 `;
 
-const mainNameCss = css`
+const mainBoxCss = css`
   display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: ${isMobile ? 10 : 12}px;
-  font-size: var(--font_size_20);
-  font-weight: var(--font_weight_bold);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  img {
-    flex: none;
-  }
-  & > span {
-    min-width: 0;
-  }
 `;
 
 const chipCss = css`
@@ -143,9 +138,7 @@ const chipCss = css`
 `;
 
 const newChipCss = css`
-  border: 1px solid var(--color_01);
-  background: var(--background_color_02);
-  color: var(--color_01);
+  color: var(--color_01_text);
 `;
 
 /** '2026-12-28' → '월요일(28)' */
@@ -209,13 +202,10 @@ const CornerDetail = ({
   const [main, ...others] = items;
   const times = main && timesOf(main.id);
   const isNew = isMainCorner(detail) && typeof main?.id === 'number' && newTagIds.includes(main.id);
+  // 누를 수 있는 사람에게는 버튼이 다 말해 준다
   const hint =
     member.blocked ??
-    (member.status === 'guest'
-      ? '추천과 좋아요는 로그인 후 남길 수 있어요'
-      : cornerLike.liked
-        ? '이 코너를 추천했어요'
-        : '마음에 들면 이 코너를 추천해 주세요');
+    (member.status === 'guest' ? '추천과 좋아요는 로그인 후 남길 수 있어요' : undefined);
 
   return (
     <CommunityDialog
@@ -251,11 +241,9 @@ const CornerDetail = ({
           `}
         >
           <h3 css={sectionTitleCss}>메인 메뉴</h3>
-          <p css={mainNameCss}>
-            {isNew && <img src={icNewTag} alt="NEW" width={18} height={18} />}
-            <span id={mainId}>{main.name}</span>
+          <div id={mainId} css={mainBoxCss}>
             {heart(main, 'main')}
-          </p>
+          </div>
           <div
             css={css`
               display: flex;
@@ -265,8 +253,8 @@ const CornerDetail = ({
             `}
           >
             {isNew && <span css={[chipCss, newChipCss]}>새 메뉴</span>}
-            {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다 */}
-            {history.data && main.id !== null && (
+            {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다. 새 메뉴에 "처음 나오는 메뉴"는 같은 말이라 뺀다 */}
+            {history.data && main.id !== null && (times !== undefined || !isNew) && (
               <span css={chipCss}>
                 {times === undefined ? '처음 나오는 메뉴' : `최근 3개월 ${times}회 제공`}
               </span>
@@ -289,7 +277,7 @@ const CornerDetail = ({
             css={css`
               display: flex;
               flex-wrap: wrap;
-              gap: ${isMobile ? 6 : 8}px;
+              gap: 8px;
               margin-top: ${isMobile ? 10 : 12}px;
             `}
           >
@@ -315,17 +303,19 @@ const CornerDetail = ({
       >
         <ThumbButton corner={corner} like={cornerLike} />
       </div>
-      <p
-        css={css`
-          grid-row: 7;
-          margin-top: 10px;
-          text-align: center;
-          font-size: var(--font_size_12);
-          color: var(--color_05);
-        `}
-      >
-        {hint}
-      </p>
+      {hint && (
+        <p
+          css={css`
+            grid-row: 7;
+            margin-top: 10px;
+            text-align: center;
+            font-size: var(--font_size_12);
+            color: var(--color_05);
+          `}
+        >
+          {hint}
+        </p>
+      )}
     </CommunityDialog>
   );
 };

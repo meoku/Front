@@ -92,10 +92,40 @@ const flyingCss = css`
 
 const hoverCss = css`
   background: var(--background_color_02);
+  ${isMobile && '&:active { background: var(--background_color_01); }'}
   @media (hover: hover) {
     &:hover {
       background: var(--background_color_01);
     }
+  }
+`;
+
+/** 메뉴 상세의 메뉴 한 칸. 이름, 하트, 수 어디를 눌러도 좋아요다 */
+const menuBoxCss = css`
+  position: relative;
+  max-width: 100%;
+  border: var(--border_default);
+  border-radius: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  & > span:first-of-type {
+    min-width: 0;
+    color: var(--color_06);
+  }
+  & > span:last-of-type {
+    flex: none;
+    min-width: 8px;
+    font-weight: var(--font_weight_bold);
+    color: var(--color_06);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--color_01);
+  }
+  /* 상자 사이의 틈(8)까지 눌린다. 테두리 안쪽부터 재어 1을 더한다 */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
   }
 `;
 
@@ -156,49 +186,35 @@ const VARIANTS = {
     `,
     button: null,
   },
-  /** 메뉴 상세의 메인 메뉴 이름 바로 옆. 보이는 것보다 넓게 눌린다 */
+  /** 메뉴 상세의 메인 메뉴. 함께 나오는 메뉴와 같은 칸이고 크기만 다르다 */
   main: {
     iconSize: 18,
     box: css`
-      position: relative;
-      flex: none;
-      gap: 5px;
-      font-size: var(--font_size_14);
-      font-weight: 400;
-      line-height: 1;
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -13px -10px;
+      ${menuBoxCss}
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: var(--font_size_20);
+      font-weight: var(--font_weight_bold);
+      line-height: 1.3;
+      & > span:last-of-type {
+        font-size: var(--font_size_14);
       }
     `,
-    button: null,
+    button: hoverCss,
   },
-  /** 메뉴 상세의 함께 나오는 메뉴. 상자를 누른다 */
+  /** 메뉴 상세의 함께 나오는 메뉴 */
   side: {
     iconSize: 14,
     box: css`
-      position: relative;
+      ${menuBoxCss}
       gap: ${isMobile ? 4 : 5}px;
-      min-height: ${isMobile ? 32 : 34}px;
-      padding: 0 8px 0 ${isMobile ? 10 : 12}px;
-      border: var(--border_default);
-      border-radius: 8px;
+      min-height: ${isMobile ? 36 : 34}px;
+      padding: 4px 8px 4px ${isMobile ? 10 : 12}px;
+      line-height: 1.3;
       font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
-      text-align: left;
-      overflow-wrap: anywhere;
-      & > span:first-of-type {
-        color: var(--color_06);
-      }
       & > span:last-of-type {
-        min-width: 8px;
         font-size: var(--font_size_12);
-      }
-      /* 상자 사이의 틈까지 눌린다 */
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -4px;
       }
     `,
     button: hoverCss,
@@ -231,7 +247,7 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
 
   const content = (
     <>
-      {variant === 'side' && <span>{name}</span>}
+      {(variant === 'main' || variant === 'side') && <span>{name}</span>}
       <span
         // 안쪽 하트의 움직임이 먼저 끝나므로 가장 긴 이 칸의 것만 본다
         onAnimationEnd={(e) => e.target === e.currentTarget && setPressed(false)}

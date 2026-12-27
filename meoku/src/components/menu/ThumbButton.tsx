@@ -66,6 +66,16 @@ const bigCss = css`
     border-color: var(--color_01);
     color: var(--color_01);
   }
+  ${isMobile && "&[aria-disabled='false']:active { background: var(--background_color_01); }"}
+  /* 터치 화면은 누른 뒤에도 hover 가 남는다 */
+  @media (hover: hover) {
+    &[aria-disabled='false']:hover {
+      background: var(--background_color_01);
+      svg {
+        stroke: var(--color_01);
+      }
+    }
+  }
 `;
 
 const sizeCss = (width: number, height: number, narrow: boolean) => css`
@@ -78,15 +88,33 @@ const sizeCss = (width: number, height: number, narrow: boolean) => css`
   width: ${width}px;
   height: ${height}px;
   padding: ${narrow ? 0 : `0 0 0 ${height / 2 - 14}px`};
-  border: 0;
-  border-radius: ${narrow ? 10 : height / 2}px;
-  background: none;
-  font-family: inherit;
   font-size: ${narrow ? 'var(--font_size_12)' : 'var(--font_size_14)'};
   font-weight: var(--font_weight_bold);
   font-variant-numeric: tabular-nums;
   line-height: 14px;
   color: var(--color_06);
+`;
+
+/** 엄지 그림만 눌린다. 보이는 것보다 넓게 받되 수는 덮지 않는다. 수와 빈자리는 뒤의 코너가 받는다 */
+const thumbOnlyCss = (narrow: boolean) => css`
+  position: relative;
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  pointer-events: auto;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: ${narrow ? '-10px -5px 0' : isMobile ? '-12px -4px -12px -20px' : '-4px'};
+  }
+  @media (hover: hover) {
+    &[aria-disabled='false']:hover svg {
+      stroke: var(--color_01);
+    }
+  }
 `;
 
 /** 엄지와 누른 사람 수. 0도 적는다. 좁으면 수가 엄지 아래로 간다 */
@@ -100,21 +128,19 @@ const ThumbButton = ({
   const [pressed, setPressed] = useState(false);
   const narrow = size !== undefined && size.width < 44;
   const label = `${cornerLabel(corner)} 코너 추천${count === undefined ? '' : ` ${count}명`}`;
-  const content = (
-    <>
-      <Thumb liked={liked} popping={pressed && liked} size={narrow ? 18 : 20} />
-      {!size && '이 코너 추천'}
-      <span
-        css={css`
-          min-height: 14px;
-          white-space: nowrap;
-        `}
-      >
-        {count !== undefined && (count > 999 ? '999+' : count)}
-      </span>
-    </>
+  const thumb = <Thumb liked={liked} popping={pressed && liked} size={narrow ? 18 : 20} />;
+  const number = (
+    <span
+      aria-hidden="true"
+      css={css`
+        min-height: 14px;
+        white-space: nowrap;
+      `}
+    >
+      {count !== undefined && (count > 999 ? '999+' : count)}
+    </span>
   );
-  return (
+  const button = (
     <button
       type="button"
       aria-label={label}
@@ -125,27 +151,29 @@ const ThumbButton = ({
         setPressed(!liked);
         onToggle();
       }}
-      className={className}
       css={[
-        size ? sizeCss(size.width, size.height, narrow) : bigCss,
+        size ? thumbOnlyCss(narrow) : bigCss,
         css`
-          cursor: pointer;
+          cursor: ${onToggle ? 'pointer' : 'default'};
           -webkit-tap-highlight-color: transparent;
-          /* 터치 화면은 누른 뒤에도 hover 가 남는다 */
-          @media (hover: hover) {
-            &:hover {
-              background: ${size ? 'var(--color_02)' : 'var(--background_color_01)'};
-            }
-          }
           &:focus-visible {
             outline: 2px solid var(--color_06);
-            outline-offset: 1px;
+            outline-offset: 2px;
           }
         `,
       ]}
     >
-      {content}
+      {thumb}
+      {!size && '이 코너 추천'}
+      {!size && number}
     </button>
+  );
+  if (!size) return button;
+  return (
+    <div className={className} css={sizeCss(size.width, size.height, narrow)}>
+      {button}
+      {number}
+    </div>
   );
 };
 
