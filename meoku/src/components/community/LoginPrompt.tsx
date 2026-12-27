@@ -36,7 +36,7 @@ const LoginPrompt = ({ onClose, replace = false }: LoginPromptProps) => {
       `}
     >
       <img
-        src="/icMain.svg"
+        src="/icMain.png"
         alt=""
         css={css`
           position: absolute;
