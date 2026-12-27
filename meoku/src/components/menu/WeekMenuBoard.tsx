@@ -4,7 +4,6 @@
 // 코너는 관리자가 놓은 차례대로 그린다(audit 77). 메인은 크게, 사이드는 작게.
 import { css } from '@emotion/react';
 import { Fragment } from 'react';
-import LikeButton from '../community/LikeButton';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
 import {
   BoardDetail,
@@ -14,11 +13,14 @@ import {
   toMealSections,
 } from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
+import { CornerActions, CornerOpenButton, CornerTitle } from './CornerBox';
 
 export interface BoardDay {
   dayWeek?: string;
   day: number | string;
   isToday: boolean;
+  /** 'YYYY-MM-DD'. 이용자 식단표에만 있다 */
+  iso?: string;
   holidayFg?: string | null;
   menuDetailsList?: BoardDetail[];
   /** 템플릿상 그날 운영하는 식사. 없으면 모든 식사를 운영하는 날로 본다 */
@@ -26,15 +28,6 @@ export interface BoardDay {
   /** 아직 불러오는 중이라 등록했는지 모른다 */
   loading?: boolean;
 }
-
-/** 메뉴 좋아요. toggle 이 없으면 수만 보인다 */
-export interface MenuLikes {
-  get: (menuItemId: number) => { count: number; liked: boolean };
-  toggle?: (menuItemId: number) => void;
-}
-
-/** PC 에서 하트 한 줄이 차지하는 높이. 메인 칸이 그만큼 길어진다 */
-const LIKE_HEIGHT = 28;
 
 export type MealLayout = 'lunch' | 'dinner';
 
@@ -47,8 +40,8 @@ interface WeekMenuBoardProps {
   /** 열 폭. 5일 이하 220, 6일 180, 7일 152 */
   width?: number;
   newTagIds?: number[];
-  /** 없으면 하트를 그리지 않는다 */
-  likes?: MenuLikes;
+  /** 없으면 코너가 눌리지 않고 엄지도 없다 */
+  corners?: CornerActions;
 }
 
 // 기존 DailyMenu / DailyDinnerMenu 치수를 그대로 쓴다 (운영 화면 www.meoku.info 와 픽셀 비교함).
@@ -164,7 +157,10 @@ const MenuItems = ({
   isToday,
   newTagIds,
   width,
-  likes,
+  menuDate,
+  mealName,
+  corners,
+  inset,
 }: {
   detail: BoardDetail;
   merged: boolean;
@@ -175,26 +171,33 @@ const MenuItems = ({
   isToday: boolean;
   newTagIds: number[];
   width: number;
-  likes?: MenuLikes;
+  menuDate?: string;
+  mealName: string;
+  corners?: CornerActions;
+  /** 누르는 칸이 이 상자에서 벗어나는 만큼 */
+  inset: string;
 }) => {
   const compact = width <= 152;
   const items = (detail.subBridgeList ?? []).filter((item) => showName(item.menuItemName).trim());
+  const corner = { detail, menuDate, mealName, actions: corners };
   return (
     <>
-      <TextB20
-        css={css`
-          margin-top: ${side && !isFirstBlock ? 20 : 0}px;
-        `}
-      >
-        {showName(detail.menuDetailsName)}
-      </TextB20>
+      <CornerOpenButton {...corner} inset={inset} />
+      <CornerTitle {...corner} width={width}>
+        <TextB20
+          css={css`
+            margin-top: ${side && !isFirstBlock ? 20 : 0}px;
+          `}
+        >
+          {showName(detail.menuDetailsName)}
+        </TextB20>
+      </CornerTitle>
       {items.map((item, index) => {
         const isFirst = index === 0;
         const isLast = index === items.length - 1;
         // NEW 는 메인 코너의 앞 2줄(빈 줄을 뺀 차례)에만 (audit 72). 사이드 블록은 newTagIds 가 비어 온다
         const isNew =
           index < 2 && item.menuItemId != null && newTagIds.includes(Number(item.menuItemId));
-        const likeId = isFirst && item.menuItemId != null ? Number(item.menuItemId) : undefined;
         return (
           <Fragment key={`${item.menuItemId ?? 'item'}-${index}`}>
             <TextR16
@@ -233,20 +236,21 @@ const MenuItems = ({
                 {showName(item.menuItemName)}
               </span>
             </TextR16>
-            {likes && likeId !== undefined && (
-              <LikeButton
-                name={showName(item.menuItemName)}
-                {...likes.get(likeId)}
-                onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
-                variant="menu"
-              />
-            )}
           </Fragment>
         );
       })}
     </>
   );
 };
+
+/** 끼어든 코너 하나 */
+const extraCss = css`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+`;
 
 // 메인 메뉴 칸: 기존처럼 폭 242 상자 안에 [제목·메뉴·구분선]을 가운데 정렬.
 interface Placed {
@@ -286,7 +290,7 @@ const WeekMenuBoard = ({
   layout: layoutName,
   width = 220,
   newTagIds = [],
-  likes,
+  corners,
 }: WeekMenuBoardProps) => {
   const layout = LAYOUT[layoutName];
   // 하루의 이 식사 코너(차례 그대로). 준비 안 된 날은 null
@@ -315,11 +319,11 @@ const WeekMenuBoard = ({
   );
   // 메인 칸 높이: 지금 한식/일품 높이. 그 주 메인이 1개뿐이면 지금처럼 전체
   const mainHeight = (row: number, merged: boolean) =>
-    (merged || maxMain <= 1
+    merged || maxMain <= 1
       ? layout.main.total
       : row === 0
         ? layout.main.twoHeights[0]
-        : layout.main.twoHeights[1]) + (likes ? LIKE_HEIGHT : 0);
+        : layout.main.twoHeights[1];
 
   return (
     <div
@@ -397,18 +401,23 @@ const WeekMenuBoard = ({
                 >
                   {extras.map((extra, i) => (
                     <Fragment key={i}>
-                      <MenuItems
-                        detail={extra}
-                        merged={false}
-                        side={!isMainCorner(extra)}
-                        isFirstBlock
-                        isLastBlock={false}
-                        firstItemGap={12}
-                        isToday={day.isToday}
-                        newTagIds={isMainCorner(extra) ? newTagIds : []}
-                        width={width}
-                        likes={isMainCorner(extra) ? likes : undefined}
-                      />
+                      <div css={extraCss}>
+                        <MenuItems
+                          detail={extra}
+                          merged={false}
+                          side={!isMainCorner(extra)}
+                          isFirstBlock
+                          isLastBlock={false}
+                          firstItemGap={12}
+                          isToday={day.isToday}
+                          newTagIds={isMainCorner(extra) ? newTagIds : []}
+                          width={width}
+                          menuDate={day.iso}
+                          mealName={meal}
+                          corners={corners}
+                          inset="-4px 8px"
+                        />
+                      </div>
                       <hr
                         css={css`
                           width: 88%;
@@ -421,6 +430,7 @@ const WeekMenuBoard = ({
                   ))}
                   <div
                     css={css`
+                      position: relative;
                       display: flex;
                       flex: 1;
                       flex-direction: column;
@@ -444,7 +454,15 @@ const WeekMenuBoard = ({
                       isToday={day.isToday}
                       newTagIds={main ? newTagIds : []}
                       width={width}
-                      likes={main ? likes : undefined}
+                      menuDate={day.iso}
+                      mealName={meal}
+                      corners={corners}
+                      inset={[
+                        // 저녁 첫 칸은 요일 머리에 붙어 있고, 마지막 칸은 카드 끝까지 내려온다
+                        `${main ? (layoutName === 'dinner' && row === 0 ? 6 : 0) : -4}px`,
+                        `${width < 220 ? 4 : 8}px`,
+                        `${index === placed.length - 1 ? 8 : main ? 0 : -4}px`,
+                      ].join(' ')}
                     />
                   </div>
                   {index < placed.length - 1 && (

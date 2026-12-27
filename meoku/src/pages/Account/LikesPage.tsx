@@ -186,7 +186,10 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
     (code) => [code, oldRows.filter(({ addressCode }) => addressCode === code)] as const,
   );
   const today = formatDate(new Date());
-  let emptyTexts = ['아직 좋아요한 메뉴가 없어요.', '식단표에서 메뉴의 하트를 눌러 보세요.'];
+  let emptyTexts = [
+    '아직 좋아요한 메뉴가 없어요.',
+    '식단표에서 코너를 누르고 메뉴의 하트를 눌러 보세요.',
+  ];
   if (!mine)
     emptyTexts = me.myRestaurant
       ? ['내 식당을 지금은 볼 수 없어요.', '식당을 다시 골라 주세요.']

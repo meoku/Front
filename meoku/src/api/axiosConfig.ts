@@ -23,7 +23,7 @@ const QUIET_POSTS = [
   '/auth/email-code-check',
 ];
 /** 좋아요와 이용자 의견의 스위치는 화면을 먼저 바꾸므로 로딩을 띄우지 않는다 */
-const INSTANT_URL = /\/(like|menu-likes\/\d+|community\/settings)$/;
+const INSTANT_URL = /\/(like|menu-likes\/\d+|corner-likes|community\/settings)$/;
 const showsLoading = (config?: InternalAxiosRequestConfig) =>
   Boolean(config) &&
   config?.method !== 'get' &&

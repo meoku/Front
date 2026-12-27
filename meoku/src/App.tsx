@@ -2,19 +2,28 @@ import { css } from '@emotion/react';
 import './App.css';
 import { BrowserView, MobileView } from 'react-device-detect';
 import LoginPrompt from './components/community/LoginPrompt';
+import CornerDetail from './components/menu/CornerDetail';
 import MobileApp from './components/mobile/MobileApp';
-import { useMenuLikes } from './hooks/useMenuLikes';
+import { useMemberAction } from './hooks/useCommunity';
+import { useCornerDetail } from './hooks/useCornerDetail';
+import { useCornerLikes } from './hooks/useCornerLikes';
+import { useNewTagIds } from './hooks/useNewTagIds';
 import { useWeekBoard } from './hooks/useWeekBoard';
 import MainPage from './pages/Main/MainPage';
 import { useRestaurant } from './pages/Restaurant/RestaurantGate';
 
 function App() {
   const { restaurant, canSwitch } = useRestaurant();
-  const { likes, loginNeeded, closeLogin } = useMenuLikes(useWeekBoard(restaurant).boardDays);
+  const board = useWeekBoard(restaurant);
+  const member = useMemberAction();
+  const likeOf = useCornerLikes(member, board.date);
+  const { shown, open, close, returnTo } = useCornerDetail(board);
+  const newTagIds = useNewTagIds(board.boardDays);
+  const corners = { open, like: likeOf };
   return (
     <div>
       <BrowserView>
-        <MainPage restaurant={restaurant} canSwitch={canSwitch} likes={likes} />
+        <MainPage restaurant={restaurant} canSwitch={canSwitch} corners={corners} />
       </BrowserView>
       <MobileView>
         <div
@@ -23,10 +32,19 @@ function App() {
             overflow-x: clip;
           `}
         >
-          <MobileApp restaurant={restaurant} canSwitch={canSwitch} likes={likes} />
+          <MobileApp restaurant={restaurant} canSwitch={canSwitch} corners={corners} />
         </div>
       </MobileView>
-      {loginNeeded && <LoginPrompt onClose={closeLogin} />}
+      {shown && (
+        <CornerDetail
+          {...shown}
+          cornerLike={likeOf(shown.corner)}
+          newTagIds={newTagIds}
+          member={member}
+          onClose={close}
+        />
+      )}
+      {member.loginNeeded && <LoginPrompt onClose={member.closeLogin} returnTo={returnTo} />}
     </div>
   );
 }

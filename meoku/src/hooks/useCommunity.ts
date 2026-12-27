@@ -145,6 +145,13 @@ export const useMemberAction = () => {
     /** 내 식당이 아니어도 전에 쓴 것은 고칠 수 있다 (BR-COMMUNITY-0010) */
     memberId: status === 'member' ? me?.id : undefined,
     canTry: status === 'guest' || mine || noRestaurant,
+    /** 버튼을 보여도 누를 수 없는 까닭 */
+    blocked:
+      status === 'admin'
+        ? '관리자 계정으로는 누를 수 없어요'
+        : status === 'member' && !mine && !noRestaurant
+          ? '내 식당에서만 누를 수 있어요'
+          : undefined,
     run: (action: () => void) => {
       if (mine) action();
       else if (status === 'guest') setLoginNeeded(true);

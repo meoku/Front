@@ -32,6 +32,7 @@ import AdminComments from './AdminComments';
 import AnswerForm from './AnswerForm';
 import CommunityIntro, { CommunityGuide } from './CommunityIntro';
 import CommunitySwitch from './CommunitySwitch';
+import ReactionPanel from './ReactionPanel';
 import ReportStrip, { reportTotal } from './ReportStrip';
 
 const listItemCss = css`
@@ -369,8 +370,10 @@ interface PostManagerProps {
   settings: CommunitySettings;
 }
 
-const TABS = ['suggestion', 'board', 'report'] as const;
+const TABS = ['suggestion', 'board', 'reaction', 'report'] as const;
 type Tab = (typeof TABS)[number];
+/** 글 목록이 있는 탭 */
+const isPostTab = (tab: Tab | null) => tab === 'suggestion' || tab === 'board';
 
 const isSame = (a: Report, b: Report) => a.postId === b.postId && a.commentId === b.commentId;
 
@@ -385,7 +388,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   const [tab, setTab] = useState<Tab | null>(opened.tab);
   const kind: PostKind = tab === 'board' ? 'BOARD' : 'SUGGESTION';
   const [picked, setPicked] = useState<Partial<Record<PostKind, number>>>(
-    opened.postId && opened.tab !== 'report' ? { [kind]: opened.postId } : {},
+    opened.postId && isPostTab(opened.tab) ? { [kind]: opened.postId } : {},
   );
   const [pickedReport, setPickedReport] = useState<Report | null>(null);
   const {
@@ -429,6 +432,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   } = useInfiniteQuery({
     queryKey: ['adminCommunity', restaurantId, 'posts', kind],
     queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, kind, pageParam),
+    enabled: tab !== 'reaction',
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,
@@ -511,7 +515,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     </section>
   );
 
-  const shownId = tab === 'report' ? pickedReport?.postId : picked[kind];
+  const shownId =
+    tab === 'report' ? pickedReport?.postId : tab === 'reaction' ? undefined : picked[kind];
   const commentId = tab === 'report' ? pickedReport?.commentId : null;
   useEffect(() => {
     if (tab === null) return;
@@ -530,10 +535,11 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   }, [tab, shownId, commentId, setParams]);
   const shownKind = (tab === 'report' && pickedReport?.kind) || kind;
   const on = (kind === 'BOARD' ? boardYn : suggestionYn) === 'Y';
-  const empty = tab !== null && tab !== 'report' && posts?.length === 0;
+  const empty = isPostTab(tab) && posts?.length === 0;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'suggestion', label: '메뉴 제안' },
     { key: 'board', label: '이용자 게시판' },
+    { key: 'reaction', label: '메뉴 반응' },
   ];
   // 마지막 신고를 처리해도 보고 있는 동안에는 남는다
   if (reports?.length || tab === 'report') {
@@ -593,8 +599,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           display: flex;
           align-items: center;
           gap: 20px;
-          min-height: 44px;
-          padding: 20px 40px 0;
+          ${tab === 'reaction' ? 'height: 0;' : 'min-height: 44px; padding: 20px 40px 0;'}
           font-size: var(--font_size_14);
           color: var(--color_05);
         `}
@@ -604,18 +609,19 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           settings={settings}
           field={kind === 'BOARD' ? 'boardYn' : 'suggestionYn'}
           name={kind === 'BOARD' ? '이용자 게시판' : '메뉴 제안'}
-          hidden={tab === null || tab === 'report'}
+          hidden={!isPostTab(tab)}
         />
-        {tab !== null && tab !== 'report' && !on && posts && posts.length > 0 && (
+        {isPostTab(tab) && !on && posts && posts.length > 0 && (
           <span>
             지금은 이용자에게 안 보여요. 켜면 남은 {kind === 'BOARD' ? '글이' : '제안이'} 다시
             보여요.
           </span>
         )}
       </div>
+      {tab === 'reaction' && <ReactionPanel restaurantId={restaurantId} />}
       <main
         css={css`
-          display: flex;
+          display: ${tab === 'reaction' ? 'none' : 'flex'};
           align-items: flex-start;
           gap: 20px;
           padding: 12px 40px 56px;

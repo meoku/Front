@@ -10,13 +10,15 @@ interface LoginPromptProps {
   onClose: () => void;
   /** 글쓰기 화면: 로그인하고 돌아온 뒤 뒤로 가기에 앞의 글쓰기가 또 나오지 않게 한다 */
   replace?: boolean;
+  /** 로그인하고 돌아올 주소. 없으면 지금 주소 */
+  returnTo?: string;
 }
 
-const LoginPrompt = ({ onClose, replace = false }: LoginPromptProps) => {
+const LoginPrompt = ({ onClose, replace = false, returnTo }: LoginPromptProps) => {
   const navigate = useNavigate();
   // 로그인하면 지금 보던 자리로 돌아온다 (REQ-0007)
   const go = (path: string) => {
-    rememberReturnTo();
+    rememberReturnTo(returnTo);
     navigate(path, { replace });
   };
   return (

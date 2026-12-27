@@ -1,4 +1,4 @@
-// 좋아요 하트와 수. 글, 제안, 식단표가 같이 쓴다 (BR-COMMUNITY-0011)
+// 좋아요 하트와 수. 글, 제안, 메뉴가 같이 쓴다 (BR-COMMUNITY-0011, 0020)
 import { css, keyframes } from '@emotion/react';
 import { useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -90,6 +90,45 @@ const flyingCss = css`
   }
 `;
 
+const hoverCss = css`
+  background: var(--background_color_02);
+  ${isMobile && '&:active { background: var(--background_color_01); }'}
+  @media (hover: hover) {
+    &:hover {
+      background: var(--background_color_01);
+    }
+  }
+`;
+
+/** 메뉴 상세의 메뉴 한 칸. 이름, 하트, 수 어디를 눌러도 좋아요다 */
+const menuBoxCss = css`
+  position: relative;
+  max-width: 100%;
+  border: var(--border_default);
+  border-radius: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  & > span:first-of-type {
+    min-width: 0;
+    color: var(--color_06);
+  }
+  & > span:last-of-type {
+    flex: none;
+    min-width: 8px;
+    font-weight: var(--font_weight_bold);
+    color: var(--color_06);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--color_01);
+  }
+  /* 상자 사이의 틈(8)까지 눌린다. 테두리 안쪽부터 재어 1을 더한다 */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+`;
+
 const VARIANTS = {
   /** 글 보기 */
   post: {
@@ -135,30 +174,7 @@ const VARIANTS = {
       }
     `,
   },
-  /** 식단표. PC 는 메뉴 이름 아래 한 줄(28), 모바일은 같은 줄 오른쪽 */
-  menu: {
-    iconSize: isMobile ? 18 : 16,
-    box: isMobile
-      ? css`
-          position: absolute;
-          top: 50%;
-          right: 2px;
-          min-width: 48px;
-          height: 44px;
-          margin-top: -22px;
-          padding: 0 6px;
-          font-size: var(--font_size_12);
-        `
-      : css`
-          flex: none;
-          height: 24px;
-          margin-top: 4px;
-          padding: 0 10px;
-          font-size: var(--font_size_12);
-        `,
-    button: null,
-  },
-  /** 내가 좋아요한 메뉴의 줄 오른쪽 */
+  /** 내가 좋아요한 메뉴의 줄 오른쪽. 수가 0이면 하트만 */
   row: {
     iconSize: 20,
     box: css`
@@ -170,6 +186,39 @@ const VARIANTS = {
     `,
     button: null,
   },
+  /** 메뉴 상세의 메인 메뉴. 함께 나오는 메뉴와 같은 칸이고 크기만 다르다 */
+  main: {
+    iconSize: 18,
+    box: css`
+      ${menuBoxCss}
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: var(--font_size_20);
+      font-weight: var(--font_weight_bold);
+      line-height: 1.3;
+      & > span:last-of-type {
+        font-size: var(--font_size_14);
+      }
+    `,
+    button: hoverCss,
+  },
+  /** 메뉴 상세의 함께 나오는 메뉴 */
+  side: {
+    iconSize: 14,
+    box: css`
+      ${menuBoxCss}
+      gap: ${isMobile ? 4 : 5}px;
+      min-height: ${isMobile ? 36 : 34}px;
+      padding: 4px 8px 4px ${isMobile ? 10 : 12}px;
+      line-height: 1.3;
+      font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
+      & > span:last-of-type {
+        font-size: var(--font_size_12);
+      }
+    `,
+    button: hoverCss,
+  },
 };
 
 const Heart = () => (
@@ -179,11 +228,12 @@ const Heart = () => (
 );
 
 interface LikeButtonProps {
-  count: number;
+  /** 아직 모르면 없다 */
+  count?: number;
   liked: boolean;
   /** 한 화면에 여럿이면 무엇의 좋아요인지. 화면 읽기 프로그램이 읽는다 */
   name?: string;
-  /** 없으면 누를 수 없고 하트와 수만 보인다 */
+  /** 없으면 누를 수 없고 하트와 수만 보인다. 상세 창은 불러오는 중에만 없다 */
   onToggle?: () => void;
   variant: keyof typeof VARIANTS;
 }
@@ -192,10 +242,12 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
   // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
   const [pressed, setPressed] = useState(false);
   const flying = pressed && liked;
+  const isMenu = variant !== 'post' && variant !== 'card';
   const { iconSize, box, button } = VARIANTS[variant];
 
   const content = (
     <>
+      {(variant === 'main' || variant === 'side') && <span>{name}</span>}
       <span
         // 안쪽 하트의 움직임이 먼저 끝나므로 가장 긴 이 칸의 것만 본다
         onAnimationEnd={(e) => e.target === e.currentTarget && setPressed(false)}
@@ -220,11 +272,11 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
           ${liked && 'color: var(--color_06);'}
         `}
       >
-        {count}
+        {variant === 'row' && count === 0 ? '' : count}
       </span>
     </>
   );
-  const label = `${name ? `${name} ` : ''}좋아요 ${count}개`;
+  const label = `${name ? `${name} ` : ''}좋아요${count === undefined ? '' : ` ${count}${isMenu ? '명' : '개'}`}`;
 
   return onToggle ? (
     <button

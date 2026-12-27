@@ -2,9 +2,9 @@
 // `/`: 식단표를 그리지 않고 식당 주소나 식당 검색으로 옮긴다 (BR-RESTAURANT-0003)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import {
   Outlet,
   ScrollRestoration,
@@ -107,6 +107,15 @@ const RestaurantGate = () => {
     done: boolean;
     action?: NoticeAction;
   } | null>(null);
+  // 열린 창 밖의 것은 어둡게 가려지고 눌리지 않아, 창이 있으면 알림을 그 안에 그린다
+  const [openDialog, setOpenDialog] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const find = () => setOpenDialog([...document.querySelectorAll('dialog[open]')].at(-1) ?? null);
+    find();
+    // 알린 뒤에 창이 닫혀도 알림은 남는다
+    openDialog?.addEventListener('close', find);
+    return () => openDialog?.removeEventListener('close', find);
+  }, [notice, openDialog]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
@@ -181,6 +190,43 @@ const RestaurantGate = () => {
         setSavingPick(false);
       }
     };
+    const toast = notice && (
+      <Toast
+        key={notice.id}
+        done={notice.done}
+        hasAction={Boolean(notice.action)}
+        onClose={() => setNotice(null)}
+        css={
+          isMobile &&
+          css`
+            /* 머리에 겹쳐 띄워 바로 아래의 [등록]을 가리지 않는다 */
+            z-index: 60;
+            top: 8px;
+            height: auto;
+            min-height: 56px;
+            width: max-content;
+            max-width: calc(100vw - 32px);
+            padding: 8px 20px;
+            font-size: var(--font_size_16);
+            white-space: normal;
+            word-break: keep-all;
+          `
+        }
+      >
+        {notice.text}
+        {notice.action && (
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              notice.action?.onClick();
+            }}
+          >
+            {notice.action.label}
+          </button>
+        )}
+      </Toast>
+    );
     return (
       <>
         <Outlet key={data.addressCode} context={context} />
@@ -198,43 +244,7 @@ const RestaurantGate = () => {
             }}
           />
         )}
-        {notice && (
-          <Toast
-            key={notice.id}
-            done={notice.done}
-            hasAction={Boolean(notice.action)}
-            onClose={() => setNotice(null)}
-            css={
-              isMobile &&
-              css`
-                /* 머리에 겹쳐 띄워 바로 아래의 [등록]을 가리지 않는다 */
-                z-index: 60;
-                top: 8px;
-                height: auto;
-                min-height: 56px;
-                width: max-content;
-                max-width: calc(100vw - 32px);
-                padding: 8px 20px;
-                font-size: var(--font_size_16);
-                white-space: normal;
-                word-break: keep-all;
-              `
-            }
-          >
-            {notice.text}
-            {notice.action && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNotice(null);
-                  notice.action?.onClick();
-                }}
-              >
-                {notice.action.label}
-              </button>
-            )}
-          </Toast>
-        )}
+        {toast && (openDialog ? createPortal(toast, openDialog) : toast)}
       </>
     );
   }
