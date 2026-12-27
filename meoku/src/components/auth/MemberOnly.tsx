@@ -1,4 +1,4 @@
-// 회원만 보는 화면의 문 (내 정보, 내가 좋아요한 메뉴). 비로그인은 로그인하고 돌아오고, 관리자는 관리 화면으로 간다
+// 회원만 보는 화면의 문 (내 정보, 또 먹고 싶은 메뉴). 비로그인은 로그인하고 돌아오고, 관리자는 관리 화면으로 간다
 import { useQueryClient } from '@tanstack/react-query';
 import { ReactNode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';

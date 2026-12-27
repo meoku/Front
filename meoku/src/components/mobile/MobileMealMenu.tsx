@@ -2,11 +2,12 @@
 // 저장된 메뉴 칸과 적힌 줄만 그린다.
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
+import { ChevronRight } from 'lucide-react';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
 import { isMainCorner, toMealSections } from '../../utils/menuSections';
 import icNewTag from '../../assets/icNewTag.svg';
-import LikeButton from '../community/LikeButton';
-import { BoardDay, MenuLikes, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
+import { CornerActions, CornerOpenButton, CornerTitle } from '../menu/CornerBox';
+import { BoardDay, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
 
 const MobileMainDiv = styled.div`
   display: flex;
@@ -37,11 +38,11 @@ interface MobileMealMenuProps {
   first: boolean;
   /** NEW 가 붙은 메뉴 번호 */
   newTagIds: number[];
-  /** 없으면 하트를 그리지 않는다 */
-  likes?: MenuLikes;
+  /** 없으면 코너가 눌리지 않는다 */
+  corners?: CornerActions;
 }
 
-const MobileMealMenu = ({ day, meal, first, newTagIds, likes }: MobileMealMenuProps) => {
+const MobileMealMenu = ({ day, meal, first, newTagIds, corners }: MobileMealMenuProps) => {
   const label = meal;
   const section = isReady(day)
     ? toMealSections(day.menuDetailsList ?? []).find(({ name }) => name === meal)
@@ -147,17 +148,49 @@ const MobileMealMenu = ({ day, meal, first, newTagIds, likes }: MobileMealMenuPr
         const items = (detail.subBridgeList ?? []).filter((item) =>
           showName(item.menuItemName).trim(),
         );
+        const corner = { detail, menuDate: day.iso, mealName: meal, actions: corners };
         return (
           <MobileMainDiv key={index}>
-            <MobileMainMenuDiv>
+            <MobileMainMenuDiv
+              css={
+                // 모서리의 스티커가 엄지를 덮지 않게 첫 줄을 스티커 아래로 내린다
+                corners &&
+                index === 0 &&
+                sticker &&
+                isMainCorner(detail) &&
+                css`
+                  padding-top: 40px;
+                `
+              }
+            >
               {index === 0 && sticker && <Sticker text={sticker} />}
-              <TextB16
-                css={css`
-                  margin-bottom: 0.5rem;
-                `}
-              >
-                {showName(detail.menuDetailsName)}
-              </TextB16>
+              <CornerOpenButton {...corner} inset="0" />
+              <CornerTitle {...corner}>
+                <TextB16
+                  css={css`
+                    position: relative;
+                    margin-bottom: 0.5rem;
+                  `}
+                >
+                  <>
+                    {showName(detail.menuDetailsName)}
+                    {corners && (
+                      <ChevronRight
+                        size={16}
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                        css={css`
+                          position: absolute;
+                          top: 50%;
+                          left: 100%;
+                          margin: -8px 0 0 2px;
+                          color: var(--color_05);
+                        `}
+                      />
+                    )}
+                  </>
+                </TextB16>
+              </CornerTitle>
               {items.map((item, itemIndex) => {
                 // NEW 는 메인 코너의 앞 2줄에만 (audit 72, PC 와 같은 기준)
                 const isNew =
@@ -165,57 +198,34 @@ const MobileMealMenu = ({ day, meal, first, newTagIds, likes }: MobileMealMenuPr
                   itemIndex < 2 &&
                   item.menuItemId != null &&
                   newTagIds.includes(Number(item.menuItemId));
-                const likeId =
-                  isMainCorner(detail) && itemIndex === 0 && item.menuItemId != null
-                    ? Number(item.menuItemId)
-                    : undefined;
-                const showLike = likes && likeId !== undefined;
                 return (
                   <TextR16
                     key={`${item.menuItemId ?? 'item'}-${itemIndex}`}
                     css={css`
                       margin-top: 0.5rem;
-                      ${showLike
-                        ? 'position: relative; align-self: stretch;'
-                        : isNew
-                          ? 'max-width: calc(100% - 52px);'
-                          : ''}
+                      ${isNew ? 'max-width: calc(100% - 52px);' : ''}
                       text-align: center;
                     `}
                   >
-                    <>
-                      <span
-                        css={css`
-                          position: relative;
-                          /* 오른쪽 하트 자리(50)와 겹치지 않게 양옆을 비운다 */
-                          ${showLike
-                            ? 'display: inline-block; max-width: min(200px, calc(100% - 104px));'
-                            : ''}
-                        `}
-                      >
-                        {isNew && (
-                          <img
-                            src={icNewTag}
-                            alt="NEW"
-                            css={css`
-                              position: absolute;
-                              top: -1px;
-                              left: -22px;
-                              max-width: none;
-                            `}
-                          />
-                        )}
-                        {showName(item.menuItemName)}
-                      </span>
-                      {showLike && (
-                        <LikeButton
-                          name={showName(item.menuItemName)}
-                          {...likes.get(likeId)}
-                          onToggle={likes.toggle && (() => likes.toggle?.(likeId))}
-                          variant="menu"
+                    <span
+                      css={css`
+                        position: relative;
+                      `}
+                    >
+                      {isNew && (
+                        <img
+                          src={icNewTag}
+                          alt="NEW"
+                          css={css`
+                            position: absolute;
+                            top: -1px;
+                            left: -22px;
+                            max-width: none;
+                          `}
                         />
                       )}
-                    </>
+                      {showName(item.menuItemName)}
+                    </span>
                   </TextR16>
                 );
               })}

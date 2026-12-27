@@ -45,7 +45,7 @@ export const dialogButtonsCss = css`
 `;
 
 interface CommunityDialogProps {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   /** X·바깥·Esc·뒤로 가기로 닫기 */
   onClose: () => void;
@@ -62,6 +62,7 @@ const CommunityDialog = ({
   className,
 }: CommunityDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
   usePopupBack(onClose);
   const id = useId();
 
@@ -89,7 +90,11 @@ const CommunityDialog = ({
           e.clientX > box.right ||
           e.clientY < box.top ||
           e.clientY > box.bottom;
-        if (e.target === e.currentTarget && outside) onClose();
+        pressedOutside.current = e.target === e.currentTarget && outside;
+      }}
+      // 손을 대자마자 닫으면 휴대폰에서 이어지는 click 이 창 뒤의 것을 누른다
+      onClick={(e) => {
+        if (pressedOutside.current && e.target === e.currentTarget) onClose();
       }}
       css={[
         css`

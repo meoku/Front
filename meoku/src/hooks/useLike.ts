@@ -52,7 +52,7 @@ export const useLike = (notify: (text: string) => void) => {
       }
     } catch (error) {
       if (getErrorStatus(error) === 401) onExpired();
-      else notify(getErrorMessage(error, '좋아요를 저장하지 못했어요. 다시 시도해 주세요.'));
+      else notify(getErrorMessage(error, '저장하지 못했어요. 다시 시도해 주세요.'));
     }
     // 보내는 사이에 시작된 조회도 옛 수를 가져올 수 있다
     const refetch = [...stopFetching(), ...(wanted.get(id)?.refetch ?? [])];

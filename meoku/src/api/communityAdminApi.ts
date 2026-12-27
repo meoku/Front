@@ -155,3 +155,34 @@ export const setCommentHidden = async (
 ): Promise<void> => {
   await axiosInstance.put(`${path(restaurantId)}/comments/${commentId}/hidden`, { hidden });
 };
+
+/** 메뉴 반응의 코너 한 줄. firstMenu 는 첫 메뉴, menuCount 는 메뉴 수 */
+export interface CornerReaction {
+  menuDate: string;
+  mealName: string;
+  cornerName: string;
+  firstMenu: string | null;
+  menuCount: number;
+  likeCount: number;
+}
+
+/** 한 명이라도 맛있어요를 누른 코너. 식단표 차례 */
+export const fetchCornerReactions = async (restaurantId: number, from: string, to: string) =>
+  (
+    await axiosInstance.get<CornerReaction[]>(`${path(restaurantId)}/corner-reactions`, {
+      params: { from, to },
+    })
+  ).data;
+
+/** 메뉴 반응의 메뉴 한 줄. 나온 횟수와 마지막 날은 오늘까지 */
+export interface MenuReaction {
+  menuItemId: number;
+  menuItemName: string;
+  likeCount: number;
+  servedCount: number;
+  lastDate: string | null;
+}
+
+/** 또 먹고 싶어요가 많은 순 100개 */
+export const fetchMenuReactions = async (restaurantId: number) =>
+  (await axiosInstance.get<MenuReaction[]>(`${path(restaurantId)}/menu-reactions`)).data;

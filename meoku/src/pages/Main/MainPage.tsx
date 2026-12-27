@@ -8,7 +8,7 @@ import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../../components/restaurant/RestaurantName';
 import RestaurantTabs from '../../components/restaurant/RestaurantTabs';
 import WeekMenu from '../../components/menu/WeekMenu';
-import { MenuLikes } from '../../components/menu/WeekMenuBoard';
+import { CornerActions } from '../../components/menu/CornerBox';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import SectionLabel from '../../components/common/SectionLabel';
 import BriefingBox from '../../components/guide/BriefingBox';
@@ -41,10 +41,10 @@ interface MainPageProps {
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
   edit?: MainEdit;
-  likes?: MenuLikes;
+  corners?: CornerActions;
 }
 
-const MainPage = ({ restaurant, canSwitch, edit, likes }: MainPageProps) => {
+const MainPage = ({ restaurant, canSwitch, edit, corners }: MainPageProps) => {
   const { date, boardDays, meals, isLoading, isError, refetch } = useWeekBoard(restaurant, edit);
   const editing = Boolean(edit);
   // 고치기 화면은 공지를 이용자처럼 보지 않는다
@@ -146,7 +146,7 @@ const MainPage = ({ restaurant, canSwitch, edit, likes }: MainPageProps) => {
             meals={meals}
             template={restaurant.template}
             newTagIds={newTagIds}
-            likes={likes}
+            corners={corners}
           />
         </Dim>
       )}

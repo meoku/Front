@@ -173,8 +173,45 @@ export interface LikeResult {
 }
 
 /** 두 번 보내도 결과가 같다 */
-const sendLike = async (url: string, liked: boolean): Promise<LikeResult> =>
-  (await axiosInstance.request<LikeResult>({ url, method: liked ? 'put' : 'delete' })).data;
+const sendLike = async (url: string, liked: boolean, params?: CornerKey): Promise<LikeResult> =>
+  (await axiosInstance.request<LikeResult>({ url, method: liked ? 'put' : 'delete', params })).data;
+
+/** 코너 하나. 코너 번호는 식단을 저장할 때 다른 코너에 다시 쓰이므로 날짜('YYYY-MM-DD')·식사·이름으로 가리킨다 */
+export interface CornerKey {
+  menuDate: string;
+  mealName: string;
+  cornerName: string;
+}
+
+export const likeCorner = (addressCode: string, corner: CornerKey, liked: boolean) =>
+  sendLike(`/community/${encodeURIComponent(addressCode)}/corner-likes`, liked, corner);
+
+/** 코너마다 맛있어요 수. 0인 코너는 없다. 14일까지 */
+export const fetchCornerLikes = async (addressCode: string, from: string, to: string) =>
+  (
+    await axiosInstance.get<(CornerKey & { likeCount: number })[]>(
+      `/public/restaurants/${encodeURIComponent(addressCode)}/corner-likes`,
+      { params: { from, to } },
+    )
+  ).data;
+
+/** 내가 맛있어요를 누른 코너 */
+export const fetchMyCornerLikes = async (addressCode: string, from: string, to: string) =>
+  (
+    await axiosInstance.get<CornerKey[]>(
+      `/community/${encodeURIComponent(addressCode)}/corner-likes`,
+      { params: { from, to } },
+    )
+  ).data;
+
+/** 오늘까지 나온 적 있는 메뉴만. recentCount 는 최근 3개월에 나온 횟수 */
+export const fetchMenuHistory = async (addressCode: string, menuItemIds: number[]) =>
+  (
+    await axiosInstance.get<{ menuItemId: number; recentCount: number }[]>(
+      `/public/restaurants/${encodeURIComponent(addressCode)}/menu-history`,
+      { params: { menuItemIds: menuItemIds.join() } },
+    )
+  ).data;
 
 export const likePost = (addressCode: string, postId: number, liked: boolean) =>
   sendLike(`${postsPath(addressCode, true)}/${postId}/like`, liked);
@@ -207,7 +244,7 @@ export const fetchMenuLikes = async (
     )),
   );
 
-/** 내가 좋아요한 메뉴. 날짜는 'YYYY-MM-DD' */
+/** 또 먹고 싶은 메뉴. 날짜는 'YYYY-MM-DD' */
 export interface LikedMenu {
   addressCode: string;
   restaurantName: string;

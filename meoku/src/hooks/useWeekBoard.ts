@@ -48,6 +48,7 @@ export const useWeekBoard = (
   ).map((day, i) => ({
     ...day,
     isToday: columns[i].isToday,
+    iso: columns[i].iso,
     meals: columns[i].meals,
     loading: isLoading,
   }));

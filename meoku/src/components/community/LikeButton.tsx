@@ -1,4 +1,4 @@
-// 좋아요 하트와 수. 글, 제안, 식단표가 같이 쓴다 (BR-COMMUNITY-0011)
+// 하트와 수. 글과 제안은 좋아요, 메뉴는 또 먹고 싶어요 (BR-COMMUNITY-0011, 0020)
 import { css, keyframes } from '@emotion/react';
 import { useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -90,6 +90,15 @@ const flyingCss = css`
   }
 `;
 
+const hoverCss = css`
+  border-radius: 10px;
+  @media (hover: hover) {
+    &:hover {
+      background: var(--background_color_01);
+    }
+  }
+`;
+
 const VARIANTS = {
   /** 글 보기 */
   post: {
@@ -135,30 +144,7 @@ const VARIANTS = {
       }
     `,
   },
-  /** 식단표. PC 는 메뉴 이름 아래 한 줄(28), 모바일은 같은 줄 오른쪽 */
-  menu: {
-    iconSize: isMobile ? 18 : 16,
-    box: isMobile
-      ? css`
-          position: absolute;
-          top: 50%;
-          right: 2px;
-          min-width: 48px;
-          height: 44px;
-          margin-top: -22px;
-          padding: 0 6px;
-          font-size: var(--font_size_12);
-        `
-      : css`
-          flex: none;
-          height: 24px;
-          margin-top: 4px;
-          padding: 0 10px;
-          font-size: var(--font_size_12);
-        `,
-    button: null,
-  },
-  /** 내가 좋아요한 메뉴의 줄 오른쪽 */
+  /** 메뉴 줄 오른쪽의 또 먹고 싶어요. 수가 0이면 하트만 */
   row: {
     iconSize: 20,
     box: css`
@@ -170,9 +156,35 @@ const VARIANTS = {
     `,
     button: null,
   },
+  /** 메뉴 상세의 대표 메뉴 이름 옆 */
+  title: {
+    iconSize: 24,
+    box: css`
+      min-width: 44px;
+      height: 44px;
+      padding: 0 8px;
+      font-size: var(--font_size_16);
+    `,
+    button: hoverCss,
+  },
+  /** 메뉴 상세의 함께 나오는 메뉴. 이름까지 한 번에 눌린다 */
+  side: {
+    iconSize: 18,
+    box: css`
+      min-height: 44px;
+      padding: 0 8px;
+      font-size: var(--font_size_14);
+      text-align: left;
+      overflow-wrap: anywhere;
+      & > span:first-of-type {
+        color: var(--color_06);
+      }
+    `,
+    button: hoverCss,
+  },
 };
 
-const Heart = () => (
+export const Heart = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
   </svg>
@@ -192,10 +204,12 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
   // 눌러서 켤 때만 움직인다. 불러온 값이 켜져 있거나 다른 자리에서 켠 것은 색만 바뀐다
   const [pressed, setPressed] = useState(false);
   const flying = pressed && liked;
+  const isMenu = variant !== 'post' && variant !== 'card';
   const { iconSize, box, button } = VARIANTS[variant];
 
   const content = (
     <>
+      {variant === 'side' && <span>{name}</span>}
       <span
         // 안쪽 하트의 움직임이 먼저 끝나므로 가장 긴 이 칸의 것만 본다
         onAnimationEnd={(e) => e.target === e.currentTarget && setPressed(false)}
@@ -220,11 +234,11 @@ const LikeButton = ({ name, count, liked, onToggle, variant }: LikeButtonProps) 
           ${liked && 'color: var(--color_06);'}
         `}
       >
-        {count}
+        {isMenu && count === 0 ? '' : count}
       </span>
     </>
   );
-  const label = `${name ? `${name} ` : ''}좋아요 ${count}개`;
+  const label = `${name ? `${name} ` : ''}${isMenu ? `또 먹고 싶어요 ${count}명` : `좋아요 ${count}개`}`;
 
   return onToggle ? (
     <button

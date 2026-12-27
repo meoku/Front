@@ -14,7 +14,7 @@ import { useNewTagIds } from '../../hooks/useNewTagIds';
 import { useWeekBoard } from '../../hooks/useWeekBoard';
 import RestaurantName from '../restaurant/RestaurantName';
 import RestaurantTabs from '../restaurant/RestaurantTabs';
-import { MenuLikes } from '../menu/WeekMenuBoard';
+import { CornerActions } from '../menu/CornerBox';
 import MobileMealMenu from './MobileMealMenu';
 import ErrorNotice from '../common/ErrorNotice';
 import MobileBriefing from '../guide/MobileBriefing';
@@ -154,10 +154,10 @@ interface MobileAppProps {
   restaurant: PublicRestaurant;
   /** 공개 식당이 여러 곳이라 이름을 눌러 다른 식당을 찾을 수 있다 */
   canSwitch: boolean;
-  likes?: MenuLikes;
+  corners?: CornerActions;
 }
 
-const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
+const MobileApp = ({ restaurant, canSwitch, corners }: MobileAppProps) => {
   const { date, setDate, columns, boardDays, meals, isLoading, isError, refetch } =
     useWeekBoard(restaurant);
   const newTagIds = useNewTagIds(boardDays);
@@ -336,7 +336,7 @@ const MobileApp = ({ restaurant, canSwitch, likes }: MobileAppProps) => {
                             meal={meal}
                             first={mealIndex === 0}
                             newTagIds={newTagIds}
-                            likes={likes}
+                            corners={corners}
                           />
                         ))}
                       </div>
