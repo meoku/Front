@@ -12,13 +12,14 @@ const selectCss = css`
   flex: none;
   width: ${isMobile ? 80 : 104}px;
   height: 44px;
-  padding: ${isMobile ? '0 22px 0 10px' : '0 32px 0 14px'};
+  padding: ${isMobile ? '0 20px 0 8px' : '0 32px 0 14px'};
   border: var(--border_default);
   border-radius: 10px;
-  background: var(--background_color_02) ${arrow} no-repeat right ${isMobile ? 6 : 12}px center;
+  background: var(--background_color_02) ${arrow} no-repeat right ${isMobile ? 4 : 12}px center;
   appearance: none;
   font-family: inherit;
-  font-size: var(--font_size_14);
+  /* 아이폰은 16보다 작은 칸을 누르면 화면을 확대한다 */
+  font-size: ${isMobile ? 'var(--font_size_16)' : 'var(--font_size_14)'};
   color: var(--color_06);
   cursor: pointer;
   &:hover {
