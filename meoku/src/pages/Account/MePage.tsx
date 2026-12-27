@@ -271,8 +271,8 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           needsPassword={me.provider === 'local'}
           onClose={() => setWithdrawing(false)}
           onDone={() => {
-            showPopup({ kind: 'goodbye' });
             onLeave();
+            showPopup({ kind: 'goodbye' });
           }}
         />
       )}
