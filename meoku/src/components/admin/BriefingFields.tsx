@@ -29,7 +29,7 @@ interface BriefingFieldsProps {
   errors: BriefingError[];
   /** 새 장의 기준 주 */
   monday: string;
-  /** 미리보기: [이 게시글 지우기] 오른쪽에 [취소]·[저장하기] */
+  /** 미리보기: [이 게시글 삭제] 오른쪽에 [취소]·[저장하기] */
   footer?: ReactNode;
 }
 
@@ -157,7 +157,7 @@ const BriefingFields = ({
           `,
       ]}
     >
-      이 게시글 지우기
+      이 게시글 삭제
     </button>
   );
 
@@ -386,7 +386,7 @@ const BriefingFields = ({
                     />
                     <button
                       type="button"
-                      aria-label={`${i + 1}번째 줄 빼기`}
+                      aria-label={`${i + 1}번째 줄 삭제`}
                       disabled={sheet.rows.length <= 1}
                       data-guide-field={`b-${index}-x-${i}`}
                       onClick={() => (hasText(row) ? setAsking(i) : removeRow(i))}
@@ -520,9 +520,9 @@ const BriefingFields = ({
       )}
       {asking !== null && (
         <AdminDialog
-          title={asking === 'sheet' ? '이 게시글을 지울까요?' : '이 줄을 지울까요?'}
+          title={asking === 'sheet' ? '이 게시글을 삭제할까요?' : '이 줄을 삭제할까요?'}
           description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
-          confirmText="지우기"
+          confirmText="삭제"
           danger
           onCancel={() => setAsking(null)}
           onConfirm={() => {

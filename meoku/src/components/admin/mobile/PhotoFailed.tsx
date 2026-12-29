@@ -1,4 +1,4 @@
-// 사진을 올리지 못한 코너의 안내: 까닭, [다시 올리기](다시 보내도 막힐 것이면 [다른 사진 고르기]), [빼기]. 못 올린 사진이 없으면 아무것도 없다
+// 사진을 올리지 못한 코너의 안내: 까닭, [다시 올리기](다시 보내도 막힐 것이면 [다른 사진 고르기]), [삭제]. 못 올린 사진이 없으면 아무것도 없다
 import { css } from '@emotion/react';
 import { MouseEvent, useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
@@ -76,7 +76,7 @@ const PhotoFailed = ({ input, menuDate, cornerIndex, className }: PhotoFailedPro
           </button>
         )}
         <button type="button" onClick={leave(() => input.photos.remove(place))}>
-          빼기
+          삭제
         </button>
       </div>
       {picking && <PhotoSheet input={input} {...place} onClose={() => setPicking(false)} />}

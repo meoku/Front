@@ -260,7 +260,7 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
               css={[rowCss, removeCss]}
               onClick={done(() => photos.remove(place))}
             >
-              사진 빼기
+              사진 삭제
             </button>
           )}
         </>

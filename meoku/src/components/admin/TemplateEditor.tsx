@@ -295,7 +295,7 @@ const TemplateEditor = ({
             코너는 음식을 나눠 주는 <b>배식대 한 곳</b>이에요. 이름을 눌러 바꾸고, <b>메인</b>
             (식단표 위쪽에 크게)인지 <b>사이드</b>(아래쪽에 작게)인지 골라요.
           </p>
-          <p>휴지통으로 지우고, [+ {firstMeal}에 코너 추가]로 늘려요.</p>
+          <p>휴지통으로 삭제하고, [+ {firstMeal}에 코너 추가]로 늘려요.</p>
         </>
       ),
     },
@@ -312,7 +312,7 @@ const TemplateEditor = ({
             여기에는 <b>메뉴 이름을 적지 않아요.</b> 줄을 {lineCount}개 두면 메뉴 등록 화면에{' '}
             {cornerName} 빈칸이 {lineCount}개 나와요.
           </p>
-          <p>줄 오른쪽 ×로 빼고, 아래 [+ 메뉴 줄 추가]로 늘려요.</p>
+          <p>줄 오른쪽 ×로 삭제하고, 아래 [+ 메뉴 줄 추가]로 늘려요.</p>
         </>
       ),
     },
@@ -343,7 +343,7 @@ const TemplateEditor = ({
       body: (
         <>
           <p>
-            예를 들어 <b>금요일만 {otherMeal}이 없으면</b> 금요일 줄에서 {otherMeal} 띠의 [빼기]를
+            예를 들어 <b>금요일만 {otherMeal}이 없으면</b> 금요일 줄에서 {otherMeal} 띠의 [삭제]를
             눌러요. 다른 요일은 그대로예요.
           </p>
           <p>코너와 메뉴 줄 수도 요일마다 다르게 둘 수 있어요.</p>
@@ -543,7 +543,7 @@ const TemplateEditor = ({
                       <button
                         type="button"
                         disabled={days.length <= 1}
-                        aria-label={`${label} 빼기`}
+                        aria-label={`${label} 삭제`}
                         title={days.length <= 1 ? '요일이 1개 이상 있어야 해요' : undefined}
                         onClick={() => setRemovingDay(day.dayOfWeek)}
                         css={[
@@ -561,10 +561,10 @@ const TemplateEditor = ({
                       </button>
                       {removingDay === day.dayOfWeek && (
                         <ConfirmBubble
-                          label={`${label} 빼기 확인`}
-                          title={`${label}을 뺄까요?`}
-                          description="이 요일의 코너가 모두 빠져요."
-                          confirmText="빼기"
+                          label={`${label} 삭제 확인`}
+                          title={`${label}을 삭제할까요?`}
+                          description="이 요일의 코너가 모두 지워져요."
+                          confirmText="삭제"
                           top={44}
                           side="right"
                           onCancel={() => setRemovingDay(null)}

@@ -32,7 +32,7 @@ interface StickerFormProps {
   onApply: (value: string | null) => void;
 }
 
-/** 모양, 문구, [스티커 빼기]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
+/** 모양, 문구, [스티커 삭제]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
 export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
   const presets = [`${Number(menuDate.slice(5, 7))}월 특식`, 'NEW', '인기'];
   const [draft, setDraft] = useState(value ?? '');
@@ -206,7 +206,7 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
             cursor: pointer;
           `}
         >
-          스티커 빼기
+          스티커 삭제
         </button>
         <button
           type="button"

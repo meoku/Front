@@ -4,9 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 import { logout } from '../api/authApi';
+import { AdminLinkButton } from './admin/AdminButton';
 import ProfileMenu from './auth/ProfileMenu';
 import Dim from './common/Dim';
 import { useMember } from '../hooks/useMember';
+import { homePathOf } from '../hooks/useMyAccount';
 import { useAccountMenu } from '../hooks/useAccountMenu';
 import { rememberReturnTo } from '../utils/returnTo';
 
@@ -76,7 +78,7 @@ interface NavbarProps {
 const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
-  const { status } = useMember();
+  const { status, me } = useMember();
   const menu = useAccountMenu();
   // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
   const account = dim ? 'guest' : status;
@@ -168,6 +170,7 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
               <div
                 css={css`
                   display: flex;
+                  align-items: center;
                   gap: 20px;
                 `}
               >
@@ -189,7 +192,19 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
                     </button>
                   </>
                 )}
-                {!dim && menu && <ProfileMenu {...menu} onLogout={onLogout} />}
+                {account === 'admin' && me && (
+                  <AdminLinkButton to={homePathOf(me)} small>
+                    관리 화면
+                  </AdminLinkButton>
+                )}
+                {!dim && menu && (
+                  <ProfileMenu
+                    {...menu}
+                    // 관리자의 [관리 화면]은 바로 왼쪽에 있다
+                    items={account === 'admin' ? [] : menu.items}
+                    onLogout={onLogout}
+                  />
+                )}
               </div>
             </Dim>
           </div>

@@ -4,7 +4,7 @@ import { isMobile } from 'react-device-detect';
 import { Link } from 'react-router-dom';
 import { useAdminMenu } from '../../hooks/useAdminMenu';
 import { tagCss } from '../community/communityStyles';
-import AdminButton from './AdminButton';
+import AdminButton, { AdminLinkButton } from './AdminButton';
 import AdminDialog from './AdminDialog';
 import { dotCss } from './adminStyles';
 import AdminMobileHeader from './mobile/AdminMobileHeader';
@@ -17,7 +17,7 @@ interface AdminHeaderProps {
 /** 관리 화면 공통 머리: 이동 메뉴, 식당 이름 · 아이디, 로그아웃 (design-spec.md 0절) */
 const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
   const menu = useAdminMenu();
-  const { me, admin, pathname, tabs, restaurantName, isPrivate, logoutConfirm } = menu;
+  const { me, admin, pathname, tabs, restaurantName, addressCode, isPrivate, logoutConfirm } = menu;
   const onLogout = () => menu.requestLogout(unsaved);
   const dialog = logoutConfirm && (
     <AdminDialog {...logoutConfirm} onCancel={menu.cancelLogout} onConfirm={menu.logout} />
@@ -141,6 +141,12 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           {isPrivate && <span css={tagCss}>비공개</span>}
           <span>{[restaurantName && '·', me?.id].filter(Boolean).join(' ')}</span>
         </span>
+        {/* 비공개 식당은 이용자 식단표가 열리지 않는다 */}
+        {addressCode && !isPrivate && (
+          <AdminLinkButton to={`/restaurants/${addressCode}`} small>
+            식단표 보기
+          </AdminLinkButton>
+        )}
         <AdminButton type="button" small onClick={onLogout}>
           로그아웃
         </AdminButton>

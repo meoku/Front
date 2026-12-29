@@ -46,8 +46,8 @@ const byPinned = (a: AdminNotice, b: AdminNotice) => {
   return onTop(b) - onTop(a) || b.noticeId - a.noticeId;
 };
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
-const GONE = '이미 지워진 공지예요. 목록을 새로 받았어요.';
-const GONE_KEPT = '이미 지워진 공지예요. 적던 글은 새 공지로 남겨 두었어요.';
+const GONE = '이미 삭제된 공지예요. 목록을 새로 받았어요.';
+const GONE_KEPT = '이미 삭제된 공지예요. 적던 글은 새 공지로 남겨 두었어요.';
 
 export const useNoticeEditor = (restaurantId: number) => {
   const queryClient = useQueryClient();
@@ -174,7 +174,7 @@ export const useNoticeEditor = (restaurantId: number) => {
       }
     } else
       notify(
-        getErrorMessage(err, keepDraft ? SAVE_FAILED : '지우지 못했어요. 다시 시도해 주세요.'),
+        getErrorMessage(err, keepDraft ? SAVE_FAILED : '삭제하지 못했어요. 다시 시도해 주세요.'),
       );
   };
 

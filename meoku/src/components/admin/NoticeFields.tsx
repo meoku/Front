@@ -197,7 +197,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       onClick={() => !editor.saving && setDeleting(true)}
       css={[guideDangerCss, split && tallCss]}
     >
-      이 공지 지우기
+      이 공지 삭제
     </button>
   );
 
@@ -631,13 +631,13 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       )}
       {deleting && (
         <AdminDialog
-          title="이 공지를 지울까요?"
+          title="이 공지를 삭제할까요?"
           description={
             editor.current?.bubbleText && !isEnded(editor.current.endDate, editor.today)
-              ? '지우면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
-              : '지우면 되살릴 수 없어요.'
+              ? '삭제하면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
+              : '삭제하면 되살릴 수 없어요.'
           }
-          confirmText="지우기"
+          confirmText="삭제"
           danger
           onCancel={() => setDeleting(false)}
           onConfirm={() => {

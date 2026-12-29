@@ -610,7 +610,7 @@ const Editor = ({
                     />
                     <button
                       type="button"
-                      aria-label={`${name} 메뉴 ${index + 1} 빼기`}
+                      aria-label={`${name} 메뉴 ${index + 1} 삭제`}
                       aria-disabled={lines.length <= 1}
                       onMouseDown={keepKeyboard}
                       onClick={() => remove(index)}

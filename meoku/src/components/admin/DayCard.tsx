@@ -115,7 +115,7 @@ const dropLineCss = (side: 'before' | 'after') => css`
   pointer-events: none;
 `;
 
-/** 식사 빼기 확인 창 (360×139, design-spec.md 4절 "식사 빼기") */
+/** 식사 삭제 확인 창 (360×139, design-spec.md 4절 "식사 빼기") */
 const MealRemoveDialog = ({
   title,
   description,
@@ -190,7 +190,7 @@ const MealRemoveDialog = ({
           취소
         </AdminButton>
         <AdminButton type="button" dark onClick={onConfirm}>
-          빼기
+          삭제
         </AdminButton>
       </div>
     </dialog>
@@ -532,11 +532,11 @@ const DayCard = ({
                       {meal.name}
                     </button>
                   )}
-                  {/* 마지막 식사는 뺄 수 없어 [빼기]를 그리지 않는다. 띠 크기는 그대로 */}
+                  {/* 마지막 식사는 삭제할 수 없어 [삭제]를 그리지 않는다. 띠 크기는 그대로 */}
                   {shown.length > 1 && (
                     <button
                       type="button"
-                      aria-label={`${mealLabel} 빼기`}
+                      aria-label={`${mealLabel} 삭제`}
                       onClick={() => setRemovingMeal(meal)}
                       css={css`
                         flex: none;
@@ -553,7 +553,7 @@ const DayCard = ({
                         cursor: pointer;
                       `}
                     >
-                      빼기
+                      삭제
                     </button>
                   )}
                 </div>
@@ -756,7 +756,7 @@ const DayCard = ({
                             <button
                               type="button"
                               disabled={corner.lines.length <= 1}
-                              aria-label={`${name} 메뉴 ${lineIndex + 1} 빼기`}
+                              aria-label={`${name} 메뉴 ${lineIndex + 1} 삭제`}
                               onClick={() => update(index, removeLine(corner, lineIndex))}
                               css={css`
                                 display: flex;
@@ -888,7 +888,7 @@ const DayCard = ({
       )}
       {removingMeal && (
         <MealRemoveDialog
-          title={`${removingMeal.name.trim() || '새 식사'}${objectJosa(removingMeal.name.trim() || '새 식사')} 모든 요일에서 뺄까요?`}
+          title={`${removingMeal.name.trim() || '새 식사'}${objectJosa(removingMeal.name.trim() || '새 식사')} 모든 요일에서 삭제할까요?`}
           description={mealHasText?.(removingMeal.id) ? '적어 둔 메뉴도 지워져요.' : undefined}
           onCancel={() => setRemovingMeal(null)}
           onConfirm={() => {

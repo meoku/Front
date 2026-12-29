@@ -136,7 +136,7 @@ const checks: Record<string, () => void> = {
     ];
     assert.deepEqual(toUploadPayload(week), {
       payload: [],
-      error: '점심 한식 사진을 다시 올리거나 빼 주세요.',
+      error: '점심 한식 사진을 다시 올리거나 삭제해 주세요.',
       menuDate: TUE,
       cornerAt: 0,
     });

@@ -338,7 +338,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
               `,
             ]}
           >
-            링크 빼기
+            링크 삭제
           </button>
         )}
       </div>
