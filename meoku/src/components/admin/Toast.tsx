@@ -27,47 +27,34 @@ interface ToastProps {
   className?: string;
 }
 
-/** 휴대폰: 화면 아래쪽에 얇은 한 줄. 길 때만 두 줄 */
+/** 휴대폰은 PC와 같은 모양에서 크기만 한 단계 작다 */
 const mobileCss = css`
   z-index: 60;
   gap: 8px;
-  height: auto;
   min-height: 40px;
-  width: max-content;
   /* 누를 것이 없는 알림은 아래의 버튼을 막지 않는다 */
   &:not(:has(a, button)) {
     pointer-events: none;
   }
-  padding: 10px 16px;
-  border: 0;
+  padding: 9px 16px;
   border-radius: 10px;
-  background: var(--color_06);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   font-size: var(--font_size_14);
-  font-weight: var(--font_weight_regular);
   line-height: 20px;
-  color: #fff;
-  white-space: normal;
-  word-break: keep-all;
   a,
   button {
     position: relative;
-    flex: none;
-    height: 28px;
-    margin-left: 4px;
+    margin: -4px 0 -4px 4px;
     padding: 0 10px;
-    border-color: rgba(255, 255, 255, 0.6);
-    color: #fff;
     /* 보이는 크기는 두고 누르는 곳만 48로 */
     &::after {
       content: '';
       position: absolute;
-      inset: -10px 0;
+      inset: -11px 0;
     }
   }
 `;
 
-const ICON = isMobile ? 16 : 28;
+const ICON = isMobile ? 16 : 20;
 
 /** 알림과 아래에 붙은 것 사이 */
 const GAP = 12;
@@ -99,6 +86,7 @@ const useAboveBottom = (ref: RefObject<HTMLElement>) => {
       const seen = zoomed ? width * scale : width;
       setSpot({
         position: 'fixed',
+        bottom: 'auto',
         top: tops.length > 0 ? top : `calc(${top}px - env(safe-area-inset-bottom))`,
         left: (zoomed ? 0 : offsetLeft) + seen / 2,
         maxWidth: seen - 32,
@@ -174,25 +162,31 @@ const Toast = ({
         transform: translateX(-50%);
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 10px;
         box-sizing: border-box;
-        height: 64px;
-        padding: 0 24px;
+        /* 얇은 한 줄. 길 때만 두 줄 */
+        width: max-content;
+        max-width: 760px;
+        min-height: 44px;
+        padding: 10px 18px;
         border: var(--border_default);
-        border-radius: 16px;
+        border-radius: 12px;
         background: var(--background_color_02);
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
-        font-size: var(--font_size_18);
-        font-weight: var(--font_weight_bold);
-        color: #000;
-        white-space: nowrap;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+        font-size: var(--font_size_16);
+        font-weight: var(--font_weight_medium);
+        line-height: 22px;
+        color: var(--color_06);
+        word-break: keep-all;
         a,
         button {
           display: inline-flex;
+          flex: none;
           align-items: center;
           box-sizing: border-box;
-          height: 36px;
-          margin-left: 6px;
+          height: 28px;
+          /* 버튼이 있어도 한 줄 높이가 그대로다 */
+          margin: -3px 0 -3px 6px;
           padding: 0 12px;
           border: 1px solid var(--color_06);
           border-radius: 8px;
@@ -218,7 +212,7 @@ const Toast = ({
           font-size: ${ICON}px;
           font-weight: 900;
           line-height: 1;
-          color: ${done ? 'var(--color_01)' : isMobile ? '#ff8a80' : ERROR};
+          color: ${done ? 'var(--color_01)' : ERROR};
         `}
       >
         {done ? <Check size={ICON} strokeWidth={4} /> : '!'}
