@@ -409,6 +409,28 @@ export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
 };
 
 /**
+ * 템플릿으로 깐 빈 날의 식사를 그 주의 다른 날(others)이 쓰는 이름에 짝짓는다. 그 주에서 뺀 식사는 뺀다.
+ * 식사 이름을 바꾼 주에 템플릿의 옛 이름이 식사 하나로 더 생기지 않게 한다
+ */
+export const matchMeals = (
+  blank: adminMenu,
+  others: adminMenu[],
+  templateMeals: string[],
+): adminMenu => {
+  const used = others.flatMap(({ menuDetailsList }) =>
+    (menuDetailsList ?? []).map(({ mealName }) => mealName ?? ''),
+  );
+  if (used.length === 0) return blank;
+  const names = weekMealNames(others, templateMeals);
+  return {
+    ...blank,
+    menuDetailsList: blank.menuDetailsList
+      ?.map((detail) => ({ ...detail, mealName: names[(detail.mealOrder ?? 0) - 1] }))
+      .filter(({ mealName }) => used.includes(mealName ?? '')),
+  };
+};
+
+/**
  * 임시 저장한 날(draftDays)을 서버의 주(buildWeek 결과)에 덮는다. meals 는 임시 저장한 식사 이름 차례.
  * conflicts 는 그사이 다른 사람이 고치거나 등록하거나 지운 날. 적은 내용과 옛 version 을 그대로 두어 서버가 막게 한다
  */

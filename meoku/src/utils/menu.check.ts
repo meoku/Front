@@ -7,12 +7,14 @@ import {
   buildWeek,
   fromInputDay,
   InputCorner,
+  matchMeals,
   patchDetail,
   PENDING_PHOTO,
   restoreDraft,
   toInputWeek,
   toUploadPayload,
 } from './menuWeek';
+import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
 
 const MON = '2026-10-05';
@@ -231,6 +233,108 @@ const checks: Record<string, () => void> = {
     const gone = restore([], [sat]);
     assert.deepEqual(gone.conflicts, ['2026-10-10']);
     assert.deepEqual(gone.days[2], sat);
+  },
+
+  '한 날을 등록하거나 지운 뒤에도 남은 날의 식사 이름과 차례가 그대로': () => {
+    const template = {
+      content: {
+        meals: ['점심', '저녁'],
+        days: [1, 2].map((dayOfWeek) => ({
+          dayOfWeek,
+          corners: ['점심', '저녁'].map((mealName) => ({
+            mealName,
+            cornerName: '한식',
+            mainMealYn: 'Y',
+            menuCount: 1,
+          })),
+        })),
+      },
+    } as RestaurantTemplate;
+    const inOrder = (meals: string[], menus: string[]) =>
+      meals.map((name, i) => ({ ...corner(name, '한식', [menus[i]]), mealOrder: i + 1 }));
+    // 차례를 바꿈 / 이름을 아직 안 적은 식사 둘을 더함
+    [
+      ['저녁', '점심'],
+      ['점심', '저녁', '', ''],
+    ].forEach((meals) => {
+      const rest = day(TUE, inOrder(meals, ['가', '나', '다', '라']));
+      const registered = day(MON, inOrder(meals.slice(0, 2), ['밥', '국']), 'v1');
+      [[registered], []].forEach((saved) => {
+        const base = buildWeek(new Date(2026, 9, 5), saved, template);
+        const { week } = restoreDraft(base, [rest], meals);
+        assert.deepEqual(
+          week.meals.map(({ name }) => name),
+          meals,
+        );
+        assert.deepEqual(fromInputDay(week.days[1], week.meals), rest);
+      });
+    });
+  },
+
+  '지운 날을 템플릿으로 다시 깔 때 그 주의 식사에 짝짓는다': () => {
+    const blank = day(MON, [corner('점심', '한식', ['']), corner('저녁', '분식', [''])]);
+    const cases: [string[], string[]][] = [
+      [
+        ['런치', '저녁'],
+        ['런치', '저녁'],
+      ], // 이름을 바꿈
+      [
+        ['저녁', '점심'],
+        ['점심', '저녁'],
+      ], // 차례만 바꿈
+      [
+        ['저녁', '런치'],
+        ['런치', '저녁'],
+      ], // 이름과 차례를 바꿈
+      [
+        ['점심', '저녁', '간식'],
+        ['점심', '저녁'],
+      ], // 더함
+      [['저녁'], ['저녁']], // 뺌
+    ];
+    cases.forEach(([meals, expected]) => {
+      const details = meals.map((name, i) => ({
+        ...corner(name, '한식', ['밥']),
+        mealOrder: i + 1,
+      }));
+      const rest = day(TUE, details);
+      const matched = matchMeals(blank, [rest], ['점심', '저녁']);
+      assert.deepEqual(
+        matched.menuDetailsList!.map(({ mealName }) => mealName),
+        expected,
+      );
+      const { week } = restoreDraft([matched], [rest], meals);
+      assert.deepEqual(
+        week.meals.map(({ name }) => name),
+        meals,
+      );
+      assert.deepEqual(fromInputDay(week.days[1], week.meals), rest);
+    });
+    // 다른 날이 없으면 템플릿 그대로
+    assert.equal(matchMeals(blank, [], ['점심', '저녁']), blank);
+  },
+
+  'BR-MENU-0030 7일이 되면 지운다': () => {
+    const now = Date.now();
+    const week = 7 * 24 * 60 * 60 * 1000;
+    assert.equal(isExpired(now - week + 1, now), false);
+    assert.equal(isExpired(now - week, now), true);
+  },
+
+  '임시 저장의 키와 값 읽기': () => {
+    assert.deepEqual(parseDraftKey('menuDraft:a:1:b:12:2026-10-05'), {
+      userId: 'a:1:b',
+      restaurantId: 12,
+      monday: MON,
+    });
+    assert.equal(parseDraftKey('menuDraft:open'), null);
+    assert.equal(parseDraft('{'), null);
+  },
+
+  '이어서 적기 창의 말': () => {
+    const savedAt = new Date(2026, 8, 30, 14, 20).getTime();
+    const now = new Date(2026, 9, 1, 9, 0).getTime();
+    assert.equal(resumeText(MON, savedAt, now), '10월 1주, 어제 14:20까지 적었어요.');
   },
 };
 

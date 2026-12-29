@@ -1,7 +1,7 @@
 // Admin.tsx — SCR-MENU-0007 메뉴 등록. 템플릿과 같은 날 카드에 등록 안 한 날은 템플릿 빈칸, 등록한 날은 저장된 내용을 깐다.
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { fetchTemplates } from '../../api/restaurantApi';
@@ -12,32 +12,54 @@ import AdminNotice from '../../components/admin/AdminNotice';
 import InputToolbar from '../../components/admin/InputToolbar';
 import MenuInputPc from '../../components/admin/MenuInputPc';
 import MenuInputMobile from '../../components/admin/mobile/MenuInputMobile';
+import TemplateOnPc from '../../components/admin/mobile/TemplateOnPc';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
+import ResumeDialog from '../../components/admin/ResumeDialog';
 import TemplateSelect from '../../components/admin/TemplateSelect';
 import Loading from '../../components/common/Loading';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
-import { useMenuInput } from '../../hooks/useMenuInput';
+import { KEPT_TEXT, useMenuInput } from '../../hooks/useMenuInput';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 import { RestaurantTemplate } from '../../type/restaurant';
 import { getWeekOfMonth } from '../../utils/dateUtils';
 
 interface MenuInputProps {
+  userId: string;
   restaurantId: number;
   templates: RestaurantTemplate[];
   showPhotoUpload: boolean;
-  onUnsavedChange: (unsaved: boolean) => void;
+  onUnsavedChange: (unsaved: boolean, kept: boolean) => void;
 }
 
 const MenuInputView = isMobile ? MenuInputMobile : MenuInputPc;
 
 const MenuInput = ({
+  userId,
   restaurantId,
   templates,
   showPhotoUpload,
   onUnsavedChange,
 }: MenuInputProps) => {
-  const input = useMenuInput({ restaurantId, templates, onUnsavedChange });
-  return <MenuInputView input={input} templates={templates} showPhotoUpload={showPhotoUpload} />;
+  const { dialog, ...input } = useMenuInput({ userId, restaurantId, templates, onUnsavedChange });
+  const resume = dialog?.kind === 'resume' ? dialog : null;
+  return (
+    <>
+      <MenuInputView
+        input={{ ...input, dialog: dialog?.kind === 'resume' ? null : dialog }}
+        templates={templates}
+        showPhotoUpload={showPhotoUpload}
+      />
+      {resume && (
+        <ResumeDialog
+          key={resume.monday}
+          monday={resume.monday}
+          savedAt={resume.savedAt}
+          onDiscard={resume.onDiscard}
+          onResume={resume.onResume}
+        />
+      )}
+    </>
+  );
 };
 
 /** 템플릿을 한 번도 저장하지 않았을 때 (BR-MENU-0019, design-spec.md 6절) */
@@ -95,7 +117,7 @@ const TemplateFirst = ({ search }: { search: string }) => {
 };
 
 interface MenuInputAreaProps {
-  onUnsavedChange: (unsaved: boolean) => void;
+  onUnsavedChange: (unsaved: boolean, kept: boolean) => void;
 }
 
 const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
@@ -105,20 +127,23 @@ const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
     queryFn: () => fetchTemplates(restaurantId as number),
     enabled: restaurantId !== undefined,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // 최고 관리자가 식당 번호 없이 오면 식당 관리에서 고른다
   if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
-  if (data) {
+  if (data && me) {
     if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
     // 최고 관리자도 쓰므로 /user/me 대신 템플릿 목록의 savedYn 을 본다
-    if (!data.some(({ savedYn }) => savedYn === 'Y')) return <TemplateFirst search={search} />;
+    if (!data.some(({ savedYn }) => savedYn === 'Y'))
+      return isMobile ? <TemplateOnPc /> : <TemplateFirst search={search} />;
     return (
       <MenuInput
         key={restaurantId}
+        userId={me.id}
         restaurantId={restaurantId}
         templates={data}
-        showPhotoUpload={Boolean(me && isAdmin(me))}
+        showPhotoUpload={isAdmin(me)}
         onUnsavedChange={onUnsavedChange}
       />
     );
@@ -136,7 +161,12 @@ const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
 
 const Admin = () => {
   const [unsaved, setUnsaved] = useState(false);
-  const blocker = useLeaveGuard(unsaved);
+  const [kept, setKept] = useState(false);
+  const blocker = useLeaveGuard(unsaved, !kept);
+  const onUnsavedChange = useCallback((nextUnsaved: boolean, nextKept: boolean) => {
+    setUnsaved(nextUnsaved);
+    setKept(nextKept);
+  }, []);
 
   return (
     <div
@@ -145,12 +175,17 @@ const Admin = () => {
       `}
     >
       <AdminHeader unsaved={unsaved} />
-      <MenuInputArea onUnsavedChange={setUnsaved} />
+      <MenuInputArea onUnsavedChange={onUnsavedChange} />
       {blocker.state === 'blocked' && (
         <AdminDialog
-          title="저장하지 않은 내용이 있어요"
-          description="이 화면을 나가면 입력한 내용이 사라져요."
-          confirmText="저장 안 하고 나가기"
+          {...(kept
+            ? { ...KEPT_TEXT, confirmText: '나가기' }
+            : {
+                title: '저장하지 않은 내용이 있어요',
+                description: '이 화면을 나가면 입력한 내용이 사라져요.',
+                confirmText: '저장 안 하고 나가기',
+              })}
+          closeOnBack={false}
           onCancel={blocker.reset}
           onConfirm={blocker.proceed}
         />
