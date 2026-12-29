@@ -272,7 +272,7 @@ export const toUploadPayload = (
       if (long) {
         return {
           payload: [],
-          error: `${label} ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 글씨가 뜬 칸을 줄여 주세요.`,
+          error: `${label} ${long[0]} ${long[1]}자까지 쓸 수 있어요.`,
           menuDate: day.menuDate,
           cornerAt,
         };

@@ -159,14 +159,16 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
             color: var(--color_06);
           `}
         />
-        <span
-          css={css`
-            font-size: 11px;
-            color: ${over ? ERROR : 'var(--color_05)'};
-          `}
-        >
-          {draft.trim().length}/{NAME_MAX}
-        </span>
+        {!over && (
+          <span
+            css={css`
+              font-size: 11px;
+              color: var(--color_05);
+            `}
+          >
+            {draft.trim().length}/{NAME_MAX}
+          </span>
+        )}
       </label>
       {/* 아래 여백 안에 들어가 창 크기가 그대로다 */}
       <p

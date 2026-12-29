@@ -344,9 +344,11 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           <>
             <div css={fieldLabelCss}>
               <label htmlFor={fieldId}>먹고 싶은 메뉴</label>
-              <span>
-                {name.trim().length}/{MAX_NAME}
-              </span>
+              {!nameOver && (
+                <span>
+                  {name.trim().length}/{MAX_NAME}
+                </span>
+              )}
             </div>
             <input
               id={fieldId}
@@ -378,9 +380,11 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           ]}
         >
           <label htmlFor={`${id}-reason`}>이유 (선택)</label>
-          <span>
-            {reason.trim().length}/{MAX_REASON}
-          </span>
+          {!reasonOver && (
+            <span>
+              {reason.trim().length}/{MAX_REASON}
+            </span>
+          )}
         </div>
         <textarea
           id={`${id}-reason`}

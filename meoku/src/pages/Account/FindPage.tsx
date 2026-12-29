@@ -9,7 +9,7 @@ import { footLinkCss, titleCss } from '../../components/auth/authStyles';
 import TextField from '../../components/auth/TextField';
 import { getErrorMessage } from '../../utils/apiError';
 import { EMAIL_MAX, isEmail } from '../../utils/email';
-import { overLimit } from '../../utils/textLimit';
+import { overText } from '../../components/common/LimitText';
 
 const FindPage = () => {
   const [email, setEmail] = useState('');
@@ -17,7 +17,7 @@ const FindPage = () => {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ state: 'good' | 'err'; text: string } | null>(null);
 
-  const tooLong = overLimit(email.trim(), EMAIL_MAX);
+  const tooLong = overText(email.trim(), EMAIL_MAX);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
