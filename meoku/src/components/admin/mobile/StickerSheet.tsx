@@ -52,27 +52,6 @@ const StickerSheet = ({ menuDate, cornerName, value, onApply, onClose }: Sticker
       <div ref={formRef}>
         <StickerForm menuDate={menuDate} value={value} onApply={onApply} />
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        css={css`
-          display: block;
-          box-sizing: border-box;
-          width: 100%;
-          height: 48px;
-          margin-top: 24px;
-          border: 1px solid var(--color_03);
-          border-radius: 10px;
-          background: var(--background_color_02);
-          font-family: inherit;
-          font-size: var(--font_size_14);
-          font-weight: var(--font_weight_bold);
-          color: var(--color_06);
-          cursor: pointer;
-        `}
-      >
-        닫기
-      </button>
     </CommunityDialog>
   );
 };

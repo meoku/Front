@@ -711,6 +711,13 @@ const DayCard = ({
                               background: var(--background_color_01);
                               font-size: var(--font_size_14);
                               color: var(--color_04);
+                              /* 적는 칸의 표시는 안쪽 input 이 아니라 칸 전체에 */
+                              &:has(input:focus-visible) {
+                                outline: 2px solid var(--color_06);
+                              }
+                              & > input {
+                                outline: none;
+                              }
                             `}
                           >
                             {input ? (
@@ -749,7 +756,7 @@ const DayCard = ({
                             <button
                               type="button"
                               disabled={corner.lines.length <= 1}
-                              aria-label={`${name} 메뉴 ${lineIndex + 1} 줄 빼기`}
+                              aria-label={`${name} 메뉴 ${lineIndex + 1} 빼기`}
                               onClick={() => update(index, removeLine(corner, lineIndex))}
                               css={css`
                                 display: flex;

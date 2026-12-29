@@ -46,7 +46,8 @@ const barCss = css`
   }
 `;
 
-const closeCss = css`
+/** 창의 X. 모든 창이 같은 모양을 쓴다 */
+export const closeCss = css`
   position: absolute;
   top: 16px;
   right: 8px;
@@ -64,6 +65,10 @@ const closeCss = css`
   &:focus-visible {
     outline: 2px solid var(--color_06);
     outline-offset: -2px;
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 `;
 
@@ -107,10 +112,10 @@ interface CommunityDialogProps {
   onClose: () => void;
   /** 창을 열 때 제목 다음에 읽어 줄 글의 id */
   describedBy?: string;
-  /** 아래에서 올라오고 쓸어내려 닫는 창. 기본은 모바일이면 true */
+  /** 저장 중. 닫히지 않는다 */
+  pending?: boolean;
+  /** 아래에서 올라오고 쓸어내려 닫는 창. 오른쪽 위에 X가 있다. 기본은 모바일이면 true */
   sheet?: boolean;
-  /** 아래에서 올라오는 창의 오른쪽 위에 X를 둔다 */
-  closeButton?: boolean;
   className?: string;
 }
 
@@ -119,15 +124,18 @@ const CommunityDialog = ({
   children,
   onClose,
   describedBy,
+  pending = false,
   sheet = isMobile,
-  closeButton = false,
   className,
 }: CommunityDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pressedOutside = useRef(false);
-  usePopupBack(onClose);
-  useSheetDrag(ref, onClose, sheet);
+  const close = () => {
+    if (!pending) onClose();
+  };
+  usePopupBack(close);
+  useSheetDrag(ref, close, sheet);
   const id = useId();
 
   useLayoutEffect(() => {
@@ -137,6 +145,14 @@ const CommunityDialog = ({
     else dialog?.setAttribute('open', '');
     return () => dialog?.close?.();
   }, []);
+
+  // Esc를 연달아 누르면 크롬은 onCancel 에서 막아도 닫는다. 저장 중에는 누른 버튼이 꺼져 초점이 창 밖에 있다
+  useEffect(() => {
+    if (!pending) return;
+    const block = (e: KeyboardEvent) => e.key === 'Escape' && e.preventDefault();
+    document.addEventListener('keydown', block);
+    return () => document.removeEventListener('keydown', block);
+  }, [pending]);
 
   // 누른 버튼이 없어지며 다른 내용으로 바뀌면 초점이 창 밖으로 빠진다. 새 제목으로 옮긴다
   useEffect(() => {
@@ -155,7 +171,7 @@ const CommunityDialog = ({
       className={className}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        close();
       }}
       // 창 안에서 누르기 시작해 밖에서 뗀 것(글자 고르기)은 닫기로 보지 않는다
       onPointerDown={(e) => {
@@ -169,7 +185,7 @@ const CommunityDialog = ({
       }}
       // 손을 대자마자 닫으면 휴대폰에서 이어지는 click 이 창 뒤의 것을 누른다
       onClick={(e) => {
-        if (pressedOutside.current && e.target === e.currentTarget) onClose();
+        if (pressedOutside.current && e.target === e.currentTarget) close();
       }}
       css={[
         css`
@@ -190,11 +206,15 @@ const CommunityDialog = ({
           {/* 뒤 화면은 움직이지 않는다 */}
           <Global styles={{ ':root': { overflow: 'hidden' } }} />
           <div data-sheet-bar css={barCss}>
-            {closeButton && (
-              <button type="button" aria-label="닫기" onClick={onClose} css={closeCss}>
-                <img src="/icClose.svg" alt="" width={36} height={36} />
-              </button>
-            )}
+            <button
+              type="button"
+              aria-label="닫기"
+              disabled={pending}
+              onClick={close}
+              css={closeCss}
+            >
+              <img src="/icClose.svg" alt="" width={36} height={36} />
+            </button>
           </div>
         </>
       )}
@@ -206,8 +226,7 @@ const CommunityDialog = ({
           font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_20)'};
           font-weight: var(--font_weight_bold);
           color: #000;
-          ${sheet && 'line-height: 28px; touch-action: none;'}
-          ${sheet && closeButton && 'padding-right: 40px;'}
+          ${sheet && 'padding-right: 40px; line-height: 28px; touch-action: none;'}
         `}
       >
         {title}
@@ -239,7 +258,7 @@ export const ConfirmDialog = ({
 }: ConfirmDialogProps) => {
   const id = useId();
   return (
-    <CommunityDialog title={title} describedBy={id} onClose={() => !pending && onCancel()}>
+    <CommunityDialog title={title} describedBy={id} pending={pending} onClose={onCancel}>
       <p
         id={id}
         css={css`
@@ -250,7 +269,7 @@ export const ConfirmDialog = ({
       >
         {description}
       </p>
-      <div css={dialogButtonsCss}>
+      <div data-bottom-bar css={dialogButtonsCss}>
         <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
           {cancelText}
         </button>

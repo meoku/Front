@@ -407,6 +407,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
             !open && (
               <div
                 ref={barRef}
+                data-bottom-bar
                 style={{ bottom }}
                 css={css`
                   position: fixed;

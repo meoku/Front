@@ -1,5 +1,6 @@
 // 식당 안내의 칸 모양 (캔버스 2-7~2-12 `nt-*`·`gd-*`·`pn-*`)
 import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
 import { dangerCss, ERROR } from './adminStyles';
 
 /** 칸 위 이름 */
@@ -8,6 +9,12 @@ export const guideLabelCss = css`
   font-size: var(--font_size_14);
   font-weight: var(--font_weight_bold);
   color: var(--color_05);
+`;
+
+/** 칸 아래 안내 줄. 휴대폰은 좁아서 긴 문장의 줄을 바꾼다 */
+export const guideNoteCss = css`
+  padding: 0 14px;
+  ${isMobile && 'height: auto; min-height: 20px; white-space: normal; word-break: keep-all;'}
 `;
 
 /** 글 칸: 높이 44, 둥글기 10, 글자 15. 잘못되면 빨간 테두리 */

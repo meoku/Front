@@ -1,7 +1,16 @@
 import { css } from '@emotion/react';
 import { Check } from 'lucide-react';
-import { ReactNode, useEffect, useState } from 'react';
+import {
+  CSSProperties,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { isMobile } from 'react-device-detect';
+import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { ERROR } from './adminStyles';
 
 interface ToastProps {
@@ -14,37 +23,104 @@ interface ToastProps {
   hasAction?: boolean;
   /** 저절로 사라지지 않는다 */
   persist?: boolean;
-  /** 휴대폰 관리 화면에서도 원래 모양으로 */
-  plain?: boolean;
-  /** 놓을 자리. 넘기지 않으면 머리 아래 가운데 */
+  /** PC에서 놓을 자리. 넘기지 않으면 머리 아래 가운데 */
   className?: string;
 }
 
-/** 휴대폰 관리 화면: 머리에 겹쳐 띄워 아래의 버튼을 가리지 않고, 긴 문장은 줄을 바꾼다 */
+/** 휴대폰: 화면 아래쪽에 얇은 한 줄. 길 때만 두 줄 */
 const mobileCss = css`
   z-index: 60;
-  top: 8px;
+  gap: 8px;
   height: auto;
-  min-height: 56px;
+  min-height: 40px;
   width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 8px 20px;
-  font-size: var(--font_size_16);
-  line-height: 1.4;
+  /* 누를 것이 없는 알림은 아래의 버튼을 막지 않는다 */
+  &:not(:has(a, button)) {
+    pointer-events: none;
+  }
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color_06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_regular);
+  line-height: 20px;
+  color: #fff;
   white-space: normal;
   word-break: keep-all;
   a,
   button {
     position: relative;
     flex: none;
+    height: 28px;
+    margin-left: 4px;
+    padding: 0 10px;
+    border-color: rgba(255, 255, 255, 0.6);
+    color: #fff;
     /* 보이는 크기는 두고 누르는 곳만 48로 */
     &::after {
       content: '';
       position: absolute;
-      inset: -7px 0;
+      inset: -10px 0;
     }
   }
 `;
+
+const ICON = isMobile ? 16 : 28;
+
+/** 알림과 아래에 붙은 것 사이 */
+const GAP = 12;
+
+/** 휴대폰: 지금 보이는 곳에서 키보드와 아래에 붙은 것(data-bottom-bar) 바로 위. PC는 쓰지 않는다 */
+const useAboveBottom = (ref: RefObject<HTMLElement>) => {
+  const { height, offsetTop } = useVisualViewport();
+  const [spot, setSpot] = useState<CSSProperties>();
+  useLayoutEffect(() => {
+    if (!isMobile) return;
+    const dialog = ref.current?.closest('dialog');
+    const findBars = () =>
+      [...document.querySelectorAll('[data-bottom-bar]')].filter(
+        (bar) => bar.closest('dialog') == dialog && bar.clientHeight > 0,
+      );
+    const place = () => {
+      const end = offsetTop + height;
+      const tops = findBars()
+        .map((bar) => bar.getBoundingClientRect().top)
+        .filter((top) => top < end);
+      const top = Math.min(end, ...tops) - GAP;
+      // 내용이 옆으로 넘치는 화면은 100vw 와 bottom 이 보이는 곳보다 크다
+      const { width, scale, offsetLeft } = window.visualViewport ?? {
+        width: window.innerWidth,
+        scale: 1,
+        offsetLeft: 0,
+      };
+      const zoomed = scale > 1;
+      const seen = zoomed ? width * scale : width;
+      setSpot({
+        position: 'fixed',
+        top: tops.length > 0 ? top : `calc(${top}px - env(safe-area-inset-bottom))`,
+        left: (zoomed ? 0 : offsetLeft) + seen / 2,
+        maxWidth: seen - 32,
+        transform: 'translate(-50%, -100%)',
+      });
+    };
+    place();
+    const resized = new ResizeObserver(place);
+    findBars().forEach((bar) => resized.observe(bar));
+    // 떠 있는 동안 아래에 붙은 것이 생기거나 없어진다 (로그아웃, 먹구 버튼)
+    const changed = new MutationObserver(place);
+    changed.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [height, offsetTop]);
+  return spot;
+};
+
+/** 지금 떠 있는 알림을 닫는다. 한 화면의 다른 곳에서 띄운 알림과 겹치지 않게 한다 */
+let closeShown: (() => void) | null = null;
 
 /**
  * 잠깐 겹쳐 떴다 사라지는 알림. 아래 내용을 밀지 않는다.
@@ -58,13 +134,20 @@ const Toast = ({
   done = false,
   hasAction = false,
   persist = false,
-  plain = false,
 }: ToastProps) => {
   const [held, setHeld] = useState(false);
-  // 이용자 화면과, 휴대폰 머리가 없는 식당 목록은 원래 모양 그대로.
-  const { pathname } = window.location;
-  const mobileAdmin =
-    isMobile && !plain && pathname.startsWith('/admin') && pathname !== '/admin/restaurants';
+  const ref = useRef<HTMLDivElement>(null);
+  const spot = useAboveBottom(ref);
+
+  // 새 알림이 뜨면 앞의 것은 사라진다. 저절로 사라지지 않는 알림은 남는다
+  useEffect(() => {
+    if (persist) return;
+    closeShown?.();
+    closeShown = onClose;
+    return () => {
+      if (closeShown === onClose) closeShown = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (held || persist) return;
@@ -74,8 +157,11 @@ const Toast = ({
 
   return (
     <div
+      ref={ref}
       role="status"
       className={className}
+      // 부르는 쪽이 정한 PC 자리(className)보다 앞선다
+      style={spot}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -118,7 +204,7 @@ const Toast = ({
           text-decoration: none;
           cursor: pointer;
         }
-        ${mobileAdmin && mobileCss};
+        ${isMobile && mobileCss};
       `}
     >
       <span
@@ -128,14 +214,14 @@ const Toast = ({
           flex: none;
           align-items: center;
           justify-content: center;
-          width: 28px;
-          font-size: 28px;
+          width: ${ICON}px;
+          font-size: ${ICON}px;
           font-weight: 900;
           line-height: 1;
-          color: ${done ? 'var(--color_01)' : ERROR};
+          color: ${done ? 'var(--color_01)' : isMobile ? '#ff8a80' : ERROR};
         `}
       >
-        {done ? <Check size={28} strokeWidth={4} /> : '!'}
+        {done ? <Check size={ICON} strokeWidth={4} /> : '!'}
       </span>
       {children}
     </div>

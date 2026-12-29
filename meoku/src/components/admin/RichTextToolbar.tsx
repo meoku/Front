@@ -11,6 +11,8 @@ import { $getSelectionStyleValueForProperty, $patchStyleText } from '@lexical/se
 import {
   $getSelection,
   $isRangeSelection,
+  $setSelection,
+  BaseSelection,
   CAN_REDO_COMMAND,
   CAN_UNDO_COMMAND,
   COMMAND_PRIORITY_LOW,
@@ -32,9 +34,11 @@ import {
   Undo2,
 } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { flushSync } from 'react-dom';
 import { ListKind } from '../../utils/richText';
 import { TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
-import LinkPopover, { $selectedLink } from './LinkPopover';
+import LinkPopover, { $selectedLink, EditorSheet } from './LinkPopover';
 
 const SIZES = [
   { name: '보통', value: '' },
@@ -84,6 +88,26 @@ const toolCss = css`
   }
 `;
 
+/** 휴대폰: 누르는 곳 48. 손을 뗀 뒤에 남는 hover 색은 눌린 것처럼 보여 지운다 */
+const touchCss = css`
+  flex: none;
+  min-width: 48px;
+  height: 48px;
+  &:hover:not([aria-pressed='true'], [aria-expanded='true']) {
+    background: none;
+  }
+`;
+
+/** 휴대폰의 도구 줄: 한 줄이고 옆으로 민다. 뒤 화면은 따라 움직이지 않는다 */
+const scrollCss = css`
+  gap: 4px;
+  height: 57px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+`;
+
 const tipCss = css`
   position: absolute;
   z-index: 3;
@@ -106,6 +130,12 @@ const tipCss = css`
   button[aria-expanded='true'] > & {
     display: none;
   }
+  ${isMobile &&
+  css`
+    && {
+      display: none;
+    }
+  `}
 `;
 
 const Group = ({ children }: { children: ReactNode }) => (
@@ -113,6 +143,7 @@ const Group = ({ children }: { children: ReactNode }) => (
     css={css`
       position: relative;
       display: flex;
+      flex: none;
     `}
   >
     {children}
@@ -133,11 +164,32 @@ interface PickerProps {
 }
 
 const Picker = ({ name, options, value, onPick, width, children, preview }: PickerProps) => {
+  const [editor] = useLexicalComposerContext();
   const [open, setOpen] = useState(false);
+  // 휴대폰: 창을 열 때의 글에서 고른 자리와, 그때 글 칸에 있었는지
+  const saved = useRef<{ selection: BaseSelection | null; focused: boolean }>();
+  const toggle = () => {
+    if (isMobile && !open)
+      saved.current = {
+        selection: editor.getEditorState().read(() => $getSelection()?.clone() ?? null),
+        focused: document.activeElement === editor.getRootElement(),
+      };
+    setOpen(!open);
+  };
+  /** 창을 닫은 뒤에야 글 칸에 초점이 간다. 고른 자리를 되돌리고 적용한다 */
+  const closeSheet = (picked?: string) => {
+    flushSync(() => setOpen(false));
+    const { selection = null, focused } = saved.current ?? {};
+    // $setSelection 은 글 칸에 초점을 준다. 다른 칸에 있다가 닫기만 하면 건드리지 않는다
+    if (selection && (picked !== undefined || focused))
+      editor.update(() => $setSelection(selection.clone()));
+    if (picked !== undefined) onPick(picked);
+    else if (focused) editor.focus();
+  };
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open || isMobile) return;
     const onDown = (e: PointerEvent) =>
       !rootRef.current?.contains(e.target as Node) && setOpen(false);
     // 초점은 글 칸에 남아 있어 문서에서 먼저 받는다. 막지 않으면 미리보기의 고치는 칸까지 닫힌다
@@ -156,14 +208,53 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
     };
   }, [open]);
 
+  const items = options.map((option) => (
+    <button
+      key={option.name}
+      type="button"
+      aria-pressed={option.value === value}
+      onMouseDown={keepSelection}
+      onClick={() => {
+        if (isMobile) return closeSheet(option.value);
+        setOpen(false);
+        onPick(option.value);
+      }}
+      css={[
+        toolCss,
+        css`
+          justify-content: space-between;
+          width: 100%;
+          height: 40px;
+          padding: 0 10px;
+          &[aria-pressed='true'] {
+            background: var(--color_02);
+          }
+        `,
+        isMobile &&
+          css`
+            height: 48px;
+            font-size: var(--font_size_16);
+          `,
+      ]}
+    >
+      <span style={{ [preview]: option.value || undefined }}>
+        {preview === 'color' && <b>가&nbsp;&nbsp;</b>}
+        {option.name}
+      </span>
+      {option.value === value && <Check size={18} strokeWidth={2} aria-hidden="true" />}
+    </button>
+  ));
+
   return (
     <span
       ref={rootRef}
+      // 휴대폰의 창은 닫힐 때 초점을 글 칸으로 돌려준다. 여닫기는 창이 맡는다
       onBlur={(e) =>
-        e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)
+        !isMobile && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)
       }
       css={css`
         position: relative;
+        flex: none;
       `}
     >
       <button
@@ -172,15 +263,26 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
         aria-label={`${name}: ${options.find((option) => option.value === value)?.name}`}
         aria-expanded={open}
         onMouseDown={keepSelection}
-        onClick={() => setOpen(!open)}
-        css={toolCss}
+        onClick={toggle}
+        css={[toolCss, isMobile && touchCss]}
         style={{ width }}
       >
         {children}
         <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
         <span css={tipCss}>{name}</span>
       </button>
-      {open && (
+      {open && isMobile && (
+        <EditorSheet title={name} onClose={() => closeSheet()}>
+          <div
+            css={css`
+              margin-top: 12px;
+            `}
+          >
+            {items}
+          </div>
+        </EditorSheet>
+      )}
+      {open && !isMobile && (
         <div
           css={css`
             position: absolute;
@@ -196,36 +298,7 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
           `}
         >
-          {options.map((option) => (
-            <button
-              key={option.name}
-              type="button"
-              aria-pressed={option.value === value}
-              onMouseDown={keepSelection}
-              onClick={() => {
-                setOpen(false);
-                onPick(option.value);
-              }}
-              css={[
-                toolCss,
-                css`
-                  justify-content: space-between;
-                  width: 100%;
-                  height: 40px;
-                  padding: 0 10px;
-                  &[aria-pressed='true'] {
-                    background: var(--color_02);
-                  }
-                `,
-              ]}
-            >
-              <span style={{ [preview]: option.value || undefined }}>
-                {preview === 'color' && <b>가&nbsp;&nbsp;</b>}
-                {option.name}
-              </span>
-              {option.value === value && <Check size={18} strokeWidth={2} aria-hidden="true" />}
-            </button>
-          ))}
+          {items}
         </div>
       )}
     </span>
@@ -322,7 +395,7 @@ const RichTextToolbar = () => {
       aria-disabled={disabled}
       onMouseDown={keepSelection}
       onClick={() => !disabled && onClick()}
-      css={toolCss}
+      css={[toolCss, isMobile && touchCss]}
     >
       <Icon size={18} strokeWidth={2} aria-hidden="true" />
       <span
@@ -347,18 +420,23 @@ const RichTextToolbar = () => {
       <div
         role="group"
         aria-label="글자 서식"
-        css={css`
-          box-sizing: border-box;
-          display: flex;
-          flex: none;
-          align-items: center;
-          gap: 8px;
-          height: 41px;
-          padding: 0 4px;
-          border-bottom: 1px solid var(--color_03);
-          border-radius: 9px 9px 0 0;
-          background: var(--background_color_01);
-        `}
+        // 휴대폰에서 도구 사이의 빈 곳을 눌러도 고른 자리와 키보드가 그대로다
+        onMouseDown={isMobile ? keepSelection : undefined}
+        css={[
+          css`
+            box-sizing: border-box;
+            display: flex;
+            flex: none;
+            align-items: center;
+            gap: 8px;
+            height: 41px;
+            padding: 0 4px;
+            border-bottom: 1px solid var(--color_03);
+            border-radius: 9px 9px 0 0;
+            background: var(--background_color_01);
+          `,
+          isMobile && scrollCss,
+        ]}
       >
         <Group>
           {tool('되돌리기', Undo2, () => editor.dispatchCommand(UNDO_COMMAND, undefined), {

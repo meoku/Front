@@ -39,7 +39,7 @@ const GuideNotice = ({ editor, className }: { editor: NoticeSource; className?: 
       {confirmReload && (
         <AdminDialog
           title="새로 불러올까요?"
-          description="적은 내용이 지워지고 저장된 내용으로 바뀌어요."
+          description="지금 적은 내용은 사라져요."
           confirmText="새로 불러오기"
           onCancel={() => setConfirmReload(false)}
           onConfirm={async () => {

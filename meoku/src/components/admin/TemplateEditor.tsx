@@ -114,7 +114,7 @@ const TemplateEditor = ({
       const first = !templates.some((t) => t.savedYn === 'Y');
       setToast({
         id: Date.now(),
-        text: '저장 완료됐습니다',
+        text: '저장했어요',
         done: true,
         // 처음 저장하면 메뉴 등록이 열린다
         ...(first && {
@@ -215,9 +215,8 @@ const TemplateEditor = ({
           first.message === '메인 코너가 1개 이상 있어야 해요.'
             ? `${place}에 메인 코너가 없어요. 1개 이상 넣어 주세요.`
             : first.message,
-        goText: '그 자리 보기',
-        go: () => showPlace(first.dayOfWeek, first.mealId),
       });
+      showPlace(first.dayOfWeek, first.mealId);
       return;
     }
     if (inFlight.current) return;
@@ -233,7 +232,9 @@ const TemplateEditor = ({
     const card = document.querySelector(`[data-template-day="${dayOfWeek ?? days[0].dayOfWeek}"]`);
     const target = (mealId !== undefined && card?.querySelector(`[data-meal="${mealId}"]`)) || card;
     target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
-    (target?.querySelector('input, button') as HTMLElement | null)?.focus({ preventScroll: true });
+    const inputs = [...(target?.querySelectorAll('input') ?? [])];
+    const wrong = inputs.find((el) => !el.value.trim() || el.ariaInvalid === 'true') ?? inputs[0];
+    (wrong ?? target?.querySelector('button'))?.focus({ preventScroll: true });
   }
 
   const changeMeals = (next: TemplateDraft['meals']) => changeDraft({ meals: next, days });

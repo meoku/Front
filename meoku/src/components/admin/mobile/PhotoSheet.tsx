@@ -3,8 +3,10 @@ import { css } from '@emotion/react';
 import { ChangeEvent, useRef, useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
 import { dateText } from '../../../utils/dateUtils';
+import MenuPhoto from '../../common/MenuPhoto';
 import CommunityDialog from '../../community/CommunityDialog';
 import { ERROR } from '../adminStyles';
+import PhotoFit from '../PhotoFit';
 
 const sheetCss = css`
   padding: 0 0 20px;
@@ -13,7 +15,8 @@ const sheetCss = css`
     margin: 0;
   }
   & > h2 {
-    padding: 0 20px 8px;
+    /* 오른쪽은 X의 자리 */
+    padding: 0 60px 8px 20px;
   }
 `;
 
@@ -39,29 +42,10 @@ const removeCss = css`
   color: ${ERROR};
 `;
 
-const closeCss = css`
-  display: block;
-  box-sizing: border-box;
-  width: calc(100% - 40px);
-  height: 48px;
-  margin: 24px 20px 0;
-  border: 1px solid var(--color_03);
-  border-radius: 10px;
-  background: var(--background_color_02);
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  font-weight: var(--font_weight_bold);
-  color: var(--color_06);
-  cursor: pointer;
-`;
-
 const photoCss = css`
-  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
-  object-fit: cover;
-  background: var(--color_02);
 `;
 
 const listCss = css`
@@ -89,7 +73,7 @@ const listCss = css`
     line-height: 18px;
     color: var(--color_06);
   }
-  span {
+  button > span:last-of-type {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -116,6 +100,8 @@ interface PhotoSheetProps {
 
 const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) => {
   const [reusing, setReusing] = useState(false);
+  /** 맞추는 중인 사진. 고른 파일이거나 전에 올린 사진의 주소 */
+  const [fitting, setFitting] = useState<Blob | string | null>(null);
   const camera = useRef<HTMLInputElement | null>(null);
   const album = useRef<HTMLInputElement | null>(null);
   const corner = input.week.days.find((day) => day.menuDate === menuDate)?.corners[cornerIndex];
@@ -123,7 +109,7 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
 
   const { photos, reusable } = input;
   const place = { menuDate, cornerIndex };
-  const { state, url } = photos.stateOf(corner);
+  const { state, url, message, refused } = photos.stateOf(corner);
   const failed = state === 'failed';
   const canReuse = corner.mainMealYn === 'N' && !failed;
   const used =
@@ -131,10 +117,8 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
   const title = reusing
     ? '전에 올린 사진'
     : failed
-      ? '다시 올리기'
-      : state === 'none'
-        ? '사진 넣기'
-        : '사진 바꾸기';
+      ? '업로드 실패'
+      : { none: '사진 넣기', ready: '사진 바꾸기', sending: '올리는 중' }[state];
 
   const done = (work: () => void) => () => {
     work();
@@ -142,7 +126,9 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
   };
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) done(() => photos.pick(place, file))();
+    // 같은 파일을 다시 골라도 되게 비운다
+    e.target.value = '';
+    if (file) setFitting(file);
   };
   const fileInput = (ref: typeof camera, capture?: 'environment') => (
     <input
@@ -157,6 +143,19 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
       hidden
     />
   );
+
+  if (fitting)
+    return (
+      <PhotoFit
+        photo={fitting}
+        cornerName={corner.cornerName}
+        onClose={() => setFitting(null)}
+        onDone={(photo, frame) => {
+          photos.put(place, photo, frame);
+          onClose();
+        }}
+      />
+    );
 
   return (
     <CommunityDialog
@@ -182,8 +181,8 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
         <ul css={listCss}>
           {used.map((photo) => (
             <li key={photo.url}>
-              <button type="button" onClick={done(() => photos.use(place, photo.url))}>
-                <img src={photo.url} alt="" css={photoCss} />
+              <button type="button" onClick={() => setFitting(photo.url)}>
+                <MenuPhoto src={photo.url} alt="" css={photoCss} />
                 <b>{dateText(photo.menuDate)}</b>
                 <span>{photo.menus.join(', ')}</span>
               </button>
@@ -192,8 +191,19 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
         </ul>
       ) : (
         <>
+          {failed && (
+            <p
+              css={css`
+                margin: 0 20px 8px;
+                font-size: var(--font_size_14);
+                color: ${ERROR};
+              `}
+            >
+              {message}
+            </p>
+          )}
           {url && (
-            <img
+            <MenuPhoto
               src={url}
               alt=""
               css={[
@@ -205,8 +215,17 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
               ]}
             />
           )}
-          {failed && (
-            <button type="button" css={rowCss} onClick={done(() => photos.retry(place))}>
+          {failed && !refused && (
+            <button
+              type="button"
+              css={[
+                rowCss,
+                css`
+                  font-weight: var(--font_weight_bold);
+                `,
+              ]}
+              onClick={done(() => photos.retry(place))}
+            >
               다시 올리기
             </button>
           )}
@@ -246,9 +265,6 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
           )}
         </>
       )}
-      <button type="button" css={closeCss} onClick={onClose}>
-        닫기
-      </button>
     </CommunityDialog>
   );
 };

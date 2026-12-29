@@ -17,9 +17,11 @@ interface SuggestionTypeSelectProps {
   type?: SuggestionType;
   onChange: (type?: SuggestionType) => void;
   className?: string;
+  /** 휴대폰 관리 화면: 줄의 오른쪽 끝에 놓고 고르는 줄이 48 */
+  large?: boolean;
 }
 
-const SuggestionTypeSelect = ({ type, onChange, className }: SuggestionTypeSelectProps) => {
+const SuggestionTypeSelect = ({ type, onChange, className, large }: SuggestionTypeSelectProps) => {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -120,7 +122,7 @@ const SuggestionTypeSelect = ({ type, onChange, className }: SuggestionTypeSelec
           css={css`
             position: absolute;
             top: calc(100% + 4px);
-            left: 0;
+            ${large ? 'right: 0' : 'left: 0'};
             z-index: 21;
             box-sizing: border-box;
             width: 104px;
@@ -147,7 +149,7 @@ const SuggestionTypeSelect = ({ type, onChange, className }: SuggestionTypeSelec
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                height: ${isMobile ? 44 : 36}px;
+                height: ${large ? 48 : isMobile ? 44 : 36}px;
                 padding: 0 10px;
                 border-radius: 6px;
                 font-size: var(--font_size_14);

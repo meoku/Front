@@ -1,6 +1,7 @@
 // 공지 고치는 칸의 먹구 말풍선: 이용자가 볼 크기의 말풍선 안에 바로 적는다 (SCR-NOTICE-0005, BR-NOTICE-0011)
 import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import meokuFloatingButton from '../../assets/meoku_floating_button.png';
 import { BUBBLE_LINE, BUBBLE_TEXT_WIDTH, fitBubble } from '../../utils/bubble';
 import { FieldNote } from '../common/LimitText';
@@ -39,6 +40,20 @@ const lineCss = css`
   span {
     flex: none;
   }
+`;
+
+// 휴대폰: 아이폰은 16보다 작은 칸을 누르면 화면을 키운다. 16으로 적고 14로 줄여 그려 줄 나눔은 그대로다.
+// 그려지는 높이는 48(누르는 곳)
+const SCALE = 16 / 14;
+const touchTextCss = css`
+  top: 10px;
+  width: ${BUBBLE_TEXT_WIDTH * SCALE}px;
+  height: ${48 * SCALE}px;
+  padding: ${3 * SCALE}px 0;
+  font-size: 16px;
+  line-height: ${21 * SCALE}px;
+  transform: scale(${1 / SCALE});
+  transform-origin: top left;
 `;
 
 const BubbleField = ({
@@ -106,6 +121,11 @@ const BubbleField = ({
               outline: 2px solid var(--color_06);
               outline-offset: 1px;
             }
+            ${isMobile &&
+            css`
+              right: 8px;
+              max-width: calc(100% - 10px);
+            `}
             > svg:first-of-type {
               position: absolute;
               top: 13.5px;
@@ -130,30 +150,33 @@ const BubbleField = ({
               else accept(e.target);
             }}
             onCompositionEnd={(e) => accept(e.currentTarget)}
-            css={css`
-              position: absolute;
-              top: 13px;
-              left: 39px;
-              box-sizing: border-box;
-              width: ${BUBBLE_TEXT_WIDTH}px;
-              height: 42px;
-              padding: 0;
-              border: 0;
-              outline: none;
-              overflow: hidden;
-              resize: none;
-              background: none;
-              font-family: inherit;
-              font-size: var(--font_size_14);
-              font-weight: var(--font_weight_medium);
-              line-height: 21px;
-              white-space: pre;
-              color: var(--color_06);
-              &::placeholder {
-                font-weight: var(--font_weight_regular);
-                color: var(--color_05);
-              }
-            `}
+            css={[
+              css`
+                position: absolute;
+                top: 13px;
+                left: 39px;
+                box-sizing: border-box;
+                width: ${BUBBLE_TEXT_WIDTH}px;
+                height: 42px;
+                padding: 0;
+                border: 0;
+                outline: none;
+                overflow: hidden;
+                resize: none;
+                background: none;
+                font-family: inherit;
+                font-size: var(--font_size_14);
+                font-weight: var(--font_weight_medium);
+                line-height: 21px;
+                white-space: pre;
+                color: var(--color_06);
+                &::placeholder {
+                  font-weight: var(--font_weight_regular);
+                  color: var(--color_05);
+                }
+              `,
+              isMobile && touchTextCss,
+            ]}
           />
           <svg
             width="16"
@@ -215,7 +238,7 @@ const BubbleField = ({
               </p>
             )}
             {other && replaces && <p css={lineCss}>저장하면 이 공지로 바뀌어요.</p>}
-            {endless && <p css={lineCss}>종료일이 없어 끌 때까지 계속 떠요.</p>}
+            {endless && <p css={lineCss}>종료일이 없어서 직접 끌 때까지 계속 보여요.</p>}
           </div>
         )}
       </div>

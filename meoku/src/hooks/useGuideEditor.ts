@@ -20,6 +20,7 @@ export const guideQuery = (restaurantId: number) => ({
   queryKey: ['restaurantGuide', restaurantId],
   queryFn: () => fetchGuide(restaurantId),
   // 고치는 동안 다시 조회하지 않고, 화면에 새로 들어올 때는 늘 서버 내용으로 시작한다
+  networkMode: 'always' as const, // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
   gcTime: 0,
@@ -105,7 +106,7 @@ export const useGuideEditor = (restaurantId: number, initial: RestaurantGuide) =
         if (part === 'briefing') reset(part, next, true);
         else setTried(false);
       }
-      notify('저장 완료됐습니다', true);
+      notify('저장했어요', true);
       queryClient.setQueryData(guideQuery(restaurantId).queryKey, next);
       // 이용자 화면도 새로 받는다
       queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });

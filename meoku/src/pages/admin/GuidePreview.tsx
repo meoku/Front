@@ -21,6 +21,7 @@ import {
   OriginPairs,
   originTextCss,
 } from '../../components/guide/OriginNote';
+import { failOffline } from '../../hooks/useCommunity';
 import { GuideEditor, GuidePart } from '../../hooks/useGuideEditor';
 import MainPage from '../Main/MainPage';
 
@@ -44,7 +45,7 @@ const hotCss = css`
   &:focus-visible {
     outline: none;
   }
-  &:focus-visible::after {
+  :root[data-keyboard] &:focus-visible::after {
     border: 2px solid var(--color_06);
   }
 `;
@@ -448,10 +449,11 @@ interface GuidePreviewProps {
 
 /** 식당 안내의 첫 탭. 편집 상태는 다른 탭과 같은 것을 쓴다 */
 const GuidePreview = ({ restaurantId, ...editors }: GuidePreviewProps) => {
-  const info = useQuery(restaurantInfoQuery(restaurantId));
+  const info = useQuery({ ...restaurantInfoQuery(restaurantId), ...failOffline });
   const templates = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
     queryFn: () => fetchTemplates(restaurantId),
+    ...failOffline,
   });
   if (!info.data || !templates.data) {
     if (!info.error && !templates.error) return <Loading />;

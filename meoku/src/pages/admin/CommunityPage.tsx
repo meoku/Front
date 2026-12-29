@@ -1,6 +1,7 @@
 // SCR-COMMUNITY-0007 이용자 의견
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
+import { isMobile } from 'react-device-detect';
 import { Navigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
 import { fetchCommunitySettings } from '../../api/communityAdminApi';
@@ -8,6 +9,7 @@ import AdminHeader from '../../components/admin/AdminHeader';
 import PostManager from '../../components/admin/community/PostManager';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import Loading from '../../components/common/Loading';
+import { failOffline } from '../../hooks/useCommunity';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 
 const CommunityPage = () => {
@@ -16,6 +18,7 @@ const CommunityPage = () => {
     queryKey: ['communitySettings', restaurantId],
     queryFn: () => fetchCommunitySettings(restaurantId as number),
     enabled: restaurantId !== undefined,
+    ...failOffline,
   });
 
   const admin = Boolean(me && isAdmin(me));
@@ -42,7 +45,7 @@ const CommunityPage = () => {
     content = (
       <main
         css={css`
-          padding: 28px 40px 56px;
+          padding: ${isMobile ? '16px' : '28px 40px 56px'};
         `}
       >
         <RestaurantQueryError

@@ -5,6 +5,8 @@ interface PendingPhoto {
   /** 코너의 사진 칸에 든 'pending:…' 값 */
   id: string;
   blob: Blob;
+  /** 이 사진을 넣기 전에 그 칸에 있던 것 */
+  before?: string | null;
   savedAt: number;
 }
 
@@ -35,14 +37,14 @@ const run = <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRe
     }
   });
 
-export const savePhoto = (id: string, blob: Blob) => {
-  const photo: PendingPhoto = { id, blob, savedAt: Date.now() };
+export const savePhoto = (id: string, blob: Blob, before: string | null) => {
+  const photo: PendingPhoto = { id, blob, before, savedAt: Date.now() };
   return run('readwrite', (store) => store.put(photo));
 };
 
 /** 없거나 저장이 막혔으면 undefined */
-export const readPhoto = async (id: string) =>
-  (await run<PendingPhoto | undefined>('readonly', (store) => store.get(id)))?.blob;
+export const readPhoto = (id: string) =>
+  run<PendingPhoto | undefined>('readonly', (store) => store.get(id));
 
 export const removePhoto = (id: string) => run('readwrite', (store) => store.delete(id));
 

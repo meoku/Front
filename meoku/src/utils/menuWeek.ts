@@ -213,10 +213,9 @@ const findPhotoError = (week: adminMenu[]) => {
         [detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ') ||
         '코너';
       if (detail.menuDetailsImgUrl.startsWith(PENDING_PHOTO))
-        return { error: `${name} 사진을 올리지 못했어요.`, menuDate, cornerAt };
+        return { error: `${name} 사진을 다시 올리거나 빼 주세요.`, menuDate, cornerAt };
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
-        const [, m, d] = menuDate.split('-').map(Number);
-        return { error: `${m}월 ${d}일 ${name}에 메뉴를 적어 주세요.`, menuDate, cornerAt };
+        return { error: `${name} 메뉴를 적어 주세요.`, menuDate, cornerAt };
       }
     }
   }
@@ -273,7 +272,7 @@ export const toUploadPayload = (
       if (long) {
         return {
           payload: [],
-          error: `${label}의 ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 안내가 있는 칸을 줄여 주세요.`,
+          error: `${label} ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 글씨가 뜬 칸을 줄여 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };
@@ -281,7 +280,7 @@ export const toUploadPayload = (
       if (!hasText(detail.menuDetailsName)) {
         return {
           payload: [],
-          error: `${label}에 이름이 없는 코너가 있어요.`,
+          error: `${label}에 이름이 빈 코너가 있어요. 코너 이름을 적어 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };
@@ -289,7 +288,7 @@ export const toUploadPayload = (
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
         return {
           payload: [],
-          error: `${[label, detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')}에 메뉴를 적어 주세요.`,
+          error: `${[detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')} 메뉴를 적어 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };

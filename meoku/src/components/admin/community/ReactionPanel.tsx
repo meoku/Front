@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReactNode, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import {
   CornerReaction,
   fetchCornerReactions,
@@ -10,6 +11,7 @@ import {
 } from '../../../api/communityAdminApi';
 import { formatDate, getWeekOfMonth } from '../../../utils/dateUtils';
 import { weekDates } from '../../../utils/menuWeek';
+import { failOffline } from '../../../hooks/useCommunity';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import { emptyCss } from '../../community/communityStyles';
@@ -28,14 +30,15 @@ const headCss = css`
     font-weight: var(--font_weight_bold);
     color: #000;
   }
+  ${isMobile && 'height: 48px;'}
 `;
 
 const arrowCss = css`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: ${isMobile ? 48 : 44}px;
+  height: ${isMobile ? 48 : 44}px;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -127,7 +130,9 @@ const Card = ({
       panelCss,
       css`
         min-width: 0;
-        padding: 24px 28px 12px;
+        padding: ${isMobile ? '12px 16px 8px' : '24px 28px 12px'};
+        ${isMobile &&
+        'border-radius: var(--radius_mobile); line-height: 1.5; word-break: keep-all;'}
       `,
     ]}
   >
@@ -164,7 +169,7 @@ const CornerTable = ({ rows }: { rows: CornerReaction[] }) => (
             css={[
               strongCss,
               css`
-                width: 64px;
+                width: ${isMobile ? 48 : 64}px;
               `,
             ]}
           >
@@ -185,10 +190,12 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
     queryFn: () => fetchCornerReactions(restaurantId, from, to),
     // 주를 넘기는 동안 목록이 비었다 차며 번쩍이지 않게 한다
     placeholderData: keepPreviousData,
+    ...failOffline,
   });
   const menus = useQuery({
     queryKey: ['adminCommunity', restaurantId, 'menuReactions'],
     queryFn: () => fetchMenuReactions(restaurantId),
+    ...failOffline,
   });
   const move = (days: number) =>
     setDate((prev) => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + days));
@@ -202,6 +209,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
         align-items: start;
         gap: 20px;
         padding: 24px 40px 56px;
+        ${isMobile && 'grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 16px 24px;'}
       `}
     >
       <Card
@@ -250,7 +258,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
               opacity: ${corners.isPlaceholderData ? 0.4 : 1};
             `}
           >
-            {days.length === 0 && <p css={emptyCss}>이 주에는 아직 없어요.</p>}
+            {days.length === 0 && <p css={emptyCss}>이 주에는 추천받은 코너가 없어요.</p>}
             {days.map((day) => (
               <div key={day}>
                 <h3
@@ -279,18 +287,18 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
             <Loading clickThrough />
           )
         ) : menus.data.length === 0 ? (
-          <p css={emptyCss}>아직 없어요.</p>
+          <p css={emptyCss}>아직 좋아요를 받은 메뉴가 없어요.</p>
         ) : (
           <table aria-label="메뉴마다 좋아요" css={tableCss}>
             <colgroup>
               <col />
-              <col width={80} />
-              <col width={80} />
-              <col width={104} />
+              <col width={isMobile ? 48 : 80} />
+              <col width={isMobile ? 48 : 80} />
+              <col width={isMobile ? 60 : 104} />
             </colgroup>
             <thead>
               <tr>
-                {['메뉴', '누른 사람', '나온 횟수', '마지막 나온 날'].map((name) => (
+                {['메뉴', '좋아요', '나온 횟수', '최근 나온 날'].map((name) => (
                   <th key={name} scope="col">
                     {name}
                   </th>
@@ -310,7 +318,13 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
                   </td>
                   <td css={strongCss}>{likeCount}명</td>
                   <td>{servedCount}번</td>
-                  <td>{lastDate && dayText(lastDate)}</td>
+                  {/* 휴대폰은 지난해 날짜의 연도를 윗줄에 */}
+                  <td>
+                    {lastDate &&
+                      (isMobile
+                        ? dayText(lastDate).replace(/^(\d{4})\./, '$1 ')
+                        : dayText(lastDate))}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -56,6 +56,7 @@ export const useNoticeEditor = (restaurantId: number) => {
     queryKey,
     queryFn: () => fetchNotices(restaurantId),
     // 고치는 동안 다시 조회하지 않고, 화면에 새로 들어올 때는 늘 서버 내용으로 시작한다
+    networkMode: 'always', // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     gcTime: 0,
@@ -171,7 +172,10 @@ export const useNoticeEditor = (restaurantId: number) => {
         notify(GONE);
         await refresh();
       }
-    } else notify(getErrorMessage(err, SAVE_FAILED));
+    } else
+      notify(
+        getErrorMessage(err, keepDraft ? SAVE_FAILED : '지우지 못했어요. 다시 시도해 주세요.'),
+      );
   };
 
   type Target = { noticeId: number; version: string } | 'new';
@@ -201,7 +205,7 @@ export const useNoticeEditor = (restaurantId: number) => {
         }
       }
       setConflict(null);
-      notify('저장 완료됐습니다', true);
+      notify('저장했어요', true);
       afterChange();
     },
     onError: (err) => fail(err, true),
@@ -251,7 +255,7 @@ export const useNoticeEditor = (restaurantId: number) => {
       const rest = latestList().filter((n) => n.noticeId !== notice.noticeId);
       setList(rest);
       select(rest[0]?.noticeId ?? 'new', rest);
-      notify('삭제 완료됐습니다', true);
+      notify('삭제했어요', true);
       afterChange();
     },
     onError: (err) => fail(err, false),

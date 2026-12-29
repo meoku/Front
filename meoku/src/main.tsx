@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './hooks/usePopupBack.ts'; // 라우터보다 먼저 뒤로 가기를 받는다
+import './hooks/focusRing.ts';
 import RestaurantGate, { HomeRedirect } from './pages/Restaurant/RestaurantGate.tsx';
 import App from './App.tsx';
 import BoardPage from './pages/Community/BoardPage.tsx';
