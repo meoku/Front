@@ -2,6 +2,8 @@
 import { css } from '@emotion/react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { getWeekOfMonth, weeksOfMonth } from '../../utils/dateUtils';
 import AdminButton from './AdminButton';
 import { dayCardIconButtonCss } from './DayCard';
@@ -9,8 +11,8 @@ import { dayCardIconButtonCss } from './DayCard';
 const monthArrowCss = [
   dayCardIconButtonCss,
   css`
-    width: 32px;
-    height: 32px;
+    width: ${isMobile ? 48 : 32}px;
+    height: ${isMobile ? 48 : 32}px;
   `,
 ];
 
@@ -32,6 +34,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const open = month !== null;
+  usePopupBack(() => setMonth(null), isMobile && open);
 
   // 바깥을 누르면 닫힌다
   useEffect(() => {
@@ -71,7 +74,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
         position: relative;
       `}
     >
-      {/* 104×40 고정: 글자가 바뀌어도 화살표가 움직이지 않는다 */}
+      {/* 104×40(휴대폰 160×48) 고정: 글자가 바뀌어도 화살표가 움직이지 않는다 */}
       <button
         ref={buttonRef}
         type="button"
@@ -85,8 +88,8 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          width: 104px;
-          height: 40px;
+          width: ${isMobile ? 160 : 104}px;
+          height: ${isMobile ? 48 : 40}px;
           padding: 0;
           border: 0;
           border-radius: 10px;
@@ -134,7 +137,8 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
             left: 50%;
             z-index: 30;
             box-sizing: border-box;
-            width: 200px; /* 양옆 화살표까지의 폭과 같다 */
+            /* PC는 양옆 화살표까지의 폭, 휴대폰은 "2026년 12월"이 한 줄에 들어가는 폭 */
+            width: ${isMobile ? 256 : 200}px;
             padding: 8px;
             border: var(--border_default);
             border-radius: 10px;
@@ -148,7 +152,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
               display: flex;
               align-items: center;
               justify-content: space-between;
-              height: 40px;
+              height: ${isMobile ? 48 : 40}px;
               font-size: var(--font_size_16);
               font-weight: var(--font_weight_bold);
               color: var(--color_06);
@@ -177,7 +181,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
           {/* 다섯 줄 높이 고정: 주가 네 개인 달로 넘겨도 버튼이 움직이지 않는다 */}
           <ul
             css={css`
-              height: 200px;
+              height: ${isMobile ? 240 : 200}px;
               margin: 4px 0;
               padding: 0;
               list-style: none;
@@ -198,7 +202,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
                       align-items: center;
                       gap: 8px;
                       width: 100%;
-                      height: 40px;
+                      height: ${isMobile ? 48 : 40}px;
                       padding: 0 8px;
                       border: 0;
                       border-radius: 6px;
@@ -245,6 +249,7 @@ const WeekPicker = ({ date, week, range, rangeOf, onPick, tabIndex }: WeekPicker
             onClick={() => pick(new Date())}
             css={css`
               width: 100%;
+              height: ${isMobile ? '48px' : undefined};
             `}
           >
             이번 주로

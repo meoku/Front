@@ -15,6 +15,7 @@ const TOUCH = isMobile ? 48 : null;
 
 const Pill = styled.button<{ selected?: boolean }>`
   height: ${TOUCH ?? 28}px;
+  min-width: ${TOUCH ? `${TOUCH}px` : 'auto'};
   padding: 0 10px;
   border: 1px solid ${(p) => (p.selected ? 'var(--color_06)' : 'var(--color_03)')};
   border-radius: ${(TOUCH ?? 28) / 2}px;
@@ -36,8 +37,9 @@ export const StickerForm = ({ value, onApply }: StickerFormProps) => {
   const noteId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // 휴대폰은 [직접 입력]이나 칸을 누를 때만 키보드가 올라온다
   useEffect(() => {
-    inputRef.current?.focus();
+    if (!isMobile) inputRef.current?.focus();
   }, []);
 
   const over = overText(draft.trim(), NAME_MAX);
@@ -114,7 +116,7 @@ export const StickerForm = ({ value, onApply }: StickerFormProps) => {
           aria-pressed={!isPreset}
           onClick={() => {
             if (isPreset) setDraft('');
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: isMobile });
           }}
         >
           직접 입력
