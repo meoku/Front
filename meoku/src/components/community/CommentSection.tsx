@@ -30,11 +30,11 @@ import { ConfirmDialog } from './CommunityDialog';
 import LoginPrompt from './LoginPrompt';
 import MoreMenu from './MoreMenu';
 import ReportDialog from './ReportDialog';
+import RestaurantWriter from './RestaurantWriter';
 import {
   buttonCss,
   commentCss,
   commentTextCss,
-  restaurantNameCss,
   goneCss,
   metaCss,
   panelCss,
@@ -233,7 +233,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           ) : (
             <>
               <div css={metaCss}>
-                <b css={comment.restaurant && restaurantNameCss}>{name}</b>
+                {comment.restaurant ? <RestaurantWriter /> : <b>{name}</b>}
                 <span>{postTime(comment.createdDate as string)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {mine && (

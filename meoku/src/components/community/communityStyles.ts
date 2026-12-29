@@ -125,7 +125,7 @@ export const tagCss = css`
 /** 식당이 쓴 것, 앞으로 나올 것 */
 export const themeTagCss = css`
   ${tagCss};
-  color: var(--color_01_text);
+  color: var(--color_01);
 `;
 
 /** 칸 이름과 글자 수. 글자 수는 이름에 섞이지 않게 label 밖에 둔다 */
@@ -167,13 +167,6 @@ export const segmentCss = css`
   &:focus-visible {
     outline: 2px solid var(--color_06);
     outline-offset: 1px;
-  }
-`;
-
-/** 식당 관리자로 쓴 댓글의 이름 */
-export const restaurantNameCss = css`
-  && {
-    color: var(--color_01_text);
   }
 `;
 
@@ -267,10 +260,7 @@ export const answerCss = css`
   line-height: 1.6;
   color: var(--color_06);
   b {
-    margin-right: 8px;
-    font-weight: var(--font_weight_bold);
-    color: var(--color_01_text);
-    ${isMobile && 'display: block;'}
+    margin-bottom: 6px;
   }
 `;
 
