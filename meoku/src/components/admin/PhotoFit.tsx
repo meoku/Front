@@ -155,8 +155,8 @@ const PhotoFit = ({ photo, cornerName, onClose, onDone }: PhotoFitProps) => {
   const onUp = (e: PointerEvent) => points.delete(e.pointerId);
 
   const onKey = (e: KeyboardEvent) => {
-    // 브라우저 화면 크기 바꾸기
-    if (e.ctrlKey || e.metaKey) return;
+    // 화면 크기 바꾸기, 뒤로 가기 같은 브라우저 단축키
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const move = {
       ArrowLeft: [-KEY_STEP, 0],
       ArrowRight: [KEY_STEP, 0],
