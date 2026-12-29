@@ -384,6 +384,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                           </AdminButton>
                           {open?.kind === 'sticker' && (
                             <StickerPopover
+                              menuDate={day.menuDate}
                               value={value}
                               title={corner.cornerName}
                               onClose={() => setPopover(null)}
@@ -410,6 +411,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                           />
                           {open?.kind === 'photo' && (
                             <PhotoPopover
+                              key={String(open.changing)} // [바꾸기]를 누르면 새로 열어 자리와 초점을 다시 잡는다
                               title={name}
                               current={hasPhoto && !open.changing ? photo : null}
                               used={reuse.used}

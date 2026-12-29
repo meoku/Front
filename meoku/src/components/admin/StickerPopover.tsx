@@ -8,7 +8,6 @@ import { overText } from '../common/LimitText';
 import { ERROR } from './adminStyles';
 import CornerPopover from './CornerPopover';
 
-const STICKER_PRESETS = ['12월 특식', 'NEW', '인기'];
 const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
 // 휴대폰은 누르는 곳 48, 적는 칸 글자 16 (아이폰 확대 막기)
 const TOUCH = isMobile ? 48 : null;
@@ -27,23 +26,26 @@ const Pill = styled.button<{ selected?: boolean }>`
 `;
 
 interface StickerFormProps {
+  /** 붙이는 날. 그 달의 특식을 고를 수 있다 */
+  menuDate: string;
   value: string | null;
   onApply: (value: string | null) => void;
 }
 
 /** 모양, 문구, [스티커 빼기]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
-export const StickerForm = ({ value, onApply }: StickerFormProps) => {
+export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
+  const presets = [`${Number(menuDate.slice(5, 7))}월 특식`, 'NEW', '인기'];
   const [draft, setDraft] = useState(value ?? '');
   const noteId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 휴대폰은 [직접 입력]이나 칸을 누를 때만 키보드가 올라온다
   useEffect(() => {
-    if (!isMobile) inputRef.current?.focus();
+    if (!isMobile) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const over = overText(draft.trim(), NAME_MAX);
-  const isPreset = STICKER_PRESETS.includes(draft);
+  const isPreset = presets.includes(draft);
   return (
     <>
       <p
@@ -99,7 +101,7 @@ export const StickerForm = ({ value, onApply }: StickerFormProps) => {
           gap: 6px;
         `}
       >
-        {STICKER_PRESETS.map((text) => (
+        {presets.map((text) => (
           <Pill
             key={text}
             type="button"
@@ -132,6 +134,9 @@ export const StickerForm = ({ value, onApply }: StickerFormProps) => {
           padding: 0 10px;
           border: 1px solid ${over ? ERROR : 'var(--color_03)'};
           border-radius: 8px;
+          &:focus-within {
+            border-color: ${over ? ERROR : 'var(--color_06)'};
+          }
         `}
       >
         <input
@@ -147,6 +152,7 @@ export const StickerForm = ({ value, onApply }: StickerFormProps) => {
             flex: 1;
             min-width: 0;
             border: none;
+            outline: none;
             background: none;
             font-family: inherit;
             font-size: ${isMobile ? 16 : 13}px;
@@ -236,7 +242,7 @@ interface StickerPopoverProps extends StickerFormProps {
 }
 
 /** 스티커 글자를 고르거나 적는다. 바깥을 누르거나 Esc로 닫힌다 */
-const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps) => (
+const StickerPopover = ({ menuDate, value, title, onApply, onClose }: StickerPopoverProps) => (
   <CornerPopover
     heading="스티커"
     label="스티커 설정"
@@ -244,7 +250,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
     chip="[data-sticker-chip]"
     onClose={onClose}
   >
-    <StickerForm value={value} onApply={onApply} />
+    <StickerForm menuDate={menuDate} value={value} onApply={onApply} />
   </CornerPopover>
 );
 

@@ -45,6 +45,7 @@ const ErrorNotice = ({ onRetry }: ErrorNoticeProps) => {
           type="button"
           onClick={onRetry}
           css={css`
+            position: relative;
             margin-top: var(--space_5);
             padding: var(--space_2) var(--space_6);
             border: none;
@@ -55,6 +56,12 @@ const ErrorNotice = ({ onRetry }: ErrorNoticeProps) => {
             font-size: var(--font_size_16);
             font-weight: var(--font_weight_bold);
             cursor: pointer;
+            /* 보이는 크기는 두고 누르는 곳만 48로 */
+            &::after {
+              content: '';
+              position: absolute;
+              inset: -7px 0;
+            }
           `}
         >
           다시 시도

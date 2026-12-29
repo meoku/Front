@@ -538,6 +538,8 @@ const Editor = ({
             type="button"
             aria-haspopup="dialog"
             aria-label={`${name} 스티커${sticker ? ` ${sticker}` : ''}`}
+            // 초점을 적던 칸에 둔다. 창을 닫으면 브라우저가 그 칸으로 돌려준다
+            onMouseDown={keepKeyboard}
             onClick={() => setStickerOpen(true)}
             css={stickerCss}
           >
@@ -670,6 +672,7 @@ const Editor = ({
       )}
       {stickerOpen && (
         <StickerSheet
+          menuDate={menuDate}
           cornerName={name}
           value={corner.detail?.dailyMenuCategory ?? null}
           onApply={(dailyMenuCategory) => {

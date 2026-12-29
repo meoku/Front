@@ -30,6 +30,7 @@ const mobileCss = css`
   max-width: calc(100vw - 32px);
   padding: 8px 20px;
   font-size: var(--font_size_16);
+  line-height: 1.4;
   white-space: normal;
   word-break: keep-all;
   a,

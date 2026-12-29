@@ -1,5 +1,5 @@
 // SCR-MENU-0014 휴대폰 관리 화면의 머리, 화면 이름 줄, 메뉴 펼침
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { Lock } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -205,6 +205,8 @@ const AdminMobileHeader = ({ menu, onLogout }: AdminMobileHeaderProps) => {
           </nav>
         )}
       </header>
+      {/* 창이나 메뉴를 연 채 쓸어도 뒤 화면이 넘어가지 않게 한다 */}
+      <Global styles={{ [open ? 'html' : 'html:has(dialog[open])']: { overflow: 'hidden' } }} />
       {open && (
         <div
           onClick={close}

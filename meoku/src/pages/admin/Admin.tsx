@@ -133,7 +133,7 @@ const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
   // 최고 관리자가 식당 번호 없이 오면 식당 관리에서 고른다
   if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
   if (data && me) {
-    if (data.length === 0) return <AdminNotice message="아직 템플릿이 없어요." />;
+    if (data.length === 0 && !isMobile) return <AdminNotice message="아직 템플릿이 없어요." />;
     // 최고 관리자도 쓰므로 /user/me 대신 템플릿 목록의 savedYn 을 본다
     if (!data.some(({ savedYn }) => savedYn === 'Y'))
       return isMobile ? <TemplateOnPc /> : <TemplateFirst search={search} />;

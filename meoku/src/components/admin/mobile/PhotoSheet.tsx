@@ -81,6 +81,7 @@ const listCss = css`
   b {
     display: block;
     margin-top: 8px;
+    font-weight: var(--font_weight_bold);
     font-size: var(--font_size_14);
     line-height: 18px;
     color: var(--color_06);

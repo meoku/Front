@@ -188,7 +188,7 @@ const PhotoPopover = ({
           <button type="button" onClick={onRemove} css={buttonCss}>
             사진 빼기
           </button>
-          <button type="button" autoFocus onClick={onChange} css={buttonCss}>
+          <button type="button" data-autofocus onClick={onChange} css={buttonCss}>
             바꾸기
           </button>
         </div>
@@ -197,7 +197,7 @@ const PhotoPopover = ({
       <>
         <button
           type="button"
-          autoFocus
+          data-autofocus
           onClick={onPickFile}
           css={[
             buttonCss,
@@ -251,6 +251,7 @@ const PhotoPopover = ({
                         css={css`
                           display: block;
                           margin-top: 6px;
+                          font-weight: var(--font_weight_bold);
                           font-size: 12px;
                           color: var(--color_06);
                         `}

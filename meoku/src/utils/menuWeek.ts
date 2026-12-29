@@ -236,8 +236,8 @@ export const toUploadPayload = (
   if (photoError) return { payload: [], ...photoError };
   const payload: adminMenu[] = [];
   for (const day of week) {
-    const [name, dayNum] = dayLabelOf(day.menuDate);
-    const label = `${name}(${dayNum})`;
+    const [, m, d] = day.menuDate.split('-').map(Number);
+    const label = `${m}월 ${d}일`;
     if (day.holidayFg === 'Y') {
       payload.push({ ...day, menuDetailsList: [] });
       continue;
@@ -246,10 +246,9 @@ export const toUploadPayload = (
     if (!details.some((detail) => detail.subBridgeList.some((row) => hasText(row.menuItemName)))) {
       // 등록한 날을 비우면 조용히 빠지거나 되돌아가지 않게 막는다 (audit 73)
       if (registeredDates.includes(day.menuDate)) {
-        const [, m, d] = day.menuDate.split('-').map(Number);
         return {
           payload: [],
-          error: `${m}월 ${d}일 식단을 지우려면 [이 날 식단 삭제]를 눌러 주세요.`,
+          error: `${label} 식단을 지우려면 날짜 옆 휴지통을 눌러 주세요.`,
           menuDate: day.menuDate,
         };
       }
@@ -282,7 +281,7 @@ export const toUploadPayload = (
       if (!hasText(detail.menuDetailsName)) {
         return {
           payload: [],
-          error: `${label}에 이름이 없는 메뉴 칸이 있습니다.`,
+          error: `${label}에 이름이 없는 코너가 있어요.`,
           menuDate: day.menuDate,
           cornerAt,
         };
@@ -290,7 +289,7 @@ export const toUploadPayload = (
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
         return {
           payload: [],
-          error: `${label} '${detail.menuDetailsName}' 메뉴가 비어 있습니다.`,
+          error: `${[label, detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')}에 메뉴를 적어 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };

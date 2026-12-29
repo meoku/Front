@@ -1,6 +1,29 @@
 // 메뉴 등록 (PC)의 코너에 붙는 작은 창의 틀 (스티커, 사진)
 import { css } from '@emotion/react';
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+const EDGE = 8;
+/** 위로 열 때 코너 아랫줄의 버튼을 가리지 않는 높이 */
+const BUTTON_ROW = 44;
+
+/**
+ * 아래 자리가 모자라면 버튼 위로 열고, 왼쪽으로 넘치면 그만큼 밀어 넣는다.
+ * 넘기는 상자의 위로 나간 곳은 넘겨서도 볼 수 없어, 상자 안에 다 들어갈 때만 위로 연다
+ */
+const placeOf = (popover: HTMLElement) => {
+  const corner = popover.offsetParent?.getBoundingClientRect();
+  if (!corner) return { up: false, shift: 0 };
+  let box = popover.parentElement;
+  while (box && getComputedStyle(box).overflowX === 'visible') box = box.parentElement;
+  const { left, top, bottom } = (box ?? document.documentElement).getBoundingClientRect();
+  const below = Math.min(window.innerHeight, bottom) - corner.bottom;
+  const height = popover.offsetHeight + EDGE;
+  const above = corner.bottom - BUTTON_ROW;
+  return {
+    up: height > below && above - Math.max(0, top) > below && above - top >= height,
+    shift: Math.max(0, left + EDGE - (corner.right + 12 - popover.offsetWidth)),
+  };
+};
 
 interface CornerPopoverProps {
   heading: string;
@@ -17,6 +40,31 @@ interface CornerPopoverProps {
 /** 바깥을 누르거나 Esc로 닫힌다 */
 const CornerPopover = ({ heading, label, title, chip, onClose, children }: CornerPopoverProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<ReturnType<typeof placeOf> | null>(null);
+  const { up, shift } = place ?? { up: false, shift: 0 };
+
+  // 전에 올린 사진이 늦게 와 창이 커질 때도 다시 잰다
+  useLayoutEffect(() => {
+    const popover = ref.current;
+    if (!popover) return;
+    const measure = () => setPlace(placeOf(popover));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(popover);
+    return () => observer.disconnect();
+  }, []);
+
+  // 자리를 잡은 뒤에 초점을 준다. 먼저 주면 브라우저가 옛 자리로 화면을 넘긴다.
+  // 열 때 한 번만 한다. 나중에 창 크기가 바뀌어도 이용자가 넘긴 화면을 끌고 오지 않는다
+  const opened = useRef(false);
+  useEffect(() => {
+    const popover = ref.current;
+    if (!place || !popover || opened.current) return;
+    opened.current = true;
+    if (!popover.contains(document.activeElement))
+      popover.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+    popover.scrollIntoView({ block: 'nearest' });
+  }, [place]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -39,8 +87,6 @@ const CornerPopover = ({ heading, label, title, chip, onClose, children }: Corne
       }}
       css={css`
         position: absolute;
-        right: -12px;
-        top: calc(100% - 4px);
         z-index: 5;
         box-sizing: border-box;
         width: 300px;
@@ -51,6 +97,7 @@ const CornerPopover = ({ heading, label, title, chip, onClose, children }: Corne
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
         text-align: left;
       `}
+      style={{ right: -12 - shift, ...(up ? { bottom: BUTTON_ROW } : { top: 'calc(100% - 4px)' }) }}
     >
       <div
         css={css`
@@ -62,6 +109,7 @@ const CornerPopover = ({ heading, label, title, chip, onClose, children }: Corne
         <b
           css={css`
             font-size: 15px;
+            font-weight: var(--font_weight_bold);
             color: var(--color_06);
           `}
         >

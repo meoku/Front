@@ -390,11 +390,12 @@ export const useMenuInput = ({
         showConflict(`${m}월 ${d}일 식단은 다른 사람이 먼저 등록해서 저장하지 않았어요.`);
       } else {
         setConflict(null);
-        setToast({ id: Date.now(), text: '저장 완료됐습니다', done: true });
       }
       draft.markRegistered(savedDates);
       reusable.refetch();
       await saved.refetch();
+      // 로딩이 걷힐 때 함께 알린다
+      if (!skipped) setToast({ id: Date.now(), text: '저장 완료됐습니다', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {

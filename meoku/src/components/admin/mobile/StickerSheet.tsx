@@ -6,13 +6,14 @@ import CommunityDialog from '../../community/CommunityDialog';
 import { StickerForm } from '../StickerPopover';
 
 interface StickerSheetProps {
+  menuDate: string;
   cornerName: string;
   value: string | null;
   onApply: (value: string | null) => void;
   onClose: () => void;
 }
 
-const StickerSheet = ({ cornerName, value, onApply, onClose }: StickerSheetProps) => {
+const StickerSheet = ({ menuDate, cornerName, value, onApply, onClose }: StickerSheetProps) => {
   const { height, covered } = useVisualViewport();
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +50,7 @@ const StickerSheet = ({ cornerName, value, onApply, onClose }: StickerSheetProps
       }
     >
       <div ref={formRef}>
-        <StickerForm value={value} onApply={onApply} />
+        <StickerForm menuDate={menuDate} value={value} onApply={onApply} />
       </div>
       <button
         type="button"
