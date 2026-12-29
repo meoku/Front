@@ -41,7 +41,7 @@ const rowCss = css`
       `
     : css`
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 140px 72px 46px 40px;
+        grid-template-columns: minmax(0, 1fr) 140px 72px 54px 48px;
         column-gap: 20px;
         height: 60px;
         padding: 0 28px;
@@ -76,6 +76,7 @@ const countCss = css`
   align-items: center;
   gap: 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 `;
 
 const PostRow = ({ post, to }: { post: Post; to: string }) => (
