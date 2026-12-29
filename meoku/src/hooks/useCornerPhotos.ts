@@ -22,7 +22,6 @@ interface PendingEntry {
   /** 전에 있던 사진. 올리지 못하면 이것으로 되돌린다 */
   before: string | null;
   blob?: Blob;
-  preview?: string;
   /** false 면 이 기기에 두지 못해 화면을 닫으면 없어진다 */
   stored?: boolean;
   value?: string | null;
@@ -112,8 +111,6 @@ export const useCornerPhotos = ({
 
   /** 결과를 적어 둔다. 지금 주에 그 칸이 있으면 아래 effect 가 바꾸고, 없으면 그 주를 다시 열 때 바꾼다 */
   const settle = (id: string, value: string | null, message?: string) => {
-    const entry = entries.get(id);
-    if (entry?.preview) URL.revokeObjectURL(entry.preview);
     setEntry(id, { status: 'settled', before: null, value, message });
   };
 
@@ -124,7 +121,6 @@ export const useCornerPhotos = ({
       status: 'sending',
       before,
       blob,
-      preview: entries.get(id)?.preview ?? URL.createObjectURL(blob),
     };
     setEntry(id, entry);
     // 다시 보낼 때도 새로 적어 7일을 다시 센다
@@ -135,7 +131,7 @@ export const useCornerPhotos = ({
     } catch (err) {
       const message = uploadFailure(err);
       if (isMobile) setEntry(id, { ...entry, status: 'failed', message, refused: isRefused(err) });
-      else settle(id, before, `사진을 올리지 못했어요. ${message}`);
+      else settle(id, before, `사진 업로드 실패. ${message}`);
     }
   };
 
@@ -197,7 +193,7 @@ export const useCornerPhotos = ({
     if (unseen.length > 0) {
       const [{ menuDate, name }] = unseen;
       const others = unseen.length > 1 ? ` 외 ${unseen.length - 1}곳` : '';
-      notify({ text: `${dayLabelOf(menuDate)[0]} ${name}${others} 사진을 올리지 못했어요.` });
+      notify({ text: `${dayLabelOf(menuDate)[0]} ${name}${others} 사진 업로드 실패` });
     }
   }, [week, version]);
 
@@ -217,14 +213,6 @@ export const useCornerPhotos = ({
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
-
-  useEffect(
-    () => () =>
-      entries.forEach(({ preview }) => {
-        if (preview) URL.revokeObjectURL(preview);
-      }),
-    [],
-  );
 
   return {
     reusable,
@@ -262,7 +250,7 @@ export const useCornerPhotos = ({
         const { blob, before } = entry;
         withLoading(() => send(id, blob, before));
       },
-      /** url 은 보여 줄 그림. 올리는 중이면 사진을 줄이는 동안 null 이다 */
+      /** url 은 보여 줄 그림. 다 올라간 것만 보인다 */
       stateOf: (
         corner: InputCorner,
       ): {
@@ -279,7 +267,7 @@ export const useCornerPhotos = ({
         const entry = entries.get(url);
         return {
           state: entry?.status === 'failed' ? 'failed' : 'sending',
-          url: entry?.preview ?? null,
+          url: null,
           message: entry?.message,
           refused: entry?.refused,
         };

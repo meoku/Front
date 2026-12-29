@@ -360,7 +360,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                       aria-pressed={menuDate === day.menuDate}
                       aria-label={`${nameOf(menuDate)} ${md(menuDate)}${
                         changed ? ', 작성 중' : ''
-                      }${noPhoto ? ', 못 올린 사진 있음' : ''}`}
+                      }${noPhoto ? ', 사진 업로드 실패 있음' : ''}`}
                       onClick={() => {
                         rememberPlace(menuDate, null);
                         // 내려가 있으면 날 줄이 요일 줄 바로 아래에 오게 올린다

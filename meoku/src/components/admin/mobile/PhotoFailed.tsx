@@ -2,19 +2,12 @@
 import { css } from '@emotion/react';
 import { MouseEvent, useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
-import { ERROR } from '../adminStyles';
+import { srOnlyCss } from '../guideStyles';
 import PhotoSheet from './PhotoSheet';
 
 const boxCss = css`
   word-break: keep-all;
-  & > span > b {
-    display: block;
-    font-size: 15px;
-    font-weight: var(--font_weight_bold);
-    line-height: 22px;
-    color: ${ERROR};
-  }
-  & > span > p {
+  & > p {
     font-size: var(--font_size_14);
     line-height: 20px;
     color: var(--color_06);
@@ -68,10 +61,10 @@ const PhotoFailed = ({ input, menuDate, cornerIndex, className }: PhotoFailedPro
   };
   return (
     <div data-photo-failed={corner?.detail?.menuDetailsImgUrl} className={className} css={boxCss}>
-      <span role="alert">
-        <b>사진을 올리지 못했어요</b>
-        <p>{photo.message}</p>
-      </span>
+      <p role="alert">
+        <span css={srOnlyCss}>{corner?.cornerName} 사진 업로드 실패. </span>
+        {photo.message}
+      </p>
       <div>
         {photo.refused ? (
           <button type="button" aria-haspopup="dialog" onClick={() => setPicking(true)}>

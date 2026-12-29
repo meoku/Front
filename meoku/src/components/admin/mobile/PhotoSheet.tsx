@@ -116,8 +116,8 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
   const title = reusing
     ? '전에 올린 사진'
     : failed
-      ? '사진을 올리지 못했어요'
-      : { none: '사진 넣기', ready: '사진 바꾸기', sending: '사진 올리는 중' }[state];
+      ? '업로드 실패'
+      : { none: '사진 넣기', ready: '사진 바꾸기', sending: '올리는 중' }[state];
 
   const done = (work: () => void) => () => {
     work();
@@ -195,8 +195,6 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
                 css`
                   width: calc(100% - 40px);
                   margin: 4px 20px 8px;
-                  ${state !== 'ready' && 'opacity: 0.4;'}
-                  ${failed && 'filter: grayscale(1);'}
                 `,
               ]}
             />

@@ -411,7 +411,6 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                           )}
                           <PhotoButton
                             label={`${name} 사진`}
-                            has={hasPhoto}
                             url={photo.url}
                             expanded={open?.kind === 'photo'}
                             onClick={() => {

@@ -6,19 +6,6 @@ import type { MenuInput } from '../../../hooks/useMenuInput';
 import { ERROR } from '../adminStyles';
 import PhotoSheet from './PhotoSheet';
 
-const overlayCss = css`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.7);
-  font-family: inherit;
-  font-weight: var(--font_weight_bold);
-`;
-
 const hop = keyframes`
   30% { transform: translateY(-4px); }
   60%, 100% { transform: none; }
@@ -59,7 +46,7 @@ const PhotoSlot = ({ input, menuDate, cornerIndex, small = false }: PhotoSlotPro
     none: '사진 넣기',
     ready: '사진 바꾸기',
     sending: '사진 올리는 중',
-    failed: '사진 올리기 실패',
+    failed: '사진 업로드 실패',
   }[state];
 
   return (
@@ -71,9 +58,10 @@ const PhotoSlot = ({ input, menuDate, cornerIndex, small = false }: PhotoSlotPro
         aria-label={`${corner.cornerName || '코너'} ${action}`}
         onClick={() => setOpen(true)}
         css={css`
-          position: relative;
           flex: none;
           display: flex;
+          flex-direction: column;
+          gap: 4px;
           align-items: center;
           justify-content: center;
           box-sizing: border-box;
@@ -84,12 +72,16 @@ const PhotoSlot = ({ input, menuDate, cornerIndex, small = false }: PhotoSlotPro
           border: ${{
             none: '1px dashed var(--color_03)',
             failed: `2px solid ${ERROR}`,
-            sending: 0,
+            sending: '1px solid var(--color_03)',
             ready: 0,
           }[state]};
           border-radius: 10px;
-          background: ${state === 'none' ? 'var(--background_color_01)' : 'var(--color_02)'};
-          color: var(--color_05);
+          background: ${state === 'ready' ? 'var(--color_02)' : 'var(--background_color_01)'};
+          font-family: inherit;
+          font-size: ${small ? 11 : 13}px;
+          font-weight: var(--font_weight_bold);
+          white-space: nowrap;
+          color: ${state === 'failed' ? ERROR : 'var(--color_05)'};
           cursor: pointer;
         `}
       >
@@ -102,41 +94,25 @@ const PhotoSlot = ({ input, menuDate, cornerIndex, small = false }: PhotoSlotPro
               width: 100%;
               height: 100%;
               object-fit: cover;
-              ${state === 'failed' && 'filter: grayscale(1);'}
             `}
           />
         )}
         {state === 'none' && <ImagePlus size={28} aria-hidden />}
         {state === 'sending' && (
-          <span
-            css={[
-              overlayCss,
-              css`
-                font-size: ${small ? 11 : 13}px;
-                color: var(--color_06);
-              `,
-            ]}
-          >
+          <>
             <span css={dotsCss}>
               <i />
               <i />
               <i />
             </span>
             올리는 중
-          </span>
+          </>
         )}
         {state === 'failed' && (
-          <span
-            css={[
-              overlayCss,
-              css`
-                font-size: ${small ? 11 : 13}px;
-                color: ${ERROR};
-              `,
-            ]}
-          >
-            <CircleAlert size={small ? 16 : 20} aria-hidden />못 올렸어요
-          </span>
+          <>
+            <CircleAlert size={small ? 16 : 20} aria-hidden />
+            업로드 실패
+          </>
         )}
       </button>
       {open && (

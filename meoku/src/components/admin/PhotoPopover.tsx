@@ -56,14 +56,13 @@ const Photo = ({ src, alt, className }: { src: string; alt: string; className?: 
 
 interface PhotoButtonProps {
   label: string;
-  has: boolean;
-  /** 올리는 중에 사진을 줄이는 동안은 없다 */
+  /** 다 올라간 사진만. 올리는 중이면 null */
   url: string | null;
   expanded: boolean;
   onClick: () => void;
 }
 
-export const PhotoButton = ({ label, has, url, expanded, onClick }: PhotoButtonProps) => (
+export const PhotoButton = ({ label, url, expanded, onClick }: PhotoButtonProps) => (
   <button
     type="button"
     aria-label={label}
@@ -90,8 +89,7 @@ export const PhotoButton = ({ label, has, url, expanded, onClick }: PhotoButtonP
       `,
     ]}
   >
-    {!has && <ImagePlus size={14} aria-hidden="true" />}
-    {url && (
+    {url ? (
       <Photo
         src={url}
         alt=""
@@ -101,6 +99,8 @@ export const PhotoButton = ({ label, has, url, expanded, onClick }: PhotoButtonP
           object-fit: cover;
         `}
       />
+    ) : (
+      <ImagePlus size={14} aria-hidden="true" />
     )}
   </button>
 );
