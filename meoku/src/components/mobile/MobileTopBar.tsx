@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import icHamburger from '/icHamburger.svg';
 import icNav from '../../assets/icNav.png';
 import { logout } from '../../api/authApi';
+import LegalLinks from '../auth/LegalLinks';
 import { Avatar } from '../auth/ProfileMenu';
 import ServicePrepareModal from '../modal/ServicePrepareModal';
 import ShareModal from '../modal/ShareModal';
@@ -269,6 +270,18 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
                 </button>
               </>
             )}
+            <LegalLinks
+              onClick={() => setIsMenuOpen(false)}
+              css={css`
+                justify-content: flex-start;
+                /* 링크 안쪽 8 을 더해 다른 항목과 같은 42 */
+                padding: 0 20px 0 34px;
+                a {
+                  min-height: 44px;
+                  padding: 0 8px;
+                }
+              `}
+            />
           </nav>
         )}
       </div>

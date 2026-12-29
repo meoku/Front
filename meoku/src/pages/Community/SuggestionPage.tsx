@@ -12,6 +12,7 @@ import LikeButton from '../../components/community/LikeButton';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
+import SortButtons from '../../components/community/SortButtons';
 import SuggestionDialog from '../../components/community/SuggestionDialog';
 import SuggestionTypeSelect from '../../components/community/SuggestionTypeSelect';
 import {
@@ -21,7 +22,6 @@ import {
   metaCss,
   panelCss,
   primaryButtonCss,
-  segmentCss,
   suggestionNameCss,
   suggestionReasonCss,
   tagCss,
@@ -44,6 +44,7 @@ import {
   emptySuggestions,
   hiddenNotice,
   postDay,
+  RESTAURANT_WRITER,
   TYPE_PARAMS,
   typeOfParam,
   writerName,
@@ -269,7 +270,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           )}
           {post.answerText && (
             <p css={answerCss}>
-              <b>{restaurant.restaurantName}</b>
+              <b>{RESTAURANT_WRITER}</b>
               {post.answerText}
             </p>
           )}
@@ -406,22 +407,10 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             gap: ${isMobile ? 4 : 8}px;
           `}
         >
-          <button
-            type="button"
-            aria-pressed={!recent}
-            onClick={() => show(undefined, { byRecent: false })}
-            css={segmentCss}
-          >
-            인기순
-          </button>
-          <button
-            type="button"
-            aria-pressed={recent}
-            onClick={() => show(undefined, { byRecent: true })}
-            css={segmentCss}
-          >
-            최신순
-          </button>
+          <SortButtons
+            popular={!recent}
+            onChange={(popular) => show(undefined, { byRecent: !popular })}
+          />
           <SuggestionTypeSelect
             type={type}
             onChange={(next) => {

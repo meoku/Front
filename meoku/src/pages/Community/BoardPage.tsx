@@ -2,9 +2,10 @@
 import { css } from '@emotion/react';
 import { Heart, MessageSquare } from 'lucide-react';
 import { isMobile } from 'react-device-detect';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Post } from '../../api/communityApi';
 import CommunityLayout from '../../components/community/CommunityLayout';
+import SortButtons from '../../components/community/SortButtons';
 import {
   buttonCss,
   emptyCss,
@@ -19,6 +20,8 @@ import Loading from '../../components/common/Loading';
 import { isNotFound, useMemberAction, usePosts } from '../../hooks/useCommunity';
 import { postDay, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
+
+const PAGE_SIZE = 20;
 
 const rowCss = css`
   box-sizing: border-box;
@@ -133,7 +136,17 @@ const PostRow = ({ post, to }: { post: Post; to: string }) => (
   </Link>
 );
 
-const BoardList = () => {
+const BoardList = ({ popular }: { popular: boolean }) => {
+  // 인기순은 한 번에 받아 나눠 보인다. 보인 수는 방문 기록에 두어 글을 보고 돌아와도 보던 자리가 있다
+  const location = useLocation();
+  const navigate = useNavigate();
+  const count: number = location.state?.count ?? PAGE_SIZE;
+  const showMore = () =>
+    navigate(location, {
+      replace: true,
+      preventScrollReset: true,
+      state: { count: count + PAGE_SIZE },
+    });
   const { addressCode } = useRestaurant().restaurant;
   const {
     data,
@@ -144,7 +157,7 @@ const BoardList = () => {
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = usePosts(addressCode, 'BOARD');
+  } = usePosts(addressCode, 'BOARD', popular);
 
   if (isPending) return <Loading clickThrough />;
   if (!data) {
@@ -153,7 +166,9 @@ const BoardList = () => {
     return <ErrorNotice onRetry={() => refetch()} />;
   }
 
-  const posts = data.pages.flatMap(({ items }) => items);
+  const all = data.pages.flatMap(({ items }) => items);
+  const posts = popular ? all.slice(0, count) : all;
+  const hasMore = popular ? all.length > count : hasNextPage;
   return (
     <>
       <div css={panelCss}>
@@ -169,7 +184,7 @@ const BoardList = () => {
           ))
         )}
       </div>
-      {hasNextPage && (
+      {hasMore && (
         <div
           css={css`
             display: flex;
@@ -183,7 +198,7 @@ const BoardList = () => {
             <button
               type="button"
               disabled={isFetchingNextPage}
-              onClick={() => fetchNextPage()}
+              onClick={() => (popular ? showMore() : fetchNextPage())}
               css={[
                 buttonCss,
                 css`
@@ -210,30 +225,43 @@ const WriteButton = () => {
   const write = () =>
     navigate(`/restaurants/${addressCode}/board/new`, { state: { fromList: true } });
   return (
-    <div
-      css={[
-        toolCss,
-        css`
-          justify-content: flex-end;
-        `,
-      ]}
+    <button
+      type="button"
+      onClick={() => (noRestaurant ? pickRestaurant(write) : write())}
+      css={[buttonCss, primaryButtonCss]}
     >
-      <button
-        type="button"
-        onClick={() => (noRestaurant ? pickRestaurant(write) : write())}
-        css={[buttonCss, primaryButtonCss]}
-      >
-        글쓰기
-      </button>
-    </div>
+      글쓰기
+    </button>
   );
 };
 
-const BoardPage = () => (
-  <CommunityLayout tab="board">
-    <WriteButton />
-    <BoardList />
-  </CommunityLayout>
-);
+const BoardPage = () => {
+  const [params, setParams] = useSearchParams();
+  const popular = params.get('sort') === 'popular';
+  return (
+    <CommunityLayout tab="board">
+      <div css={toolCss}>
+        <div
+          css={css`
+            display: flex;
+            gap: ${isMobile ? 4 : 8}px;
+          `}
+        >
+          <SortButtons
+            popular={popular}
+            onChange={(next) =>
+              setParams(next ? { sort: 'popular' } : {}, {
+                replace: true,
+                preventScrollReset: true,
+              })
+            }
+          />
+        </div>
+        <WriteButton />
+      </div>
+      <BoardList popular={popular} />
+    </CommunityLayout>
+  );
+};
 
 export default BoardPage;
