@@ -117,7 +117,7 @@ const MeForm = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
       await queryClient.cancelQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.setQueryData(myAccountQuery.queryKey, updated);
       setValue(profileOf(updated));
-      setToast({ done: true, text: '저장했어요' });
+      setToast({ done: true, text: '저장 완료됐습니다' });
     } catch (err) {
       const error = getFieldError(err);
       if (error?.field === 'nickname' || error?.field === 'restaurant') {

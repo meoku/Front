@@ -118,8 +118,12 @@ const BubbleField = ({
             border-radius: 12px;
             background: var(--background_color_02);
             &:focus-within {
-              outline: 2px solid var(--color_06);
-              outline-offset: 1px;
+              outline: 1px solid var(--color_06);
+              outline-offset: -1px;
+            }
+            /* 키보드로 옮길 때만 굵게 (index.css 와 같다) */
+            html[data-keyboard] &:focus-within {
+              outline-width: 2px;
             }
             ${isMobile &&
             css`

@@ -50,11 +50,21 @@ const photoCss = css`
   pointer-events: none;
 `;
 
-const noteCss = css`
-  margin-top: 12px;
+/** 못 여는 사진: 틀은 그대로 두어 창 크기가 바뀌지 않는다 */
+const unreadableCss = css`
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 24px;
   font-size: var(--font_size_14);
   line-height: 20px;
+  text-align: center;
+  word-break: keep-all;
   color: var(--color_05);
+  &,
+  &:active {
+    cursor: default;
+  }
 `;
 
 /** 손가락들의 가운데와 벌어진 거리 */
@@ -191,9 +201,9 @@ const PhotoFit = ({ photo, cornerName, onClose, onDone }: PhotoFitProps) => {
       }
     >
       {unreadable ? (
-        <p role="alert" css={noteCss}>
-          {UNREADABLE_PHOTO}
-        </p>
+        <div css={[frameCss, unreadableCss]}>
+          <p role="alert">{UNREADABLE_PHOTO}</p>
+        </div>
       ) : (
         <div
           ref={box}
@@ -237,26 +247,23 @@ const PhotoFit = ({ photo, cornerName, onClose, onDone }: PhotoFitProps) => {
           )}
         </div>
       )}
-      {!(isMobile && unreadable) && (
-        <div data-bottom-bar css={dialogButtonsCss}>
-          {/* 휴대폰은 오른쪽 위의 X로 닫는다 */}
-          {!isMobile && (
-            <button type="button" onClick={onClose} css={buttonCss}>
-              {unreadable ? '닫기' : '취소'}
-            </button>
-          )}
-          {!unreadable && (
-            <button
-              type="button"
-              disabled={!ready || !frame}
-              onClick={() => ready && frame && onDone(ready.photo, frameText(frame))}
-              css={[buttonCss, primaryButtonCss]}
-            >
-              넣기
-            </button>
-          )}
-        </div>
-      )}
+      {/* 못 여는 사진이어도 줄은 그대로 두어 창 크기가 바뀌지 않는다 */}
+      <div data-bottom-bar css={dialogButtonsCss}>
+        {/* 휴대폰은 오른쪽 위의 X로 닫는다 */}
+        {!isMobile && (
+          <button type="button" onClick={onClose} css={buttonCss}>
+            취소
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={unreadable || !ready || !frame}
+          onClick={() => ready && frame && onDone(ready.photo, frameText(frame))}
+          css={[buttonCss, primaryButtonCss, isMobile && { height: 48 }]}
+        >
+          넣기
+        </button>
+      </div>
     </CommunityDialog>
   );
 };

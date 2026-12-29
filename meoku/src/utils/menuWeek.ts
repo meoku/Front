@@ -213,9 +213,17 @@ const findPhotoError = (week: adminMenu[]) => {
         [detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ') ||
         '코너';
       if (detail.menuDetailsImgUrl.startsWith(PENDING_PHOTO))
-        return { error: `${name} 사진을 다시 올리거나 삭제해 주세요.`, menuDate, cornerAt };
+        return {
+          error: `${dayLabelOf(menuDate)[0]} ${name} 사진을 다시 올리거나 삭제해 주세요.`,
+          menuDate,
+          cornerAt,
+        };
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
-        return { error: `${name} 메뉴를 적어 주세요.`, menuDate, cornerAt };
+        return {
+          error: `${dayLabelOf(menuDate)[0]} ${name} 메뉴를 적어 주세요.`,
+          menuDate,
+          cornerAt,
+        };
       }
     }
   }
@@ -288,7 +296,7 @@ export const toUploadPayload = (
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
         return {
           payload: [],
-          error: `${[detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')} 메뉴를 적어 주세요.`,
+          error: `${[dayLabelOf(day.menuDate)[0], detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')} 메뉴를 적어 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };

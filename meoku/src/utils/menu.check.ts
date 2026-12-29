@@ -115,7 +115,7 @@ const checks: Record<string, () => void> = {
     const blocked = (list: adminMenuDetails[], name: string, cornerAt: number) =>
       assert.deepEqual(toUploadPayload([day(TUE, [rice]), day(MON, list)], [MON]), {
         payload: [],
-        error: `${name} 메뉴를 적어 주세요.`,
+        error: `월요일 ${name} 메뉴를 적어 주세요.`,
         menuDate: MON,
         cornerAt,
       });
@@ -136,7 +136,7 @@ const checks: Record<string, () => void> = {
     ];
     assert.deepEqual(toUploadPayload(week), {
       payload: [],
-      error: '점심 한식 사진을 다시 올리거나 삭제해 주세요.',
+      error: '화요일 점심 한식 사진을 다시 올리거나 삭제해 주세요.',
       menuDate: TUE,
       cornerAt: 0,
     });

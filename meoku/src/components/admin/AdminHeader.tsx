@@ -139,7 +139,16 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
           </span>
           {/* 비공개 식당이면 이름 옆에 적는다 (audit 71) */}
           {isPrivate && <span css={tagCss}>비공개</span>}
-          <span>{[restaurantName && '·', me?.id].filter(Boolean).join(' ')}</span>
+          <span
+            css={css`
+              /* 좁으면 식당 이름이 먼저다 */
+              @media (max-width: 1199px) {
+                display: ${restaurantName ? 'none' : 'inline'};
+              }
+            `}
+          >
+            {[restaurantName && '·', me?.id].filter(Boolean).join(' ')}
+          </span>
         </span>
         {/* 비공개 식당은 이용자 식단표가 열리지 않는다 */}
         {addressCode && !isPrivate && (

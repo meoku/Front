@@ -205,7 +205,7 @@ export const useNoticeEditor = (restaurantId: number) => {
         }
       }
       setConflict(null);
-      notify('저장했어요', true);
+      notify('저장 완료됐습니다', true);
       afterChange();
     },
     onError: (err) => fail(err, true),
@@ -255,7 +255,7 @@ export const useNoticeEditor = (restaurantId: number) => {
       const rest = latestList().filter((n) => n.noticeId !== notice.noticeId);
       setList(rest);
       select(rest[0]?.noticeId ?? 'new', rest);
-      notify('삭제했어요', true);
+      notify('삭제 완료됐습니다', true);
       afterChange();
     },
     onError: (err) => fail(err, false),

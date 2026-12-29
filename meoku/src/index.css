@@ -31,8 +31,26 @@ body {
 }
 
 /* 초점 테두리는 키보드(Tab, 화살표, Esc)를 쓸 때만 보인다 (hooks/focusRing.ts). 글자를 적는 칸은 늘 보인다 */
-:root:not([data-keyboard]) :focus-visible:not(input, textarea, select, [contenteditable]) {
+:root:not([data-keyboard])
+  :focus-visible:not(
+    input:not([type='radio'], [type='checkbox']),
+    textarea,
+    select,
+    [contenteditable]
+  ) {
   outline: none !important;
+}
+
+/* 누르거나 창이 열리며 초점을 받은 적는 칸은 제 테두리 위에 얇은 한 겹만 그린다 */
+:root:not([data-keyboard])
+  :is(
+    input:not([type='radio'], [type='checkbox']),
+    textarea,
+    select,
+    [contenteditable]
+  ):focus-visible {
+  outline-width: 1px !important;
+  outline-offset: -1px !important;
 }
 
 a {

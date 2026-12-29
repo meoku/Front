@@ -367,7 +367,7 @@ const BriefingFields = ({
                     <Cell
                       data-guide-field={`b-${index}-left-${i}`}
                       aria-label={`${i + 1}번째 줄 왼쪽`}
-                      placeholder="예: 11:30 ~ 12:30"
+                      placeholder="예: 11:30"
                       aria-invalid={Boolean(leftError)}
                       {...describe(`left-${i}`)}
                       value={row.left}

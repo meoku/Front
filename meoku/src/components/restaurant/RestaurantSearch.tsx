@@ -154,9 +154,9 @@ const RestaurantSearch = ({
     // 높이 108 안에 들어가야 해서 ErrorNotice 카드 대신 같은 문장만 쓴다
     result = (
       <div css={hintCss}>
-        <b>일시적인 오류입니다</b>
+        <b>불러오지 못했어요</b>
         <br />
-        잠시 후 다시 시도해 주세요
+        잠시 후 다시 시도해 주세요.
         <br />
         <button
           type="button"

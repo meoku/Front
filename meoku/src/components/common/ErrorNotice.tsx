@@ -31,14 +31,14 @@ const ErrorNotice = ({ onRetry }: ErrorNoticeProps) => {
         background-color: var(--background_color_02);
       `}
     >
-      <TextB20>일시적인 오류입니다</TextB20>
+      <TextB20>불러오지 못했어요</TextB20>
       <TextR16
         css={css`
           margin-top: var(--space_2);
           color: var(--color_04);
         `}
       >
-        잠시 후 다시 시도해 주세요
+        잠시 후 다시 시도해 주세요.
       </TextR16>
       {onRetry && (
         <button

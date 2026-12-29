@@ -80,7 +80,8 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
   const [selectedFile, setSelectedFile] = useState<File>();
   const [recognizing, setRecognizing] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [editMealId, setEditMealId] = useState<number | null>(null);
+  // 새 식사는 모든 요일에 생기지만 이름 칸은 누른 요일에만 연다
+  const [editMeal, setEditMeal] = useState<{ id: number; day: string } | null>(null);
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
   // 코너의 작은 창(스티커·사진)은 한 번에 하나만 열린다
   const [popover, setPopover] = useState<{
@@ -310,6 +311,8 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
       ) : (
         <div
           css={css`
+            /* 카드 아래의 빈 곳까지 상자라, 짧은 날의 사진·스티커 창이 상자를 넘쳐 스크롤 막대를 만들지 않는다 */
+            min-height: calc(100vh - 141px);
             overflow-x: auto;
           `}
         >
@@ -350,13 +353,16 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                     meals={week.meals}
                     corners={day.corners}
                     errors={[]}
-                    editMealId={editMealId}
-                    onEditMealDone={() => setEditMealId(null)}
+                    editMealId={editMeal?.day === day.menuDate ? editMeal.id : null}
+                    onEditMealDone={() => setEditMeal(null)}
                     onCornersChange={(corners) => updateDay(day.menuDate, { corners })}
                     onMealsChange={(meals) => setWeek((prev) => ({ ...prev, meals }))}
                     onAddMeal={() => {
                       const next = addMeal(week);
-                      setEditMealId(next.meals[next.meals.length - 1].id);
+                      setEditMeal({
+                        id: next.meals[next.meals.length - 1].id,
+                        day: day.menuDate,
+                      });
                       setWeek(next);
                     }}
                     onRemoveMeal={(mealId) => setWeek((prev) => removeMealEverywhere(prev, mealId))}

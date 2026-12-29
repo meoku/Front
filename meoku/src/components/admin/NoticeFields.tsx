@@ -564,7 +564,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
                   <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
                   목록
                 </button>
-                <GuideCard title="공지 쓰기">{form}</GuideCard>
+                <GuideCard title={editor.current ? '공지 고치기' : '공지 쓰기'}>{form}</GuideCard>
               </>
             )}
           </div>
@@ -578,7 +578,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
             <GuideCard title="올린 공지" css={listWidthCss}>
               {list}
             </GuideCard>
-            <GuideCard title="공지 쓰기" css={formWidthCss}>
+            <GuideCard title={editor.current ? '공지 고치기' : '공지 쓰기'} css={formWidthCss}>
               <div
                 css={css`
                   display: flex;
@@ -618,7 +618,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
                 ? '새 공지를 쓰면 고친 내용이 사라져요.'
                 : '다른 공지를 고르면 고친 내용이 사라져요.'
           }
-          confirmText="저장 안 하고 이동"
+          confirmText="저장 안 하고 나가기"
           onCancel={() => setPending(null)}
           onConfirm={() => {
             if (pending === 'list') {

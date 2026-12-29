@@ -91,6 +91,14 @@ const RestaurantList = ({ restaurants, selectedId, onSelect, onCreate }: Restaur
               height: 44px;
               padding-left: 42px;
               font-size: 15px;
+              /* 브라우저가 그리는 파란 × 대신 우리 색으로 (RestaurantSearch 와 같다) */
+              &::-webkit-search-cancel-button {
+                appearance: none;
+                width: 24px;
+                height: 24px;
+                background: url('/icClose.svg') center / contain no-repeat;
+                cursor: pointer;
+              }
             `,
           ]}
         />

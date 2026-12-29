@@ -222,8 +222,12 @@ const RichTextEditor = ({
           line-height: 1.6;
           ${isMobile && 'font-size: var(--font_size_16);'}
           &:has([contenteditable]:focus-visible) {
-            outline: 2px solid ${invalid ? ERROR : 'var(--color_06)'};
-            outline-offset: 1px;
+            outline: 1px solid ${invalid ? ERROR : 'var(--color_06)'};
+            outline-offset: -1px;
+          }
+          /* 키보드로 옮길 때만 굵게 (index.css 와 같다) */
+          html[data-keyboard] &:has([contenteditable]:focus-visible) {
+            outline-width: 2px;
           }
           .rt-bold {
             font-weight: var(--font_weight_bold);

@@ -290,7 +290,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
         <AdminDialog
           title="저장하지 않은 내용이 있어요"
           description="이동하면 고친 내용이 사라져요."
-          confirmText="저장 안 하고 이동"
+          confirmText="저장 안 하고 나가기"
           onCancel={() => setLeaving(null)}
           onConfirm={() => {
             if (editor.changed.briefing) editor.reset('briefing');

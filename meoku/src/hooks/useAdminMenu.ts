@@ -25,7 +25,7 @@ interface LogoutConfirm {
 
 /** 임시 저장이 남아 있다. 다른 주의 것도 묻는다 */
 const DRAFT_CONFIRM: LogoutConfirm = {
-  title: '아직 등록하지 않았어요',
+  title: '등록하지 않은 내용이 있어요',
   description: '로그아웃하면 적던 내용이 사라져요.',
   confirmText: '로그아웃',
 };

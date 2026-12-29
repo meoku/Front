@@ -106,7 +106,7 @@ export const useGuideEditor = (restaurantId: number, initial: RestaurantGuide) =
         if (part === 'briefing') reset(part, next, true);
         else setTried(false);
       }
-      notify('저장했어요', true);
+      notify('저장 완료됐습니다', true);
       queryClient.setQueryData(guideQuery(restaurantId).queryKey, next);
       // 이용자 화면도 새로 받는다
       queryClient.invalidateQueries({ queryKey: ['publicRestaurant'] });

@@ -57,7 +57,6 @@ interface MenuDialog {
   title: string;
   description?: string;
   confirmText: string;
-  cancelText?: string;
   danger?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -140,7 +139,7 @@ const conflictTextOf = (menuDate: string) =>
 
 /** 임시 저장돼 있을 때 화면이나 주를 떠나는 확인 창의 말 */
 export const KEPT_TEXT = {
-  title: '아직 등록하지 않았어요',
+  title: '등록하지 않은 내용이 있어요',
   description: '적은 내용은 이 기기에 7일 동안 저장돼요.',
 };
 
@@ -396,7 +395,7 @@ export const useMenuInput = ({
       reusable.refetch();
       await saved.refetch();
       // 로딩이 걷힐 때 함께 알린다
-      if (!skipped) setToast({ id: Date.now(), text: '저장했어요', done: true });
+      if (!skipped) setToast({ id: Date.now(), text: '저장 완료됐습니다', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {
@@ -441,7 +440,7 @@ export const useMenuInput = ({
       resetMode.current = { dates: [menuDate] };
       await saved.refetch();
       setResetTick((tick) => tick + 1);
-      setToast({ id: Date.now(), text: '삭제했어요', done: true });
+      setToast({ id: Date.now(), text: '삭제 완료됐습니다', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {
@@ -478,7 +477,7 @@ export const useMenuInput = ({
       if (removed.length > 0) await saved.refetch();
       setConflict(null);
       setFailed(false);
-      setToast({ id: Date.now(), text: '초기화했어요', done: true });
+      setToast({ id: Date.now(), text: '초기화 완료됐습니다', done: true });
     } catch (err) {
       // 이미 지운 날만 빈칸으로 바꾸고 나머지 날은 화면에 그대로 둔다
       if (removed.length > 0) {
@@ -572,13 +571,12 @@ export const useMenuInput = ({
         return {
           kind: open.kind,
           ...(kept
-            ? { ...KEPT_TEXT, confirmText: '이동하기' }
+            ? { ...KEPT_TEXT, confirmText: '나가기' }
             : {
                 title: '등록하지 않은 내용이 있어요',
                 description: '다른 주로 넘어가면 이번 주에 적은 내용이 사라져요.',
-                confirmText: '버리고 이동',
+                confirmText: '저장 안 하고 나가기',
               }),
-          cancelText: '계속 적기',
           onCancel: () => {
             setOpenDialog(null);
             setDate(weekDate);

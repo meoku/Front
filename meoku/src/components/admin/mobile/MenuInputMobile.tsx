@@ -96,6 +96,17 @@ const dayRowCss = css`
     border-radius: 50%;
     background: var(--color_01);
   }
+  & i[data-failed] {
+    top: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: ${ERROR};
+    font-size: 11px;
+    font-style: normal;
+    line-height: 14px;
+    color: #fff;
+  }
 `;
 
 const mealCss = css`
@@ -333,8 +344,8 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
         </div>
       ) : (
         <>
-          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이라 바꿀 수 없다 (BR-MENU-0016) */}
-          {saved.data && !registered && (
+          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이라 바꿀 수 없다 (BR-MENU-0016). 하나뿐이면 고를 것이 없다 */}
+          {saved.data && !registered && templates.length > 1 && (
             <div
               css={css`
                 padding: 8px 16px 0;
@@ -370,9 +381,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                       <span>{nameOf(menuDate)[0]}</span>
                       <span>{md(menuDate)}</span>
                       {(changed || noPhoto) && (
-                        <i
-                          style={noPhoto ? { width: 10, height: 10, background: ERROR } : undefined}
-                        />
+                        <i data-failed={noPhoto || undefined}>{noPhoto && '!'}</i>
                       )}
                     </button>
                   );

@@ -529,7 +529,17 @@ const DayCard = ({
                         cursor: text;
                       `}
                     >
-                      {meal.name}
+                      {meal.name.trim() ? (
+                        meal.name
+                      ) : (
+                        <span
+                          css={css`
+                            color: var(--color_03);
+                          `}
+                        >
+                          식사 이름
+                        </span>
+                      )}
                     </button>
                   )}
                   {/* 마지막 식사는 삭제할 수 없어 [삭제]를 그리지 않는다. 띠 크기는 그대로 */}
@@ -713,7 +723,11 @@ const DayCard = ({
                               color: var(--color_04);
                               /* 적는 칸의 표시는 안쪽 input 이 아니라 칸 전체에 */
                               &:has(input:focus-visible) {
-                                outline: 2px solid var(--color_06);
+                                outline: 1px solid var(--color_06);
+                              }
+                              /* 키보드로 옮길 때만 굵게 (index.css 와 같다) */
+                              html[data-keyboard] &:has(input:focus-visible) {
+                                outline-width: 2px;
                               }
                               & > input {
                                 outline: none;

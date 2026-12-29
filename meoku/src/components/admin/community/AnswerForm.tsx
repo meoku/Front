@@ -152,7 +152,7 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
         <NearCount value={text.trim()} max={MAX} />
         {!isMobile && (
           <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
-            저장
+            저장하기
           </button>
         )}
       </div>
@@ -161,7 +161,7 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
         <>
           <div data-bottom-bar css={bottomBarCss}>
             <button type="submit" data-primary aria-disabled={!ready}>
-              저장
+              저장하기
             </button>
           </div>
           <Global styles={{ body: { paddingBottom: 80 + keyboard } }} />

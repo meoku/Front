@@ -2,6 +2,7 @@
 import { css } from '@emotion/react';
 import { MouseEvent, useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
+import { ERROR } from '../adminStyles';
 import { srOnlyCss } from '../guideStyles';
 import PhotoSheet from './PhotoSheet';
 
@@ -35,6 +36,9 @@ const boxCss = css`
     border-color: var(--color_06);
     background: var(--color_06);
     color: var(--background_color_02);
+  }
+  & > div > button:last-of-type {
+    color: ${ERROR};
   }
 `;
 

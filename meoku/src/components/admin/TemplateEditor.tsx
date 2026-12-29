@@ -74,7 +74,8 @@ const TemplateEditor = ({
   const [draft, setDraft] = useState(() => filled(toDraft(template.content)));
   // 저장을 눌러 본 뒤부터 잘못된 곳을 표시하고, 고치면 바로 사라진다
   const [showErrors, setShowErrors] = useState(false);
-  const [editMealId, setEditMealId] = useState<number | null>(null);
+  // 새 식사는 모든 요일에 생기지만 이름 칸은 누른 요일에만 연다
+  const [editMeal, setEditMeal] = useState<{ id: number; day: number } | null>(null);
   const [removingDay, setRemovingDay] = useState<number | null>(null);
   const [toast, setToast] = useState<{
     id: number;
@@ -114,7 +115,7 @@ const TemplateEditor = ({
       const first = !templates.some((t) => t.savedYn === 'Y');
       setToast({
         id: Date.now(),
-        text: '저장했어요',
+        text: '저장 완료됐습니다',
         done: true,
         // 처음 저장하면 메뉴 등록이 열린다
         ...(first && {
@@ -181,7 +182,7 @@ const TemplateEditor = ({
     openDialog({
       title: '저장하지 않은 내용이 있어요',
       description: '다른 템플릿으로 가면 고친 내용이 사라져요.',
-      confirmText: '저장 안 하고 이동',
+      confirmText: '저장 안 하고 나가기',
       run: () => openTemplate(next),
     });
   };
@@ -357,8 +358,7 @@ const TemplateEditor = ({
       body: (
         <>
           <p>
-            <b>저장해야 메뉴 등록을 할 수 있어요.</b> 저장 전에는 버튼 옆에 &quot;저장
-            전&quot;이라고 보여요.
+            <b>저장해야 메뉴 등록을 할 수 있어요.</b>
           </p>
           <p>저장한 뒤에도 언제든 다시 고칠 수 있어요. 이미 등록한 식단은 바뀌지 않아요.</p>
         </>
@@ -482,15 +482,18 @@ const TemplateEditor = ({
                   errors={errors.filter(
                     ({ dayOfWeek }) => dayOfWeek === day.dayOfWeek || dayOfWeek === undefined,
                   )}
-                  editMealId={editMealId}
-                  onEditMealDone={() => setEditMealId(null)}
+                  editMealId={editMeal?.day === day.dayOfWeek ? editMeal.id : null}
+                  onEditMealDone={() => setEditMeal(null)}
                   onCornersChange={(corners) =>
                     changeDays(days.map((other) => (other === day ? { ...day, corners } : other)))
                   }
                   onMealsChange={changeMeals}
                   onAddMeal={() => {
                     const next = addMeal(draft);
-                    setEditMealId(next.meals[next.meals.length - 1].id);
+                    setEditMeal({
+                      id: next.meals[next.meals.length - 1].id,
+                      day: day.dayOfWeek,
+                    });
                     changeDraft(next);
                   }}
                   onRemoveMeal={(mealId) => changeDraft(removeMealEverywhere(draft, mealId))}

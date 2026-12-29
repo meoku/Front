@@ -45,7 +45,7 @@ const hotCss = css`
   &:focus-visible {
     outline: none;
   }
-  :root[data-keyboard] &:focus-visible::after {
+  html[data-keyboard] &:focus-visible::after {
     border: 2px solid var(--color_06);
   }
 `;
@@ -356,6 +356,10 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
                 left: 50%;
                 width: 720px;
                 transform: translateX(-50%);
+                /* Tab 으로 내려가도 칸이 아래에 붙은 버튼 줄에 가리지 않게 */
+                input {
+                  scroll-margin-bottom: 90px;
+                }
               `,
             ]}
           >
@@ -364,12 +368,19 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
               onChange={editor.setOrigin}
               errors={editor.originErrors}
             />
+            {/* 재료가 많아 칸이 길어도 [저장하기]가 늘 보인다 */}
             <div
               css={css`
+                position: sticky;
+                z-index: 1;
+                bottom: 0;
                 display: flex;
                 justify-content: flex-end;
                 gap: 8px;
-                margin-top: 4px;
+                margin: 0 -20px -20px;
+                padding: 12px 20px 20px;
+                border-radius: 0 0 16px 16px;
+                background: var(--background_color_02);
               `}
             >
               {footer('origin')}
@@ -429,7 +440,7 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
               ? '닫으면 고친 내용이 사라져요.'
               : '다른 곳을 고치면 고친 내용이 사라져요.'
           }
-          confirmText={next === 'close' ? '저장 안 하고 닫기' : '저장 안 하고 이동'}
+          confirmText={next === 'close' ? '저장 안 하고 닫기' : '저장 안 하고 나가기'}
           onCancel={() => setNext(null)}
           onConfirm={() => {
             go(next === 'close' ? null : next);

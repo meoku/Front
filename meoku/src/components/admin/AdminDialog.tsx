@@ -13,7 +13,6 @@ interface AdminDialogProps {
   confirmText: string;
   /** 지우기·삭제: 실행 버튼이 빨갛다 */
   danger?: boolean;
-  cancelText?: string;
   /** 넘기면 이름 입력칸이 생기고 onConfirm 이 적은 이름을 받는다 */
   initialName?: string;
   error?: string | null;
@@ -61,7 +60,6 @@ const AdminDialog = ({
   description,
   confirmText,
   danger = false,
-  cancelText = '취소',
   initialName,
   error,
   pending = false,
@@ -156,7 +154,7 @@ const AdminDialog = ({
           `}
         >
           <AdminButton type="button" aria-disabled={pending} onClick={cancel} css={buttonCss}>
-            {cancelText}
+            취소
           </AdminButton>
           <AdminButton
             type="submit"
