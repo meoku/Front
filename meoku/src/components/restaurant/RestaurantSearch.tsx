@@ -1,6 +1,7 @@
 // 식당 이름 검색칸과 결과 자리. 식단표의 "다른 식당 찾기"와 식당 고르기 화면이 같이 쓴다.
 // 다른 식당 목록은 보여주지 않고, 이름을 검색했을 때만 공개 식당이 나온다 (BR-RESTAURANT-0006)
 import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -224,6 +225,7 @@ const RestaurantSearch = ({
           css={css`
             flex: 1;
             min-width: 0;
+            height: 100%;
             border: 0;
             outline: 0;
             background: none;
@@ -232,6 +234,15 @@ const RestaurantSearch = ({
             color: #000;
             &::placeholder {
               color: var(--color_05);
+            }
+            /* 브라우저가 그리는 파란 × 대신 우리 색으로 */
+            &::-webkit-search-cancel-button {
+              appearance: none;
+              width: ${isMobile ? 44 : 24}px;
+              height: ${isMobile ? 44 : 24}px;
+              margin-right: ${isMobile ? -10 : 0}px;
+              background: url('/icClose.svg') center / 24px no-repeat;
+              cursor: pointer;
             }
           `}
         />

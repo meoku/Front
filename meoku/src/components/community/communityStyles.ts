@@ -93,7 +93,7 @@ export const inputCss = css`
   }
   &:focus-visible {
     outline: 2px solid var(--color_06);
-    outline-offset: 1px;
+    outline-offset: -1px;
   }
 `;
 
@@ -157,7 +157,11 @@ export const segmentCss = css`
   font-family: inherit;
   font-size: var(--font_size_14);
   color: var(--color_05);
+  white-space: nowrap;
   cursor: pointer;
+  @media (max-width: 359px) {
+    padding: 0 6px;
+  }
   &[aria-pressed='true'] {
     border-color: var(--color_06);
     background: var(--background_color_02);
@@ -213,6 +217,8 @@ export const commentTextCss = css`
 export const textButtonCss = css`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: ${isMobile ? 44 : 32}px;
   height: ${isMobile ? 44 : 32}px;
   margin: 2px 0 0 -8px;
   padding: 0 8px;
