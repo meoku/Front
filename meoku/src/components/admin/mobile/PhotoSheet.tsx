@@ -13,7 +13,8 @@ const sheetCss = css`
     margin: 0;
   }
   & > h2 {
-    padding: 0 20px 8px;
+    /* 오른쪽은 X의 자리 */
+    padding: 0 60px 8px 20px;
   }
 `;
 
@@ -37,22 +38,6 @@ const removeCss = css`
   margin-top: 16px;
   border-bottom: 0;
   color: ${ERROR};
-`;
-
-const closeCss = css`
-  display: block;
-  box-sizing: border-box;
-  width: calc(100% - 40px);
-  height: 48px;
-  margin: 24px 20px 0;
-  border: 1px solid var(--color_03);
-  border-radius: 10px;
-  background: var(--background_color_02);
-  font-family: inherit;
-  font-size: var(--font_size_14);
-  font-weight: var(--font_weight_bold);
-  color: var(--color_06);
-  cursor: pointer;
 `;
 
 const photoCss = css`
@@ -246,9 +231,6 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
           )}
         </>
       )}
-      <button type="button" css={closeCss} onClick={onClose}>
-        닫기
-      </button>
     </CommunityDialog>
   );
 };
