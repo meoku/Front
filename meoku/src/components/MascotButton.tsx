@@ -25,8 +25,9 @@ const MENU_WIDTH = 180;
 const leftOf = (width: number) =>
   isMobile ? `calc(100% - ${width + 20}px)` : `min(50% + 610px, 100% - ${width + 20}px)`;
 
-/** 글을 적는 화면. 적는 칸과 [등록]만 있어 가리지 않게 숨긴다 */
-const isWriting = (pathname: string) => /\/board\/(new|[^/]+\/edit)\/?$/.test(pathname);
+/** 글을 적는 화면과, 휴대폰에서 댓글 칸이 아래에 붙은 글 보기. 글과 [등록]을 가리지 않게 숨긴다 */
+const isWriting = (pathname: string) =>
+  (isMobile ? /\/board\/[^/]+(\/edit)?\/?$/ : /\/board\/(new|[^/]+\/edit)\/?$/).test(pathname);
 const isTextField = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   target.matches(
@@ -158,8 +159,7 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
             /* 모바일 메뉴 서랍과 그 창이 열리면 뒤로 간다 (MobileTopBar) */
             z-index: var(--mascot-layer, 10);
             right: 0;
-            /* 댓글 칸처럼 아래에 붙은 칸이 있으면 그 위로 올린다 */
-            bottom: calc(${BOTTOM}px + var(--bottom-bar, 0px));
+            bottom: ${BOTTOM}px;
             left: 0;
             height: 0;
             pointer-events: none;

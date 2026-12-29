@@ -206,7 +206,6 @@ const ReportItem = ({
 
 interface PostDetailProps {
   restaurantId: number;
-  restaurantName: string;
   writer: string;
   kind: PostKind;
   postId: number;
@@ -222,7 +221,6 @@ interface PostDetailProps {
 
 const PostDetail = ({
   restaurantId,
-  restaurantName,
   kind,
   postId,
   notify,
@@ -356,7 +354,6 @@ const PostDetail = ({
       ) : (
         <AdminComments
           restaurantId={restaurantId}
-          restaurantName={restaurantName}
           writer={writer}
           postId={postId}
           notify={notify}
@@ -711,7 +708,6 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
             <PostDetail
               key={shownId}
               restaurantId={restaurantId}
-              restaurantName={restaurantName}
               writer={writer}
               kind={shownKind}
               postId={shownId}

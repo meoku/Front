@@ -1,8 +1,9 @@
 // 게시판·제안의 창. PC는 가운데, 모바일은 아래에서 올라온다. 초점 가두기와 되돌리기는 브라우저 dialog 가 한다
-import { css, keyframes } from '@emotion/react';
+import { css, Global, keyframes } from '@emotion/react';
 import { ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { isMobile } from 'react-device-detect';
 import { usePopupBack } from '../../hooks/usePopupBack';
+import { useSheetDrag } from '../../hooks/useSheetDrag';
 import { buttonCss, dangerButtonCss } from './communityStyles';
 
 const slideUp = keyframes`
@@ -14,11 +15,55 @@ const sheetCss = css`
   max-width: none;
   max-height: 92%;
   margin: auto 0 0;
-  padding: 24px 20px 20px;
+  padding: 0 20px 20px;
   border: 0;
   border-radius: 15px 15px 0 0;
+  overscroll-behavior: contain;
   @media (prefers-reduced-motion: no-preference) {
     animation: ${slideUp} 0.2s ease-out;
+  }
+`;
+
+/** 창 맨 위에 붙어 있는 줄. 손잡이는 모양만이고, X는 줄 아래로 내려와 제목과 나란하다 */
+const barCss = css`
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 24px;
+  margin: 0 -20px;
+  background: var(--background_color_02);
+  /* 여기서는 브라우저가 스크롤을 시작하지 않는다 */
+  touch-action: none;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color_03);
+  }
+`;
+
+const closeCss = css`
+  position: absolute;
+  top: 16px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--background_color_02);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: -2px;
   }
 `;
 
@@ -28,6 +73,17 @@ const boxCss = css`
   border: var(--border_default);
   border-radius: var(--radius_widget);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+`;
+
+/** 모바일 창의 가운데 놓인 작은 제목 (공지사항, 다른 식당 찾기) */
+export const centerTitleCss = css`
+  & > h2 {
+    margin-bottom: 10px;
+    padding: 0 40px;
+    font-size: var(--font_size_16);
+    text-align: center;
+    color: var(--color_06);
+  }
 `;
 
 /** 창 아래의 버튼 줄. 모바일은 버튼이 폭을 나눠 가진다 */
@@ -51,6 +107,10 @@ interface CommunityDialogProps {
   onClose: () => void;
   /** 창을 열 때 제목 다음에 읽어 줄 글의 id */
   describedBy?: string;
+  /** 아래에서 올라오고 쓸어내려 닫는 창. 기본은 모바일이면 true */
+  sheet?: boolean;
+  /** 아래에서 올라오는 창의 오른쪽 위에 X를 둔다 */
+  closeButton?: boolean;
   className?: string;
 }
 
@@ -59,18 +119,23 @@ const CommunityDialog = ({
   children,
   onClose,
   describedBy,
+  sheet = isMobile,
+  closeButton = false,
   className,
 }: CommunityDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pressedOutside = useRef(false);
   usePopupBack(onClose);
+  useSheetDrag(ref, onClose, sheet);
   const id = useId();
 
   useLayoutEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    // showModal 이 없는 옛 브라우저는 그냥 연다
+    if (dialog?.showModal) dialog.showModal();
+    else dialog?.setAttribute('open', '');
+    return () => dialog?.close?.();
   }, []);
 
   // 누른 버튼이 없어지며 다른 내용으로 바뀌면 초점이 창 밖으로 빠진다. 새 제목으로 옮긴다
@@ -117,9 +182,22 @@ const CommunityDialog = ({
             background: rgba(0, 0, 0, 0.5);
           }
         `,
-        isMobile ? sheetCss : boxCss,
+        sheet ? sheetCss : boxCss,
       ]}
     >
+      {sheet && (
+        <>
+          {/* 뒤 화면은 움직이지 않는다 */}
+          <Global styles={{ ':root': { overflow: 'hidden' } }} />
+          <div data-sheet-bar css={barCss}>
+            {closeButton && (
+              <button type="button" aria-label="닫기" onClick={onClose} css={closeCss}>
+                <img src="/icClose.svg" alt="" width={36} height={36} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
       <h2
         ref={titleRef}
         id={id}
@@ -128,6 +206,8 @@ const CommunityDialog = ({
           font-size: ${isMobile ? 'var(--font_size_18)' : 'var(--font_size_20)'};
           font-weight: var(--font_weight_bold);
           color: #000;
+          ${sheet && 'line-height: 28px; touch-action: none;'}
+          ${sheet && closeButton && 'padding-right: 40px;'}
         `}
       >
         {title}

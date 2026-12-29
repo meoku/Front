@@ -15,11 +15,13 @@ import ThumbButton from './ThumbButton';
 import { showName } from './WeekMenuBoard';
 
 const side = isMobile ? 20 : 28;
+/** 모바일 창 맨 위의 손잡이와 X가 있는 줄. X의 아래까지다 */
+const barHeight = 60;
 
 const dialogCss = css`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: ${isMobile ? '8px 0 20px' : '0 0 28px'};
+  padding: 0 0 ${isMobile ? 20 : 28}px;
   line-height: 1;
   ${isMobile
     ? 'max-height: 86%; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.18);'
@@ -29,15 +31,23 @@ const dialogCss = css`
     grid-column: 1;
     margin: 0 ${side}px;
   }
+  /* 사진 위에 뜬다. 한 칸에만 두면 스크롤할 때 따라오지 않는다 */
+  & > [data-sheet-bar] {
+    grid-row: 1 / 8;
+    align-self: start;
+    height: ${barHeight}px;
+    margin: 0;
+  }
   /* 코너 이름. 아래 선으로 메뉴와 나눈다 */
   & > h2 {
     grid-row: 3;
+    touch-action: auto;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px ${isMobile ? 8 : 10}px;
     margin-top: ${isMobile ? 12 : 16}px;
-    padding-bottom: ${isMobile ? 12 : 16}px;
+    padding: 0 0 ${isMobile ? 12 : 16}px;
     border-bottom: 1px solid var(--color_02);
     font-size: var(--font_size_24);
     line-height: 1.3;
@@ -48,29 +58,6 @@ const dialogCss = css`
       font-weight: 400;
       color: var(--color_05);
     }
-  }
-`;
-
-const handleCss = css`
-  position: relative;
-  grid-row: 1;
-  justify-self: center;
-  width: 36px;
-  height: 4px;
-  margin: 4px 0 14px;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: var(--color_03);
-  -webkit-tap-highlight-color: transparent;
-  &:focus-visible {
-    outline: 2px solid var(--color_06);
-  }
-  /* 보이는 것보다 넓게 눌린다 */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -12px -60px -14px;
   }
 `;
 
@@ -105,7 +92,7 @@ const photoCss = css`
   justify-content: center;
   gap: ${isMobile ? 10 : 12}px;
   height: ${isMobile ? 150 : 200}px;
-  ${isMobile ? 'border-radius: var(--radius_mobile);' : 'margin: 0;'}
+  ${isMobile ? `margin-top: ${barHeight}px; border-radius: var(--radius_mobile);` : 'margin: 0;'}
   background: var(--color_02);
   font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
   color: var(--color_05);
@@ -219,16 +206,14 @@ const CornerDetail = ({
       }
       onClose={onClose}
       describedBy={mainId}
+      closeButton
       css={dialogCss}
     >
-      <button
-        type="button"
-        aria-label="닫기"
-        onClick={onClose}
-        css={isMobile ? handleCss : closeCss}
-      >
-        {!isMobile && <img src="/icClose.svg" alt="" width={36} height={36} />}
-      </button>
+      {!isMobile && (
+        <button type="button" aria-label="닫기" onClick={onClose} css={closeCss}>
+          <img src="/icClose.svg" alt="" width={36} height={36} />
+        </button>
+      )}
       <div css={photoCss}>
         <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
         <span>메뉴 사진 준비중</span>

@@ -1,4 +1,4 @@
-// 관리 화면의 댓글: 식당 이름으로 달고 고치고 지우며, 회원 댓글은 숨기기만 한다 (BR-COMMUNITY-0004·0006)
+// 관리 화면의 댓글: "식당 관리자"로 달고 고치고 지우며, 회원 댓글은 숨기기만 한다 (BR-COMMUNITY-0004·0006)
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -13,16 +13,15 @@ import {
   writeRestaurantComment,
 } from '../../../api/communityAdminApi';
 import { getErrorMessage } from '../../../utils/apiError';
-import { postTime, writerName } from '../../../utils/postText';
+import { postTime, RESTAURANT_WRITER, writerName } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import CommentForm from '../../community/CommentForm';
+import RestaurantWriter from '../../community/RestaurantWriter';
 import {
   commentCss,
   commentTextCss,
-  restaurantNameCss,
   tagCss,
-  themeTagCss,
   goneCss,
   metaCss,
   textButtonCss,
@@ -35,7 +34,6 @@ const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
 interface AdminCommentsProps {
   restaurantId: number;
-  restaurantName: string;
   /** 쓰는 관리자의 아이디. 쓰던 답을 지켜 둘 때 쓴다 */
   writer: string;
   postId: number;
@@ -48,7 +46,6 @@ interface AdminCommentsProps {
 
 const AdminComments = ({
   restaurantId,
-  restaurantName,
   writer,
   postId,
   notify,
@@ -115,7 +112,7 @@ const AdminComments = ({
 
   const renderComment = (comment: AdminComment, reply: boolean) => {
     const { commentId, restaurant, hiddenBy } = comment;
-    const name = restaurant ? restaurantName : writerName(comment.nickname);
+    const name = restaurant ? RESTAURANT_WRITER : writerName(comment.nickname);
     const isOpen = (kind: 'reply' | 'edit') => open?.kind === kind && open.commentId === commentId;
     const placeholder = comment.gone
       ? '삭제된 댓글이에요'
@@ -130,8 +127,7 @@ const AdminComments = ({
           ) : (
             <>
               <div css={metaCss}>
-                <b css={restaurant && restaurantNameCss}>{name}</b>
-                {restaurant && <span css={themeTagCss}>식당 답변</span>}
+                {restaurant ? <RestaurantWriter /> : <b>{name}</b>}
                 <span>{postTime(comment.createdDate)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {hiddenBy && <span css={tagCss}>숨김</span>}
@@ -234,7 +230,7 @@ const AdminComments = ({
           <div css={commentCss(true)}>
             <CommentForm
               slot={`${slot}:reply:${commentId}`}
-              label={`${name}님에게 식당 이름으로 답글`}
+              label={`${name}님에게 ${RESTAURANT_WRITER}로 답글`}
               maxLength={RESTAURANT_COMMENT_MAX}
               submitText="등록"
               autoFocus
@@ -280,7 +276,7 @@ const AdminComments = ({
       {comments.map((comment) => renderComment(comment, false))}
       <CommentForm
         slot={slot}
-        label={`${restaurantName} 이름으로 댓글 달기`}
+        label={`${RESTAURANT_WRITER}로 댓글 달기`}
         maxLength={RESTAURANT_COMMENT_MAX}
         submitText="식당 댓글 달기"
         onSubmit={(content) => run(() => writeRestaurantComment(restaurantId, postId, content))}
