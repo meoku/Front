@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "check": "esbuild src/utils/menu.check.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/menu.check.mjs && node node_modules/.cache/menu.check.mjs",
     "preview": "vite preview --port 5173"
   },
   "dependencies": {

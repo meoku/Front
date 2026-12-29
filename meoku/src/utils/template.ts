@@ -24,6 +24,29 @@ export const MAX_LINES = 20;
 export const defaultLines = (mainMealYn: 'Y' | 'N') =>
   Array<string>(mainMealYn === 'Y' ? 5 : 2).fill('');
 
+type CornerLines = Pick<DraftCorner, 'lines' | 'lineData'>;
+
+/** 줄을 고치고 더하고 뺀 결과. 줄에 붙은 정보(lineData)가 어긋나지 않게 늘 둘을 함께 돌려준다 */
+export const setLine = ({ lines, lineData }: CornerLines, at: number, text: string) => ({
+  lines: lines.map((line, i) => (i === at ? text : line)),
+  lineData,
+});
+
+/** 맨 끝에 빈 줄. 20줄이면 그대로 */
+export const addLine = ({ lines, lineData }: CornerLines): CornerLines =>
+  lines.length >= MAX_LINES
+    ? { lines, lineData }
+    : { lines: [...lines, ''], lineData: lineData && [...lineData, undefined] };
+
+/** 한 줄 남으면 그대로 */
+export const removeLine = ({ lines, lineData }: CornerLines, at: number): CornerLines =>
+  lines.length <= 1
+    ? { lines, lineData }
+    : {
+        lines: lines.filter((_, i) => i !== at),
+        lineData: lineData?.filter((_, i) => i !== at),
+      };
+
 export interface DraftDay {
   dayOfWeek: number;
   corners: DraftCorner[];
