@@ -886,7 +886,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
         )}
         {tab === null ? (
           <Loading clickThrough />
-        ) : detail ? null : tab === 'report' ? (
+        ) : detail || tab === 'reaction' ? null : tab === 'report' ? (
           reportList
         ) : empty && !on ? (
           <CommunityIntro kind={kind} settings={settings} restaurantName={restaurantName} />

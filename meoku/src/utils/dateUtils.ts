@@ -302,7 +302,8 @@ export const dateText = (menuDate: string) => {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 (${'일월화수목금토'[date.getDay()]})`;
 };
 
-export const md = (menuDate: string) => `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
+export const md = (menuDate: string) =>
+  `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
 
 /** 화면에 나온 날의 처음~끝: 12/21~25, 달이 바뀌면 12/28~1/2 */
 export const weekRange = (menuDates: string[]) => {

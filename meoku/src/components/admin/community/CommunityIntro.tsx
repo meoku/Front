@@ -406,7 +406,19 @@ const CommunityIntro = ({ kind, settings, restaurantName }: CommunityIntroProps)
         `}
       >
         <h2 css={headCss}>이용자 화면 예시</h2>
-        <div aria-hidden="true" css={previewCss}>
+        <div
+          aria-hidden="true"
+          css={[
+            previewCss,
+            // 휴대폰에서는 진짜 버튼으로 보이지 않게 흐리다 (시안 VoiceM-off)
+            isMobile &&
+              css`
+                & > * {
+                  opacity: 0.38;
+                }
+              `,
+          ]}
+        >
           <div css={previewTabsCss}>
             <span>주간 식단</span>
             {(['SUGGESTION', 'BOARD'] as const).map(
