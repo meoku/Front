@@ -64,6 +64,8 @@ export const useLocationEditor = (restaurantId: number) => {
     onSuccess: (next) => {
       queryClient.setQueryData(queryKey, next);
       setChoice(undefined);
+      // 다시 열면 새 동네 이름으로 시작한다
+      setTyped(null);
       notify('저장 완료됐습니다', true);
       // 이용자 화면의 날씨도 새로 받는다
       queryClient.invalidateQueries({ queryKey: ['publicWeather'] });
