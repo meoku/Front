@@ -2,10 +2,12 @@
 import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
 import { FieldNote } from '../common/LimitText';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
+import GrowingInput, { addAndFocus, NARROW } from './mobile/GrowingInput';
 import { ERROR } from './adminStyles';
 import {
   focusFirstGuideField,
@@ -49,6 +51,19 @@ const rowNoteCss = css`
   padding: 0 14px;
 `;
 
+/** 표의 칸: 휴대폰은 글이 길면 늘어난다 */
+const Cell = (isMobile ? GrowingInput : 'input') as 'input';
+const TextBox = (isMobile ? GrowingInput : 'textarea') as 'textarea';
+
+/** 휴대폰의 누르는 곳은 48 */
+const tallCss =
+  isMobile &&
+  css`
+    && {
+      height: 48px;
+    }
+  `;
+
 const KINDS = [
   { kind: 'text', label: '글' },
   { kind: 'table', label: '표' },
@@ -77,13 +92,18 @@ const BriefingFields = ({
   const changeRow = (row: number, side: 'left' | 'right', value: string) =>
     changeSheet({ rows: sheet.rows.map((r, i) => (i === row ? { ...r, [side]: value } : r)) });
 
+  /** 더한 뒤 새 칸으로 초점을 옮긴다 */
+  const addThenFocus = (add: () => void, key: string) => {
+    if (isMobile) return addAndFocus(add, key);
+    add();
+    focusGuideField(key);
+  };
   const addSheet = () => {
     onChange([
       ...sheets,
       { title: '', rows: [{ left: '', right: '' }], rotateYn: 'N', baseWeek: monday, kind: 'text' },
     ]);
     onIndex(sheets.length);
-    focusGuideField(`b-${sheets.length}-title`);
   };
   const removeSheet = () => {
     onChange(sheets.filter((_, i) => i !== index));
@@ -128,6 +148,7 @@ const BriefingFields = ({
       }
       css={[
         guideDangerCss,
+        tallCss,
         !footer &&
           css`
             align-self: flex-start;
@@ -143,7 +164,9 @@ const BriefingFields = ({
       <div
         css={css`
           display: flex;
+          flex-wrap: ${isMobile ? 'wrap' : 'nowrap'};
           gap: 8px;
+          ${isMobile && `${NARROW} { gap: 4px; }`}
         `}
       >
         {sheets.map((_, i) => (
@@ -170,6 +193,14 @@ const BriefingFields = ({
                   color: #000;
                 }
               `,
+              isMobile &&
+                css`
+                  && {
+                    flex: 1 1 auto;
+                    height: 48px;
+                    padding: 0;
+                  }
+                `,
             ]}
           >
             {i + 1}번 게시글
@@ -178,12 +209,20 @@ const BriefingFields = ({
         {sheets.length < BRIEF_MAX.sheets && (
           <button
             type="button"
-            onClick={addSheet}
+            onClick={() => addThenFocus(addSheet, `b-${sheets.length}-title`)}
             css={[
               guideAddCss,
               css`
                 padding: 0 16px;
               `,
+              isMobile &&
+                css`
+                  && {
+                    flex: 1 1 auto;
+                    height: 48px;
+                    padding: 0;
+                  }
+                `,
             ]}
           >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -215,7 +254,7 @@ const BriefingFields = ({
                   onClick={() => !on && changeKind(kind)}
                   css={css`
                     width: 72px;
-                    height: 36px;
+                    height: ${isMobile ? 48 : 36}px;
                     padding: 0;
                     border: 0;
                     border-radius: 7px;
@@ -252,6 +291,12 @@ const BriefingFields = ({
               css`
                 font-weight: var(--font_weight_bold);
               `,
+              isMobile &&
+                css`
+                  height: 48px;
+                  font-size: var(--font_size_16);
+                  scroll-margin: 60px 0 120px;
+                `,
             ]}
           />
           <FieldNote
@@ -265,7 +310,8 @@ const BriefingFields = ({
           </span>
           {isText ? (
             <>
-              <textarea
+              <TextBox
+                {...(isMobile && { multiline: true })}
                 data-guide-field={`b-${index}-text`}
                 aria-label="내용"
                 placeholder="예: 금요일 점심은 특식이 나와요"
@@ -301,8 +347,22 @@ const BriefingFields = ({
                 const leftError = errorOf(`left-${i}`);
                 const rightError = errorOf(`right-${i}`);
                 return (
-                  <div key={i} css={lineCss}>
-                    <input
+                  <div
+                    key={i}
+                    css={[
+                      lineCss,
+                      isMobile &&
+                        css`
+                          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+                          align-items: start;
+                          ${NARROW} {
+                            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+                            gap: 4px;
+                          }
+                        `,
+                    ]}
+                  >
+                    <Cell
                       data-guide-field={`b-${index}-left-${i}`}
                       aria-label={`${i + 1}번째 줄 왼쪽`}
                       placeholder="예: 11:30 ~ 12:30"
@@ -312,7 +372,7 @@ const BriefingFields = ({
                       onChange={(e) => changeRow(i, 'left', e.target.value)}
                       css={guideInputCss(Boolean(leftError))}
                     />
-                    <input
+                    <Cell
                       data-guide-field={`b-${index}-right-${i}`}
                       aria-label={`${i + 1}번째 줄 오른쪽`}
                       placeholder="예: 1·3층"
@@ -328,7 +388,17 @@ const BriefingFields = ({
                       disabled={sheet.rows.length <= 1}
                       data-guide-field={`b-${index}-x-${i}`}
                       onClick={() => (hasText(row) ? setAsking(i) : removeRow(i))}
-                      css={guideRemoveCss}
+                      css={[
+                        guideRemoveCss,
+                        tallCss,
+                        isMobile &&
+                          css`
+                            width: 48px;
+                            ${NARROW} {
+                              margin: 0 -4px;
+                            }
+                          `,
+                      ]}
                     >
                       <X size={14} strokeWidth={2} aria-hidden="true" />
                     </button>
@@ -359,11 +429,13 @@ const BriefingFields = ({
                 <button
                   type="button"
                   data-guide-field={`b-${index}-addrow`}
-                  onClick={() => {
-                    changeSheet({ rows: [...sheet.rows, { left: '', right: '' }] });
-                    focusGuideField(`b-${index}-left-${sheet.rows.length}`);
-                  }}
-                  css={guideAddCss}
+                  onClick={() =>
+                    addThenFocus(
+                      () => changeSheet({ rows: [...sheet.rows, { left: '', right: '' }] }),
+                      `b-${index}-left-${sheet.rows.length}`,
+                    )
+                  }
+                  css={[guideAddCss, tallCss]}
                 >
                   <Plus size={16} strokeWidth={2} aria-hidden="true" />줄 추가
                 </button>
@@ -373,14 +445,39 @@ const BriefingFields = ({
                   display: flex;
                   align-items: center;
                   justify-content: space-between;
-                  height: 44px;
+                  height: ${isMobile ? 48 : 44}px;
                   font-size: var(--font_size_14);
                   font-weight: var(--font_weight_bold);
                   color: ${rotateError ? ERROR : 'var(--color_06)'};
                 `}
               >
-                <label htmlFor={`${id}-rotate`}>오른쪽 칸을 매주 한 칸씩 돌리기</label>
-                <span>
+                <label
+                  htmlFor={`${id}-rotate`}
+                  css={
+                    isMobile &&
+                    css`
+                      display: flex;
+                      flex: 1;
+                      align-self: stretch;
+                      align-items: center;
+                    `
+                  }
+                >
+                  오른쪽 칸을 매주 한 칸씩 돌리기
+                </label>
+                <span
+                  css={
+                    // 스위치(40×20)의 누르는 곳을 48×48 로 넓힌다
+                    isMobile &&
+                    css`
+                      label::after {
+                        content: '';
+                        position: absolute;
+                        inset: -14px -4px;
+                      }
+                    `
+                  }
+                >
                   <ToggleSwitch
                     inputProps={{
                       'data-guide-field': `b-${index}-rotate`,

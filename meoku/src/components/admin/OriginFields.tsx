@@ -3,8 +3,10 @@ import { css } from '@emotion/react';
 import { Plus } from 'lucide-react';
 import { ORIGIN_MAX, OriginError, OriginItem } from '../../utils/briefing';
 import { useId, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { FieldNote } from '../common/LimitText';
 import AdminDialog from './AdminDialog';
+import GrowingInput, { addAndFocus, NARROW } from './mobile/GrowingInput';
 import {
   focusFirstGuideField,
   focusGuideField,
@@ -24,10 +26,39 @@ interface OriginFieldsProps {
 /** 체크 | 재료 | 원산지 */
 const lineCss = css`
   display: grid;
-  grid-template-columns: 44px 1fr 2fr;
+  grid-template-columns: ${isMobile ? '48px minmax(0, 2fr) minmax(0, 3fr)' : '44px 1fr 2fr'};
   align-items: center;
   gap: 8px;
+  ${isMobile &&
+  `${NARROW} {
+    grid-template-columns: 40px minmax(0, 2fr) minmax(0, 3fr);
+    gap: 4px;
+  }`}
 `;
+
+/** 휴대폰은 글이 길면 늘어난다 */
+const Cell = (isMobile ? GrowingInput : 'input') as 'input';
+
+/** 휴대폰의 누르는 곳은 48 */
+const tallCss =
+  isMobile &&
+  css`
+    && {
+      height: 48px;
+    }
+  `;
+
+const checkCss = [
+  guideCheckCss,
+  isMobile &&
+    css`
+      width: 48px;
+      height: 48px;
+      ${NARROW} {
+        margin: 0 -4px;
+      }
+    `,
+];
 
 const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
   const id = useId();
@@ -49,12 +80,48 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
   const change = (row: number, patch: Partial<OriginItem>) =>
     onChange(rows.map((r, i) => (i === row ? { ...r, ...patch } : r)));
 
+  const add = () => onChange([...rows, { name: '', origin: '' }]);
+  const removeButton = (
+    <button
+      type="button"
+      aria-disabled={chosen.length === 0}
+      onClick={() => chosen.length > 0 && askRemove()}
+      css={[guideDangerCss, tallCss]}
+    >
+      선택한 재료 지우기
+    </button>
+  );
+  const addButton = rows.length < ORIGIN_MAX.rows && (
+    <button
+      type="button"
+      data-guide-field="o-add"
+      onClick={() => {
+        if (isMobile) return addAndFocus(add, `o-${rows.length}`);
+        add();
+        focusGuideField(`o-${rows.length}`);
+      }}
+      css={[
+        guideAddCss,
+        tallCss,
+        isMobile &&
+          css`
+            flex: 1;
+          `,
+      ]}
+    >
+      <Plus size={16} strokeWidth={2} aria-hidden="true" />
+      재료 추가
+    </button>
+  );
+
   return (
     <div
       css={css`
         display: flex;
         flex-direction: column;
         gap: 8px;
+        /* 휴대폰은 카드의 왼쪽 여백을 줄여 칸을 넓힌다 */
+        margin-left: ${isMobile ? '-8px' : 0};
       `}
     >
       <div
@@ -67,7 +134,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
           `,
         ]}
       >
-        <label css={guideCheckCss}>
+        <label css={checkCss}>
           <input
             type="checkbox"
             aria-label="재료 모두 고르기"
@@ -84,14 +151,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
           `}
         >
           <span aria-hidden="true">원산지</span>
-          <button
-            type="button"
-            aria-disabled={chosen.length === 0}
-            onClick={() => chosen.length > 0 && askRemove()}
-            css={guideDangerCss}
-          >
-            선택한 재료 지우기
-          </button>
+          {!isMobile && removeButton}
         </span>
       </div>
       {rows.map((row, i) => {
@@ -102,7 +162,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
         const label = row.name.trim() || '새 재료';
         return (
           <div key={i} css={lineCss}>
-            <label css={guideCheckCss}>
+            <label css={checkCss}>
               <input
                 type="checkbox"
                 aria-label={`${label} 고르기`}
@@ -110,7 +170,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
                 onChange={() => toggle(i)}
               />
             </label>
-            <input
+            <Cell
               data-guide-field={`o-${i}`}
               aria-label="재료"
               placeholder="예: 쌀"
@@ -125,7 +185,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
                 `,
               ]}
             />
-            <input
+            <Cell
               aria-label={`${label} 원산지`}
               placeholder="예: 국내산"
               data-guide-field={`o-${i}-origin`}
@@ -165,23 +225,25 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
       <FieldNote
         hint={`재료 ${ORIGIN_MAX.name}자, 원산지 ${ORIGIN_MAX.origin}자까지`}
         css={css`
-          margin-left: 52px;
+          margin-left: ${isMobile ? 56 : 52}px;
+          ${isMobile && `${NARROW} { margin-left: 44px; }`}
           padding: 0 14px;
         `}
       />
-      {rows.length < ORIGIN_MAX.rows && (
-        <button
-          type="button"
-          data-guide-field="o-add"
-          onClick={() => {
-            onChange([...rows, { name: '', origin: '' }]);
-            focusGuideField(`o-${rows.length}`);
-          }}
-          css={guideAddCss}
+      {isMobile ? (
+        <div
+          css={css`
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-left: 8px;
+          `}
         >
-          <Plus size={16} strokeWidth={2} aria-hidden="true" />
-          재료 추가
-        </button>
+          {addButton}
+          {removeButton}
+        </div>
+      ) : (
+        addButton
       )}
       {asking && (
         <AdminDialog

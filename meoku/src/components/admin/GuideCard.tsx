@@ -1,6 +1,7 @@
 // 식당 안내 탭의 카드: 식단표 카드와 같은 회색 머리 띠와 흰 바탕. 위는 이용자에게 보이는 모습, 아래는 적는 곳
 import { css } from '@emotion/react';
 import { ReactNode, useId } from 'react';
+import { isMobile } from 'react-device-detect';
 
 interface GuideCardProps {
   title: string;
@@ -17,7 +18,7 @@ const GuideCard = ({ title, className, children }: GuideCardProps) => {
       css={css`
         box-sizing: border-box;
         border: var(--border_default);
-        border-radius: var(--radius_card);
+        border-radius: var(${isMobile ? '--radius_mobile' : '--radius_card'});
         background: var(--background_color_02);
       `}
     >
@@ -26,9 +27,11 @@ const GuideCard = ({ title, className, children }: GuideCardProps) => {
           display: flex;
           align-items: center;
           height: 44px;
-          padding: 0 20px;
+          padding: 0 ${isMobile ? 16 : 20}px;
           /* 날짜 고르기가 카드 밖으로 나가도 잘리지 않게 자르지 않고 머리 띠를 둥글린다 */
-          border-radius: var(--radius_card_inner) var(--radius_card_inner) 0 0;
+          border-radius: ${isMobile
+            ? '9px 9px 0 0'
+            : 'var(--radius_card_inner) var(--radius_card_inner) 0 0'};
           background: var(--color_02);
         `}
       >
@@ -49,7 +52,7 @@ const GuideCard = ({ title, className, children }: GuideCardProps) => {
           display: flex;
           flex-direction: column;
           gap: 12px;
-          padding: 20px;
+          padding: ${isMobile ? 16 : 20}px;
         `}
       >
         {children}
