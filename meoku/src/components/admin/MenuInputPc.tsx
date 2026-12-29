@@ -1,17 +1,18 @@
 // 메뉴 등록의 PC 화면 (SCR-MENU-0007). 상태와 저장은 useMenuInput 이 한다
 import { css } from '@emotion/react';
 import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadMenuFile } from '../../api/menuApi';
 import type { MenuInput } from '../../hooks/useMenuInput';
 import { RestaurantTemplate } from '../../type/restaurant';
 import { adminMenu } from '../../type/type';
-import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
+import { formatDate, getWeekOfMonth, md, weekRange } from '../../utils/dateUtils';
 import {
-  blankCorner,
   buildWeek,
   dayLabelOf,
+  InputCorner,
   normalizeDay,
+  patchDetail,
   toInputWeek,
 } from '../../utils/menuWeek';
 import { addMeal, removeMealEverywhere } from '../../utils/template';
@@ -27,21 +28,12 @@ import Coach, { useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
 import InputToolbar from './InputToolbar';
+import PhotoPopover, { PhotoButton } from './PhotoPopover';
 import StickerPopover from './StickerPopover';
 import TemplateSelect from './TemplateSelect';
 import Toast from './Toast';
 
 const SHORT_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-const md = (menuDate: string) => `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
-
-/** 화면에 나온 날의 처음~끝: 12/21~25, 달이 바뀌면 12/28~1/2 */
-const weekRange = (menuDates: string[]) => {
-  if (menuDates.length === 0) return '';
-  const first = md(menuDates[0]);
-  const last = md(menuDates[menuDates.length - 1]);
-  if (first === last) return first;
-  return `${first}~${first.split('/')[0] === last.split('/')[0] ? last.split('/')[1] : last}`;
-};
 
 export interface MenuInputViewProps {
   input: MenuInput;
@@ -79,6 +71,9 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     notify,
     closeNotice,
     dialog,
+    photos,
+    reusable,
+    savedAt,
   } = input;
   const coach = useCoach('menu-input');
   const [selectedFile, setSelectedFile] = useState<File>();
@@ -86,11 +81,65 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [editMealId, setEditMealId] = useState<number | null>(null);
   const [deletingDay, setDeletingDay] = useState<string | null>(null);
-  const [sticker, setSticker] = useState<{ day: string; index: number } | null>(null);
+  // 코너의 작은 창(스티커·사진)은 한 번에 하나만 열린다
+  const [popover, setPopover] = useState<{
+    kind: 'sticker' | 'photo';
+    day: string;
+    index: number;
+    /** 사진 창에서 [바꾸기]를 누름 */
+    changing?: boolean;
+  } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const filePlace = useRef<{ menuDate: string; cornerIndex: number } | null>(null);
 
-  const showDay = (menuDate: string) => {
+  // 코너 밖에 파일을 놓아도 브라우저가 그 파일을 열지 않게 한다
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      if ((e.target as Element).matches?.('input[type="file"]')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'none';
+    };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
+    return () => {
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
+    };
+  }, []);
+
+  const pickFile = (menuDate: string, cornerIndex: number) => {
+    filePlace.current = { menuDate, cornerIndex };
+    fileRef.current?.click();
+  };
+
+  const dropFiles = (menuDate: string, cornerIndex: number, files: FileList) => {
+    setPopover(null);
+    if (files.length > 1) notify('사진은 코너마다 한 장씩 넣어 주세요.');
+    else if (files[0]) photos.pick({ menuDate, cornerIndex }, files[0]);
+  };
+
+  // 전에 올린 사진은 사이드 코너에서만 고른다. 못 불러왔으면 창에서 알린다
+  const reuseOf = (corner: InputCorner) => {
+    const side = corner.mainMealYn === 'N';
+    const used =
+      (side &&
+        reusable.data?.find(({ cornerName }) => cornerName === corner.cornerName.trim())?.photos) ||
+      [];
+    const failed = side && reusable.isError && !reusable.data;
+    return { used, failed, any: failed || used.length > 0 };
+  };
+
+  const showPlace = ({
+    menuDate,
+    cornerIndex,
+  }: {
+    menuDate: string;
+    cornerIndex: number | null;
+  }) => {
     const card = document.querySelector(`[data-day="${menuDate}"]`);
-    card?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    const target = card?.querySelector(`[data-corner="${cornerIndex}"]`) ?? card;
+    target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
   };
 
   const postMenuFile = async () => {
@@ -172,6 +221,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
         canRegister={canRegister && !recognizing}
         editing={editing}
         registering={registering}
+        savedAt={savedAt}
         template={
           // 등록한 날이 있는 주는 그 템플릿으로 깔린 것이므로 바꿀 수 없다 (BR-MENU-0016)
           <TemplateSelect
@@ -182,6 +232,19 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
             onChange={changeTemplate}
           />
         }
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          // 같은 파일을 다시 골라도 되게 비운다
+          e.target.value = '';
+          setPopover(null);
+          if (file && filePlace.current) photos.pick(filePlace.current, file);
+        }}
       />
       {showPhotoUpload && (
         <div
@@ -272,48 +335,98 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                         ),
                       )
                     }
+                    onCornerFiles={(cornerIndex, files) =>
+                      dropFiles(day.menuDate, cornerIndex, files)
+                    }
                     cornerExtra={(cornerIndex) => {
-                      const detail = day.corners[cornerIndex].detail;
-                      const value = detail?.dailyMenuCategory ?? null;
+                      const corner = day.corners[cornerIndex];
+                      const place = { menuDate: day.menuDate, cornerIndex };
+                      const value = corner.detail?.dailyMenuCategory ?? null;
+                      const photo = photos.stateOf(corner);
+                      const hasPhoto = photo.state !== 'none';
+                      const name = corner.cornerName.trim() || '새 코너';
+                      const open =
+                        popover?.day === day.menuDate && popover.index === cornerIndex
+                          ? popover
+                          : null;
+                      const reuse = reuseOf(corner);
+                      const openAs = (kind: 'sticker' | 'photo') =>
+                        setPopover(
+                          open?.kind === kind
+                            ? null
+                            : { kind, day: day.menuDate, index: cornerIndex },
+                        );
                       return (
                         <>
                           <AdminButton
                             type="button"
                             small
-                            aria-expanded={
-                              sticker?.day === day.menuDate && sticker.index === cornerIndex
-                            }
+                            aria-expanded={open?.kind === 'sticker'}
                             data-sticker-chip
-                            onClick={() =>
-                              setSticker(
-                                sticker?.day === day.menuDate && sticker.index === cornerIndex
-                                  ? null
-                                  : { day: day.menuDate, index: cornerIndex },
-                              )
-                            }
+                            title={value ?? undefined}
+                            onClick={() => openAs('sticker')}
                             css={css`
+                              flex: 0 1 auto;
+                              min-width: 0;
                               height: 26px;
                               padding: 0 7px;
                               font-size: 12px;
                             `}
                           >
-                            {value ?? '스티커'}
+                            <span
+                              css={css`
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                              `}
+                            >
+                              {value ?? '스티커'}
+                            </span>
                           </AdminButton>
-                          {sticker?.day === day.menuDate && sticker.index === cornerIndex && (
+                          {open?.kind === 'sticker' && (
                             <StickerPopover
                               value={value}
-                              title={day.corners[cornerIndex].cornerName}
-                              onClose={() => setSticker(null)}
+                              title={corner.cornerName}
+                              onClose={() => setPopover(null)}
                               onApply={(next) => {
-                                setSticker(null);
-                                const corner = day.corners[cornerIndex];
-                                updateCorner(day.menuDate, cornerIndex, {
-                                  detail: {
-                                    ...(corner.detail ??
-                                      blankCorner('', 1, '', corner.mainMealYn === 'Y', 0)),
-                                    dailyMenuCategory: next,
-                                  },
-                                });
+                                setPopover(null);
+                                updateCorner(
+                                  day.menuDate,
+                                  cornerIndex,
+                                  patchDetail(corner, { dailyMenuCategory: next }),
+                                );
+                              }}
+                            />
+                          )}
+                          <PhotoButton
+                            label={`${name} 사진`}
+                            has={hasPhoto}
+                            url={photo.url}
+                            expanded={open?.kind === 'photo'}
+                            onClick={() => {
+                              if (hasPhoto || reuse.any) return openAs('photo');
+                              setPopover(null);
+                              pickFile(day.menuDate, cornerIndex);
+                            }}
+                          />
+                          {open?.kind === 'photo' && (
+                            <PhotoPopover
+                              title={name}
+                              current={hasPhoto && !open.changing ? photo : null}
+                              used={reuse.used}
+                              usedFailed={reuse.failed}
+                              onClose={() => setPopover(null)}
+                              onPickFile={() => pickFile(day.menuDate, cornerIndex)}
+                              onChange={() => {
+                                if (reuse.any) setPopover({ ...open, changing: true });
+                                else pickFile(day.menuDate, cornerIndex);
+                              }}
+                              onRemove={() => {
+                                setPopover(null);
+                                photos.remove(place);
+                              }}
+                              onUse={(url) => {
+                                setPopover(null);
+                                photos.use(place, url);
                               }}
                             />
                           )}
@@ -460,7 +573,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
             <button
               type="button"
               onClick={() => {
-                if (notice.place) showDay(notice.place.menuDate);
+                if (notice.place) showPlace(notice.place);
                 closeNotice();
               }}
             >
