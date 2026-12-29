@@ -368,6 +368,19 @@ const Editor = ({
   };
 
   /**
+   * 키보드가 닫혀 있거나 목록 끝에 걸린 칸을 누르면 아이폰은 칸이 가운데에 오게 화면을 밀고, 아래에서 되돌리며 튄다.
+   * 밀지 않게 직접 초점을 준다. 나머지는 누른 자리에 커서가 놓이게 브라우저에 맡긴다
+   */
+  const onLineMouseDown = (e: MouseEvent<HTMLInputElement>, index: number) => {
+    if (document.activeElement === e.currentTarget) return;
+    const listEnd = listRef.current?.getBoundingClientRect().bottom ?? 0;
+    if (covered >= KEYBOARD_MIN && e.currentTarget.getBoundingClientRect().bottom <= listEnd)
+      return;
+    e.preventDefault();
+    focusLine(index);
+  };
+
+  /**
    * 내용을 바꾸고 갈 칸에 초점을 둔다. 한 번 누르는 동안 초점이 적는 칸 밖으로 나가지 않아 키보드가 닫히지 않는다.
    * 키보드가 닫혀 있었으면 다시 올리지 않는다
    */
@@ -588,6 +601,7 @@ const Editor = ({
                           setLine(latest.current, index, e.target.value),
                         )
                       }
+                      onMouseDown={(e) => onLineMouseDown(e, index)}
                       onFocus={(e) => {
                         if (!(e.relatedTarget instanceof HTMLInputElement))
                           keyboardSeen.current = false;

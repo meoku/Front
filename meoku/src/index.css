@@ -30,6 +30,11 @@ body {
   min-height: 100vh;
 }
 
+/* 초점 테두리는 키보드(Tab, 화살표, Esc)를 쓸 때만 보인다 (hooks/focusRing.ts). 글자를 적는 칸은 늘 보인다 */
+:root:not([data-keyboard]) :focus-visible:not(input, textarea, select, [contenteditable]) {
+  outline: none !important;
+}
+
 a {
   color: inherit;
   text-decoration: inherit;

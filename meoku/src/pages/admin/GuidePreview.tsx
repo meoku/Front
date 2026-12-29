@@ -45,7 +45,7 @@ const hotCss = css`
   &:focus-visible {
     outline: none;
   }
-  &:focus-visible::after {
+  :root[data-keyboard] &:focus-visible::after {
     border: 2px solid var(--color_06);
   }
 `;
