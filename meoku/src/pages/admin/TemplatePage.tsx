@@ -1,4 +1,5 @@
 import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import { fetchTemplates } from '../../api/restaurantApi';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminNotice from '../../components/admin/AdminNotice';
+import TemplateOnPc from '../../components/admin/mobile/TemplateOnPc';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import TemplateEditor from '../../components/admin/TemplateEditor';
 import Loading from '../../components/common/Loading';
@@ -66,7 +68,7 @@ const TemplatePage = () => {
           box-sizing: border-box;
         `}
       >
-        <TemplateContentArea onUnsavedChange={setUnsaved} />
+        {isMobile ? <TemplateOnPc /> : <TemplateContentArea onUnsavedChange={setUnsaved} />}
       </main>
       {blocker.state === 'blocked' && (
         <AdminDialog

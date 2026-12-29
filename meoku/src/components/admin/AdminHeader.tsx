@@ -1,81 +1,36 @@
 import { css } from '@emotion/react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { adminRestaurantsQuery } from '../../api/adminApi';
-import { logout as endSession } from '../../api/authApi';
-import { reportsQuery } from '../../api/communityAdminApi';
-import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
+import { isMobile } from 'react-device-detect';
+import { Link } from 'react-router-dom';
+import { useAdminMenu } from '../../hooks/useAdminMenu';
 import { tagCss } from '../community/communityStyles';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
 import { dotCss } from './adminStyles';
+import AdminMobileHeader from './mobile/AdminMobileHeader';
 
 interface AdminHeaderProps {
   /** 저장 안 한 내용이 있으면 로그아웃할 때 확인을 받는다 */
   unsaved?: boolean;
 }
 
-interface Tab {
-  label: string;
-  path: string;
-  search: string;
-  lock?: boolean;
-  /** 처리할 신고가 있다 */
-  dot?: boolean;
-}
-
 /** 관리 화면 공통 머리: 이동 메뉴, 식당 이름 · 아이디, 로그아웃 (design-spec.md 0절) */
 const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
-  const [confirming, setConfirming] = useState(false);
-  const { me, restaurantId, search } = useAdminRestaurant();
-  const { pathname } = useLocation();
-  const admin = Boolean(me && isAdmin(me));
-  // 최고 관리자는 주소의 식당 번호로 다루는 식당을 고른다. 그 이름을 머리에 보여준다
-  const { data: adminRestaurants } = useQuery({ ...adminRestaurantsQuery, enabled: admin });
-  const restaurant = adminRestaurants?.find((r) => r.restaurantId === restaurantId);
-  const restaurantName = admin ? restaurant?.restaurantName : me?.restaurant?.restaurantName;
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  // 페이지를 새로 열지 않는다. 새로 열면 뒤로 가기에서 브라우저가 이 화면을 통째로 되살린다
-  const logout = () => {
-    endSession();
-    navigate('/login', { replace: true });
-    queryClient.clear();
-  };
-
-  // 비밀번호를 바꾸기 전에는 갈 수 있는 화면이 없어 메뉴도 없다
-  const passwordFirst = me?.passwordChangeYn === 'Y';
-  const onList = pathname === '/admin/restaurants';
-  const { data: reports } = useQuery(
-    reportsQuery(me && !passwordFirst && !onList ? restaurantId : undefined),
+  const menu = useAdminMenu();
+  const { me, admin, pathname, tabs, restaurantName, isPrivate, logoutConfirm } = menu;
+  const onLogout = () => menu.requestLogout(unsaved);
+  const dialog = logoutConfirm && (
+    <AdminDialog {...logoutConfirm} onCancel={menu.cancelLogout} onConfirm={menu.logout} />
   );
-  const templateSaved = admin ? restaurant?.templateSaved : me?.templateSaved;
-  // 최고 관리자는 식당 목록, 식당 관리자는 /user/me 의 공개 여부를 본다
-  const isPrivate = (admin ? restaurant?.publicYn : me?.restaurant?.publicYn) === 'N';
-  const tabs: Tab[] = [];
-  if (me && !passwordFirst) {
-    if (admin) {
-      // 돌아갔을 때 고른 식당이 그대로다
-      const selected = restaurantId === undefined ? '' : `?selected=${restaurantId}`;
-      tabs.push({ label: '식당', path: '/admin/restaurants', search: selected });
-    }
-    if (!onList && restaurantId !== undefined) {
-      tabs.push(
-        { label: '메뉴 등록', path: '/admin', search, lock: templateSaved === false },
-        { label: '템플릿', path: '/admin/template', search },
-        { label: '식당 안내', path: '/admin/guide', search },
-        { label: '식당 정보', path: '/admin/info', search },
-        {
-          label: '이용자 의견',
-          path: '/admin/community',
-          search,
-          dot: Boolean(reports?.length),
-        },
-      );
-    }
+
+  // 식당 목록은 휴대폰에서도 PC 모습 그대로다
+  if (isMobile && pathname !== '/admin/restaurants') {
+    return (
+      <>
+        <AdminMobileHeader menu={menu} onLogout={onLogout} />
+        {dialog}
+      </>
+    );
   }
 
   return (
@@ -180,27 +135,17 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
               text-overflow: ellipsis;
             `}
           >
-            {!passwordFirst && !onList && restaurantName}
+            {restaurantName}
           </span>
           {/* 비공개 식당이면 이름 옆에 적는다 (audit 71) */}
-          {!passwordFirst && !onList && isPrivate && <span css={tagCss}>비공개</span>}
-          <span>
-            {[!passwordFirst && !onList && restaurantName && '·', me?.id].filter(Boolean).join(' ')}
-          </span>
+          {isPrivate && <span css={tagCss}>비공개</span>}
+          <span>{[restaurantName && '·', me?.id].filter(Boolean).join(' ')}</span>
         </span>
-        <AdminButton type="button" small onClick={() => (unsaved ? setConfirming(true) : logout())}>
+        <AdminButton type="button" small onClick={onLogout}>
           로그아웃
         </AdminButton>
       </span>
-      {confirming && (
-        <AdminDialog
-          title="저장하지 않은 내용이 있어요"
-          description="로그아웃하면 고친 내용이 사라져요."
-          confirmText="저장 안 하고 로그아웃"
-          onCancel={() => setConfirming(false)}
-          onConfirm={logout}
-        />
-      )}
+      {dialog}
     </header>
   );
 };
