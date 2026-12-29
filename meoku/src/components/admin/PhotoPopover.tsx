@@ -1,9 +1,9 @@
 // 메뉴 등록 (PC)의 코너 사진: 코너 아랫줄의 사진 버튼과 작은 창
 import { css } from '@emotion/react';
-import { Image, ImagePlus } from 'lucide-react';
-import { useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import type { UsedPhoto } from '../../api/photoApi';
 import { dateText } from '../../utils/dateUtils';
+import MenuPhoto from '../common/MenuPhoto';
 import CornerPopover from './CornerPopover';
 
 const focusCss = css`
@@ -17,42 +17,7 @@ const imageCss = css`
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 8px;
-  background: var(--color_02);
-  object-fit: cover;
 `;
-
-/** 못 불러오면 깨진 그림 대신 빈 그림을 보인다 */
-const Photo = ({ src, alt, className }: { src: string; alt: string; className?: string }) => {
-  const [broken, setBroken] = useState<string | null>(null);
-  return broken === src ? (
-    <span
-      role="img"
-      aria-label="불러오지 못한 사진"
-      className={className}
-      css={css`
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--color_02);
-        color: var(--color_04);
-      `}
-    >
-      <Image size={14} aria-hidden="true" />
-    </span>
-  ) : (
-    // 끌 수 있으면 화면의 사진이 파일처럼 다른 코너에 놓인다
-    <img
-      src={src}
-      alt={alt}
-      draggable={false}
-      onError={() => setBroken(src)}
-      className={className}
-      css={css`
-        display: block;
-      `}
-    />
-  );
-};
 
 interface PhotoButtonProps {
   label: string;
@@ -90,13 +55,14 @@ export const PhotoButton = ({ label, url, expanded, onClick }: PhotoButtonProps)
     ]}
   >
     {url ? (
-      <Photo
+      <MenuPhoto
         src={url}
         alt=""
+        dotSize={4}
         css={css`
-          width: 100%;
+          flex: none;
           height: 100%;
-          object-fit: cover;
+          aspect-ratio: 4 / 3;
         `}
       />
     ) : (
@@ -165,7 +131,7 @@ const PhotoPopover = ({
     {current ? (
       <>
         {current.url && (
-          <Photo
+          <MenuPhoto
             src={current.url}
             alt={`${title} 사진`}
             css={[
@@ -246,7 +212,7 @@ const PhotoPopover = ({
                         `,
                       ]}
                     >
-                      <Photo src={url} alt="" css={imageCss} />
+                      <MenuPhoto src={url} alt="" css={imageCss} />
                       <b
                         css={css`
                           display: block;

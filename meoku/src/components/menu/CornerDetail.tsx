@@ -10,8 +10,10 @@ import { CornerLike } from '../../hooks/useCornerLikes';
 import { useMenuLikes } from '../../hooks/useMenuLikes';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { BoardDetail, isMainCorner } from '../../utils/menuSections';
+import MenuPhoto from '../common/MenuPhoto';
 import CommunityDialog from '../community/CommunityDialog';
 import LikeButton from '../community/LikeButton';
+import PhotoViewer from './PhotoViewer';
 import ThumbButton from './ThumbButton';
 import { showName } from './WeekMenuBoard';
 
@@ -121,16 +123,25 @@ const photoFrameCss = css`
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
-  object-fit: cover;
-  background: var(--color_02);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  &:disabled {
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color_06);
+    outline-offset: -2px;
+  }
 `;
 
-const photoFailedCss = css`
-  display: flex;
-  align-items: center;
-  justify-content: center;
+const photoFillCss = css`
+  width: 100%;
+  height: 100%;
   font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
-  color: var(--color_05);
 `;
 
 /* 사진 위의 X. 흰 동그라미 위에 그린다 */
@@ -204,6 +215,7 @@ const CornerDetail = ({
   const photoUrl = detail.menuDetailsImgUrl;
   // 주소로 기억해, 창이 열린 채 사진이 바뀌면 다시 불러온다
   const [failedUrl, setFailedUrl] = useState<string>();
+  const [viewing, setViewing] = useState(false);
   const items = detail.subBridgeList.flatMap(({ menuItemId, menuItemName }) => {
     const name = showName(menuItemName).trim();
     return name ? [{ id: menuItemId == null ? null : Number(menuItemId), name }] : [];
@@ -245,142 +257,160 @@ const CornerDetail = ({
     (member.status === 'guest' ? '추천과 좋아요는 로그인 후 남길 수 있어요' : undefined);
 
   return (
-    <CommunityDialog
-      title={
-        <>
-          {corner.cornerName}
-          <span>
-            {dayTitle(corner.menuDate)} · {corner.mealName}
-          </span>
-        </>
-      }
-      onClose={onClose}
-      describedBy={mainId}
-      css={dialogCss}
-    >
-      {!isMobile && (
-        <button
-          type="button"
-          aria-label="닫기"
-          onClick={onClose}
-          css={[closeCss, photoUrl && photoCloseCss]}
+    <>
+      <CommunityDialog
+        title={
+          <>
+            {corner.cornerName}
+            <span>
+              {dayTitle(corner.menuDate)} · {corner.mealName}
+            </span>
+          </>
+        }
+        onClose={onClose}
+        describedBy={mainId}
+        css={dialogCss}
+      >
+        {!isMobile && (
+          <button
+            type="button"
+            aria-label="닫기"
+            onClick={onClose}
+            css={[closeCss, photoUrl && photoCloseCss]}
+          >
+            {photoUrl ? (
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M6 6 L14 14 M14 6 L6 14"
+                  stroke="var(--color_06)"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <img src="/icClose.svg" alt="" width={36} height={36} />
+            )}
+          </button>
+        )}
+        {!photoUrl ? (
+          <div css={photoCss}>
+            <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
+            <span>메뉴 사진 준비중</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-photo
+            disabled={photoUrl === failedUrl}
+            // 못 불러왔으면 안의 글을 읽어 준다
+            aria-label={
+              photoUrl === failedUrl ? undefined : `${corner.cornerName} 코너 사진 전체 보기`
+            }
+            onClick={() => setViewing(true)}
+            css={photoFrameCss}
+          >
+            <MenuPhoto
+              labeled
+              src={photoUrl}
+              alt=""
+              onFail={() => setFailedUrl(photoUrl)}
+              css={photoFillCss}
+            />
+          </button>
+        )}
+        {main && (
+          <section
+            css={css`
+              grid-row: 4;
+              margin-top: ${isMobile ? 16 : 20}px;
+            `}
+          >
+            <h3 css={sectionTitleCss}>메인 메뉴</h3>
+            <div id={mainId} css={mainBoxCss}>
+              {heart(main, 'main')}
+            </div>
+            <div
+              css={css`
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: ${isMobile ? 10 : 12}px;
+              `}
+            >
+              {isNew && <span css={[chipCss, newChipCss]}>새 메뉴</span>}
+              {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다. 새 메뉴에 "처음 나오는 메뉴"는 같은 말이라 뺀다 */}
+              {history.data && main.id !== null && (times !== undefined || !isNew) && (
+                <span css={chipCss}>
+                  {times === undefined ? '처음 나오는 메뉴' : `최근 3개월 ${times}회 제공`}
+                </span>
+              )}
+              <span css={chipCss}>칼로리 정보 준비중</span>
+            </div>
+          </section>
+        )}
+        {others.length > 0 && (
+          <section
+            css={css`
+              grid-row: 5;
+              margin-top: ${isMobile ? 20 : 24}px;
+              padding-top: ${isMobile ? 16 : 20}px;
+              border-top: 1px solid var(--color_02);
+            `}
+          >
+            <h3 css={sectionTitleCss}>함께 나오는 메뉴</h3>
+            <ul
+              css={css`
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: ${isMobile ? 10 : 12}px;
+              `}
+            >
+              {others.map((item, index) => (
+                <li
+                  key={index}
+                  css={css`
+                    display: flex;
+                    max-width: 100%;
+                  `}
+                >
+                  {heart(item, 'side')}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div
+          css={css`
+            grid-row: 6;
+            margin-top: ${isMobile ? 20 : 24}px;
+          `}
         >
-          {photoUrl ? (
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path
-                d="M6 6 L14 14 M14 6 L6 14"
-                stroke="var(--color_06)"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            <img src="/icClose.svg" alt="" width={36} height={36} />
-          )}
-        </button>
-      )}
-      {!photoUrl ? (
-        <div css={photoCss}>
-          <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
-          <span>메뉴 사진 준비중</span>
+          <ThumbButton corner={corner} like={cornerLike} />
         </div>
-      ) : photoUrl === failedUrl ? (
-        <div data-photo css={[photoFrameCss, photoFailedCss]}>
-          사진을 불러오지 못했어요
-        </div>
-      ) : (
-        <img
+        {hint && (
+          <p
+            css={css`
+              grid-row: 7;
+              margin-top: 10px;
+              text-align: center;
+              font-size: var(--font_size_12);
+              color: var(--color_05);
+            `}
+          >
+            {hint}
+          </p>
+        )}
+      </CommunityDialog>
+      {/* 상세 창 안에 두면 사진을 만진 것이 상세를 쓸어내린다 */}
+      {viewing && photoUrl && (
+        <PhotoViewer
           src={photoUrl}
           alt={`${corner.cornerName} 코너 사진`}
-          data-photo
-          onError={() => setFailedUrl(photoUrl)}
-          css={photoFrameCss}
+          onClose={() => setViewing(false)}
         />
       )}
-      {main && (
-        <section
-          css={css`
-            grid-row: 4;
-            margin-top: ${isMobile ? 16 : 20}px;
-          `}
-        >
-          <h3 css={sectionTitleCss}>메인 메뉴</h3>
-          <div id={mainId} css={mainBoxCss}>
-            {heart(main, 'main')}
-          </div>
-          <div
-            css={css`
-              display: flex;
-              flex-wrap: wrap;
-              gap: 6px;
-              margin-top: ${isMobile ? 10 : 12}px;
-            `}
-          >
-            {isNew && <span css={[chipCss, newChipCss]}>새 메뉴</span>}
-            {/* 번호가 없는 메뉴는 나온 횟수를 알 수 없다. 새 메뉴에 "처음 나오는 메뉴"는 같은 말이라 뺀다 */}
-            {history.data && main.id !== null && (times !== undefined || !isNew) && (
-              <span css={chipCss}>
-                {times === undefined ? '처음 나오는 메뉴' : `최근 3개월 ${times}회 제공`}
-              </span>
-            )}
-            <span css={chipCss}>칼로리 정보 준비중</span>
-          </div>
-        </section>
-      )}
-      {others.length > 0 && (
-        <section
-          css={css`
-            grid-row: 5;
-            margin-top: ${isMobile ? 20 : 24}px;
-            padding-top: ${isMobile ? 16 : 20}px;
-            border-top: 1px solid var(--color_02);
-          `}
-        >
-          <h3 css={sectionTitleCss}>함께 나오는 메뉴</h3>
-          <ul
-            css={css`
-              display: flex;
-              flex-wrap: wrap;
-              gap: 8px;
-              margin-top: ${isMobile ? 10 : 12}px;
-            `}
-          >
-            {others.map((item, index) => (
-              <li
-                key={index}
-                css={css`
-                  display: flex;
-                  max-width: 100%;
-                `}
-              >
-                {heart(item, 'side')}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div
-        css={css`
-          grid-row: 6;
-          margin-top: ${isMobile ? 20 : 24}px;
-        `}
-      >
-        <ThumbButton corner={corner} like={cornerLike} />
-      </div>
-      {hint && (
-        <p
-          css={css`
-            grid-row: 7;
-            margin-top: 10px;
-            text-align: center;
-            font-size: var(--font_size_12);
-            color: var(--color_05);
-          `}
-        >
-          {hint}
-        </p>
-      )}
-    </CommunityDialog>
+    </>
   );
 };
 

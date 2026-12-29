@@ -28,6 +28,7 @@ import Coach, { useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
 import InputToolbar from './InputToolbar';
+import PhotoFit from './PhotoFit';
 import PhotoPopover, { PhotoButton } from './PhotoPopover';
 import StickerPopover from './StickerPopover';
 import TemplateSelect from './TemplateSelect';
@@ -89,6 +90,15 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     /** 사진 창에서 [바꾸기]를 누름 */
     changing?: boolean;
   } | null>(null);
+  /** 맞추는 중인 사진. 고른 파일이거나 전에 올린 사진의 주소 */
+  const [fitting, setFitting] = useState<{
+    menuDate: string;
+    cornerIndex: number;
+    photo: Blob | string;
+  } | null>(null);
+  const fittingCorner = week.days.find(({ menuDate }) => menuDate === fitting?.menuDate)?.corners[
+    fitting?.cornerIndex ?? -1
+  ];
   const fileRef = useRef<HTMLInputElement>(null);
   const filePlace = useRef<{ menuDate: string; cornerIndex: number } | null>(null);
 
@@ -116,7 +126,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
   const dropFiles = (menuDate: string, cornerIndex: number, files: FileList) => {
     setPopover(null);
     if (files.length > 1) notify('사진은 코너마다 한 장씩 넣어 주세요.');
-    else if (files[0]) photos.pick({ menuDate, cornerIndex }, files[0]);
+    else if (files[0]) setFitting({ menuDate, cornerIndex, photo: files[0] });
   };
 
   // 전에 올린 사진은 사이드 코너에서만 고른다. 못 불러왔으면 창에서 알린다
@@ -254,9 +264,20 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
           // 같은 파일을 다시 골라도 되게 비운다
           e.target.value = '';
           setPopover(null);
-          if (file && filePlace.current) photos.pick(filePlace.current, file);
+          if (file && filePlace.current) setFitting({ ...filePlace.current, photo: file });
         }}
       />
+      {fitting && (
+        <PhotoFit
+          photo={fitting.photo}
+          cornerName={fittingCorner?.cornerName.trim() || '새 코너'}
+          onClose={() => setFitting(null)}
+          onDone={(photo, frame) => {
+            setFitting(null);
+            photos.put(fitting, photo, frame);
+          }}
+        />
+      )}
       {showPhotoUpload && (
         <div
           css={css`
@@ -438,7 +459,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                               }}
                               onUse={(url) => {
                                 setPopover(null);
-                                photos.use(place, url);
+                                setFitting({ ...place, photo: url });
                               }}
                             />
                           )}

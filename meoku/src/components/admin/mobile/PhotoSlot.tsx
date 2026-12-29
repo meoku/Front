@@ -1,34 +1,12 @@
 // 코너 상자의 사진 칸(96×72, small 이면 64×48). 누르면 사진 고르기 창(SCR-MENU-0011)
-import { css, keyframes } from '@emotion/react';
+import { css } from '@emotion/react';
 import { CircleAlert, ImagePlus } from 'lucide-react';
 import { useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
+import LoadingDots from '../../common/LoadingDots';
+import MenuPhoto from '../../common/MenuPhoto';
 import { ERROR } from '../adminStyles';
 import PhotoSheet from './PhotoSheet';
-
-const hop = keyframes`
-  30% { transform: translateY(-4px); }
-  60%, 100% { transform: none; }
-`;
-
-/** 공통 로딩의 점은 10px 씩 튀어 이 칸의 글자와 겹친다 */
-const dotsCss = css`
-  display: flex;
-  gap: 4px;
-  & > i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--color_01);
-    animation: ${hop} 0.9s ease-in-out infinite;
-  }
-  & > i:nth-of-type(2) {
-    animation-delay: 0.12s;
-  }
-  & > i:nth-of-type(3) {
-    animation-delay: 0.24s;
-  }
-`;
 
 export interface PhotoSlotProps {
   input: MenuInput;
@@ -86,25 +64,19 @@ const PhotoSlot = ({ input, menuDate, cornerIndex, small = false }: PhotoSlotPro
         `}
       >
         {url && (
-          <img
+          <MenuPhoto
             src={url}
             alt=""
             css={css`
-              display: block;
               width: 100%;
               height: 100%;
-              object-fit: cover;
             `}
           />
         )}
         {state === 'none' && <ImagePlus size={28} aria-hidden />}
         {state === 'sending' && (
           <>
-            <span css={dotsCss}>
-              <i />
-              <i />
-              <i />
-            </span>
+            <LoadingDots />
             올리는 중
           </>
         )}

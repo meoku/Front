@@ -7,7 +7,6 @@ import { fetchCornerPhotos, isRefused, uploadFailure, uploadPhoto } from '../api
 import { getLoginMark } from '../api/session';
 import type { adminMenu } from '../type/type';
 import { dayLabelOf, InputCorner, InputWeek, patchDetail, PENDING_PHOTO } from '../utils/menuWeek';
-import { shrinkPhoto, UNREADABLE_PHOTO } from '../utils/photo';
 import { readPhoto, savePhoto } from '../utils/photoStore';
 import { dropPhoto } from './useMenuDraft';
 
@@ -41,6 +40,9 @@ interface CornerPhotosOptions {
   savedDays: adminMenu[];
   notify: (notice: { text: string }) => void;
 }
+
+/** 맞춘 자리는 'pending:…' 값 끝에 붙여 둔다. 임시 저장에서 이어 해도 남는다 */
+const frameTextOf = (id: string) => /#.*$/.exec(id)?.[0] ?? '';
 
 const photoOf = (corner?: InputCorner) => corner?.detail?.menuDetailsImgUrl || null;
 
@@ -115,7 +117,7 @@ export const useCornerPhotos = ({
   };
 
   const send = async (id: string, blob: Blob, before: string | null) => {
-    // 줄이는 사이 로그아웃했으면 이 기기에 다시 남기지 않는다
+    // 그사이 로그아웃했으면 이 기기에 다시 남기지 않는다
     if (getLoginMark() !== mark) return;
     const entry: PendingEntry = {
       status: 'sending',
@@ -127,7 +129,7 @@ export const useCornerPhotos = ({
     entry.stored = (await savePhoto(id, blob, before)) !== undefined;
     redraw();
     try {
-      settle(id, await uploadPhoto(restaurantId, blob));
+      settle(id, `${await uploadPhoto(restaurantId, blob)}${frameTextOf(id)}`);
     } catch (err) {
       const message = uploadFailure(err);
       if (isMobile) setEntry(id, { ...entry, status: 'failed', message, refused: isRefused(err) });
@@ -223,25 +225,27 @@ export const useCornerPhotos = ({
     photos: {
       /** 못 올린 사진이 있는 날 */
       failedDates: failed.map(({ menuDate }) => menuDate),
-      pick: (place: CornerPlace, file: Blob) =>
+      /** 맞춘 사진을 넣는다. 파일이면 올리고, 전에 올린 사진의 주소면 자리만 붙인다 */
+      put: (place: CornerPlace, photo: Blob | string, frame: string) => {
+        if (typeof photo === 'string') {
+          putPhoto(place, `${photo}${frame}`);
+          return;
+        }
         withLoading(async () => {
-          const id = `${PENDING_PHOTO}${Date.now()}-${Math.random()}`;
+          const id = `${PENDING_PHOTO}${Date.now()}-${Math.random()}${frame}`;
           const old = photoOf(cornerAt(place));
           // 못 올린 사진을 바꾸는 것이면 그 전에 있던 사진으로 되돌린다
           const before = old?.startsWith(PENDING_PHOTO) ? (entries.get(old)?.before ?? null) : old;
           setEntry(id, { status: 'sending', before });
           putPhoto(place, id);
-          const blob = await shrinkPhoto(file);
-          if (blob) await send(id, blob, before);
-          else settle(id, before, UNREADABLE_PHOTO);
-        }),
+          await send(id, photo, before);
+        });
+      },
       /** 아직 안 올라간 사진이면 전에 있던 사진으로 돌아간다 */
       remove: (place: CornerPlace) => {
         const entry = entries.get(photoOf(cornerAt(place)) ?? '');
         putPhoto(place, entry && entry.status !== 'settled' ? entry.before : null);
       },
-      /** 전에 올린 사진을 넣는다 */
-      use: putPhoto,
       /** 못 올린 사진을 다시 보낸다 */
       retry: (place: CornerPlace) => {
         const id = photoOf(cornerAt(place));

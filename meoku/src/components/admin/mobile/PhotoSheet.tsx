@@ -3,8 +3,10 @@ import { css } from '@emotion/react';
 import { ChangeEvent, useRef, useState } from 'react';
 import type { MenuInput } from '../../../hooks/useMenuInput';
 import { dateText } from '../../../utils/dateUtils';
+import MenuPhoto from '../../common/MenuPhoto';
 import CommunityDialog from '../../community/CommunityDialog';
 import { ERROR } from '../adminStyles';
+import PhotoFit from '../PhotoFit';
 
 const sheetCss = css`
   padding: 0 0 20px;
@@ -41,12 +43,9 @@ const removeCss = css`
 `;
 
 const photoCss = css`
-  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
-  object-fit: cover;
-  background: var(--color_02);
 `;
 
 const listCss = css`
@@ -74,7 +73,7 @@ const listCss = css`
     line-height: 18px;
     color: var(--color_06);
   }
-  span {
+  button > span:last-of-type {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -101,6 +100,8 @@ interface PhotoSheetProps {
 
 const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) => {
   const [reusing, setReusing] = useState(false);
+  /** 맞추는 중인 사진. 고른 파일이거나 전에 올린 사진의 주소 */
+  const [fitting, setFitting] = useState<Blob | string | null>(null);
   const camera = useRef<HTMLInputElement | null>(null);
   const album = useRef<HTMLInputElement | null>(null);
   const corner = input.week.days.find((day) => day.menuDate === menuDate)?.corners[cornerIndex];
@@ -125,7 +126,9 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
   };
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) done(() => photos.pick(place, file))();
+    // 같은 파일을 다시 골라도 되게 비운다
+    e.target.value = '';
+    if (file) setFitting(file);
   };
   const fileInput = (ref: typeof camera, capture?: 'environment') => (
     <input
@@ -140,6 +143,19 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
       hidden
     />
   );
+
+  if (fitting)
+    return (
+      <PhotoFit
+        photo={fitting}
+        cornerName={corner.cornerName}
+        onClose={() => setFitting(null)}
+        onDone={(photo, frame) => {
+          photos.put(place, photo, frame);
+          onClose();
+        }}
+      />
+    );
 
   return (
     <CommunityDialog
@@ -165,8 +181,8 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
         <ul css={listCss}>
           {used.map((photo) => (
             <li key={photo.url}>
-              <button type="button" onClick={done(() => photos.use(place, photo.url))}>
-                <img src={photo.url} alt="" css={photoCss} />
+              <button type="button" onClick={() => setFitting(photo.url)}>
+                <MenuPhoto src={photo.url} alt="" css={photoCss} />
                 <b>{dateText(photo.menuDate)}</b>
                 <span>{photo.menus.join(', ')}</span>
               </button>
@@ -187,7 +203,7 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
             </p>
           )}
           {url && (
-            <img
+            <MenuPhoto
               src={url}
               alt=""
               css={[

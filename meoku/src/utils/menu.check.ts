@@ -15,6 +15,7 @@ import {
   toUploadPayload,
 } from './menuWeek';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
+import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
 
 const MON = '2026-10-05';
@@ -329,6 +330,39 @@ const checks: Record<string, () => void> = {
     });
     assert.equal(parseDraftKey('menuDraft:open'), null);
     assert.equal(parseDraft('{'), null);
+  },
+
+  'BR-PHOTO-0008 사진은 틀을 벗어나지 않고, 주소에 붙인 자리는 그대로 다시 읽힌다': () => {
+    const middle = { x: 0.5, y: 0.5 };
+    // 아주 긴 사진까지. 폭 ÷ 높이
+    [3 / 4, 4 / 3, 16 / 9, 0.01, 100].forEach((ratio) => {
+      const heightOf = ({ w }: { w: number }) => (w * ratio * 3) / 4;
+      const start = centerFrame(ratio);
+      const filled = [start.w, heightOf(start)];
+      assert.ok(Math.abs(Math.max(...filled) - 1) < 1e-9, '처음에는 틀에 꽉 찬다');
+
+      const corner = moveFrame(start, ratio, 9, 9);
+      assert.ok(corner.x >= 0 && corner.y >= 0, '왼쪽 위로 넘지 않는다');
+      const big = moveFrame(zoomFrame(start, ratio, 99, middle), ratio, -9, -9);
+      assert.ok(big.x + big.w <= 1 + 1e-9 && big.y + heightOf(big) <= 1 + 1e-9);
+
+      [start, corner, big, zoomFrame(start, ratio, 1 / 99, middle)].forEach((frame) => {
+        const url = `${PHOTO}${frameText(frame)}`;
+        // 서버가 받는 모양이고 DB 칸(100자)에 든다
+        assert.match(url, /\.jpg#-?\d{1,5},-?\d{1,5},[1-9]\d{0,4}$/);
+        assert.equal(frameText(frameOf(url)!), frameText(frame));
+        assert.equal(withoutFrame(url), PHOTO);
+      });
+    });
+    // 세로 사진은 전체가 들어올 때까지 줄고 옆이 똑같이 남는다
+    const whole = zoomFrame(centerFrame(3 / 4), 3 / 4, 1 / 99, middle);
+    assert.ok(Math.abs(whole.x - (1 - whole.w) / 2) < 1e-9 && Math.abs(whole.y) < 1e-9);
+    // 손가락이 있던 곳은 키워도 그 자리다
+    const at = { x: 0.2, y: 0.7 };
+    const before = centerFrame(1);
+    const after = zoomFrame(before, 1, 2, at);
+    assert.ok(Math.abs(before.x + at.x * before.w - (after.x + at.x * after.w)) < 1e-9);
+    assert.equal(frameOf(PHOTO), null);
   },
 
   '이어서 적기 창의 말': () => {
