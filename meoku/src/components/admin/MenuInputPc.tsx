@@ -28,6 +28,7 @@ import Coach, { useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
 import DayCard, { dayCardIconButtonCss } from './DayCard';
 import InputToolbar from './InputToolbar';
+import OffKindPicker from './OffKindPicker';
 import PhotoFit from './PhotoFit';
 import PhotoPopover, { PhotoButton } from './PhotoPopover';
 import StickerPopover from './StickerPopover';
@@ -474,17 +475,11 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                     }}
                     bodyOverride={
                       day.holiday ? (
-                        <p
-                          css={css`
-                            padding: 28px 0;
-                            font-size: 15px;
-                            font-weight: var(--font_weight_bold);
-                            text-align: center;
-                            color: var(--color_05);
-                          `}
-                        >
-                          공휴일
-                        </p>
+                        <OffKindPicker
+                          day={name}
+                          closed={day.closed}
+                          onChange={(closed) => updateDay(day.menuDate, { closed })}
+                        />
                       ) : undefined
                     }
                     head={
@@ -520,10 +515,23 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                             margin-left: auto;
                           `}
                         >
+                          <span
+                            aria-hidden="true"
+                            css={css`
+                              font-size: var(--font_size_12);
+                              white-space: nowrap;
+                              color: var(--color_05);
+                            `}
+                          >
+                            휴일
+                          </span>
                           <ToggleSwitch
-                            label={`${name} 공휴일`}
+                            label={`${name} 휴일`}
                             checked={day.holiday}
-                            onToggle={(holiday) => updateDay(day.menuDate, { holiday })}
+                            // 껐다 켜면 공휴일부터
+                            onToggle={(holiday) =>
+                              updateDay(day.menuDate, { holiday, closed: false })
+                            }
                           />
                           <button
                             type="button"

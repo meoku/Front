@@ -8,6 +8,7 @@ import {
   fromInputDay,
   InputCorner,
   matchMeals,
+  offName,
   patchDetail,
   PENDING_PHOTO,
   restoreDraft,
@@ -88,6 +89,34 @@ const checks: Record<string, () => void> = {
     expected.menuDetailsList![1].menuDetailsImgUrl = '';
     expected.menuDetailsList![2].menuDetailsImgUrl = '';
     assert.deepEqual(toUploadPayload([sent], [MON]), { payload: [expected], error: null });
+  },
+
+  '쉬는 날의 저장 값: Y+C만 휴무일, 풀면 C를 남기지 않는다': () => {
+    const read = (holidayFg: string, restaurantOpenFg: string) => {
+      const saved = { ...day(MON, [corner('점심', '한식', ['밥'])]), holidayFg, restaurantOpenFg };
+      const week = toInputWeek([saved], ['점심']);
+      const input = week.days[0];
+      const send = (patch = {}) => fromInputDay({ ...input, ...patch }, week.meals);
+      return { input, send };
+    };
+    (
+      [
+        ['Y', 'C', true, true],
+        ['Y', 'Y', true, false],
+        ['Y', 'N', true, false],
+        ['Y', '', true, false],
+        ['N', 'N', false, false],
+        ['N', 'Y', false, false],
+      ] as const
+    ).forEach(([holidayFg, openFg, holiday, closed]) => {
+      const { input, send } = read(holidayFg, openFg);
+      assert.deepEqual([input.holiday, input.closed], [holiday, closed]);
+      assert.equal(send().restaurantOpenFg, openFg);
+    });
+    assert.equal(read('Y', 'N').send({ closed: true }).restaurantOpenFg, 'C');
+    assert.equal(read('Y', 'C').send({ closed: false }).restaurantOpenFg, 'Y');
+    assert.equal(read('Y', 'C').send({ holiday: false, closed: false }).restaurantOpenFg, 'Y');
+    assert.deepEqual(['C', 'Y', 'N', ''].map(offName), ['휴무일', '공휴일', '공휴일', '공휴일']);
   },
 
   '줄을 더하고 빼도 줄 정보가 따라간다': () => {
