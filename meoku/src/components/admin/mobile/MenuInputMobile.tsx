@@ -12,6 +12,7 @@ import { tagCss } from '../../community/communityStyles';
 import AdminDialog from '../AdminDialog';
 import { ERROR } from '../adminStyles';
 import type { MenuInputViewProps } from '../MenuInputPc';
+import OffKindPicker from '../OffKindPicker';
 import TemplateSelect from '../TemplateSelect';
 import Toast from '../Toast';
 import WeekPicker from '../WeekPicker';
@@ -445,13 +446,14 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                         padding-right: 8px;
                       `}
                     >
-                      공휴일
+                      휴일
                     </label>
                     <ToggleSwitch
                       id="menu-holiday"
-                      label={`${nameOf(day.menuDate)} 공휴일`}
+                      label={`${nameOf(day.menuDate)} 휴일`}
                       checked={day.holiday}
-                      onToggle={(holiday) => updateDay(day.menuDate, { holiday })}
+                      // 껐다 켜면 공휴일부터
+                      onToggle={(holiday) => updateDay(day.menuDate, { holiday, closed: false })}
                     />
                   </div>
                   {isRegistered(day.menuDate) && (
@@ -471,17 +473,11 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                   )}
                 </div>
                 {day.holiday ? (
-                  <p
-                    css={css`
-                      padding: 28px 0;
-                      font-size: 15px;
-                      font-weight: var(--font_weight_bold);
-                      text-align: center;
-                      color: var(--color_05);
-                    `}
-                  >
-                    공휴일
-                  </p>
+                  <OffKindPicker
+                    day={nameOf(day.menuDate)}
+                    closed={day.closed}
+                    onChange={(closed) => updateDay(day.menuDate, { closed })}
+                  />
                 ) : day.corners.length === 0 ? (
                   <p css={emptyCss}>{NO_CORNER}</p>
                 ) : (

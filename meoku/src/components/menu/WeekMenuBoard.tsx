@@ -12,6 +12,7 @@ import {
   toCornerCells,
   toMealSections,
 } from '../../utils/menuSections';
+import { offName } from '../../utils/menuWeek';
 import icNewTag from '../../assets/icNewTag.svg';
 import { CornerActions, CornerOpenButton, CornerTitle } from './CornerBox';
 
@@ -22,6 +23,7 @@ export interface BoardDay {
   /** 'YYYY-MM-DD'. 이용자 식단표에만 있다 */
   iso?: string;
   holidayFg?: string | null;
+  restaurantOpenFg?: string | null;
   menuDetailsList?: BoardDetail[];
   /** 템플릿상 그날 운영하는 식사. 없으면 모든 식사를 운영하는 날로 본다 */
   meals?: string[];
@@ -68,6 +70,7 @@ export const showName = (value?: string | null) => (value === 'N/A' ? '' : (valu
 interface DayMenu {
   menuDate?: string;
   holidayFg?: string | null;
+  restaurantOpenFg?: string | null;
   menuDetailsList?: BoardDetail[];
 }
 
@@ -87,6 +90,7 @@ export const toBoardDays = (
       day,
       isToday: isToday(day),
       holidayFg: menu?.holidayFg,
+      restaurantOpenFg: menu?.restaurantOpenFg,
       menuDetailsList: menu?.menuDetailsList,
     };
   });
@@ -495,7 +499,7 @@ const WeekMenuBoard = ({
                   {closed
                     ? '운영 없음'
                     : day.holidayFg === 'Y'
-                      ? '공휴일'
+                      ? offName(day.restaurantOpenFg)
                       : day.loading
                         ? ''
                         : '준비중입니다.'}

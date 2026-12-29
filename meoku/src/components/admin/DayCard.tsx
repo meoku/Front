@@ -225,7 +225,7 @@ export interface DayCardProps {
   cornerExtra?: (cornerIndex: number) => ReactNode;
   /** 있으면 코너 상자에 파일을 끌어다 놓을 수 있다 (메뉴 등록의 사진) */
   onCornerFiles?: (cornerIndex: number, files: FileList) => void;
-  /** 있으면 카드 몸 대신 그린다 (공휴일) */
+  /** 있으면 카드 몸 대신 그린다 (휴일) */
   bodyOverride?: ReactNode;
 }
 

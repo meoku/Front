@@ -5,6 +5,7 @@ import styled from '@emotion/styled';
 import { ChevronRight } from 'lucide-react';
 import { TextB16, TextB20, TextR16 } from '../common/Text';
 import { isMainCorner, toMealSections } from '../../utils/menuSections';
+import { offName } from '../../utils/menuWeek';
 import icNewTag from '../../assets/icNewTag.svg';
 import { CornerActions, CornerOpenButton, CornerTitle } from '../menu/CornerBox';
 import { BoardDay, Sticker, isReady, showName } from '../menu/WeekMenuBoard';
@@ -93,7 +94,11 @@ const MobileMealMenu = ({ day, meal, first, newTagIds, corners }: MobileMealMenu
             `}
           >
             <TextB20>
-              {day.holidayFg === 'Y' ? '공휴일' : day.loading ? '' : '준비중입니다.'}
+              {day.holidayFg === 'Y'
+                ? offName(day.restaurantOpenFg)
+                : day.loading
+                  ? ''
+                  : '준비중입니다.'}
             </TextB20>
           </div>
         </div>
