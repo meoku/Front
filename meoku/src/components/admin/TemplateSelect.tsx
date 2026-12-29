@@ -2,6 +2,8 @@
 import { css } from '@emotion/react';
 import { Check, ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { usePopupBack } from '../../hooks/usePopupBack';
 
 interface Option {
   templateId: number;
@@ -26,6 +28,9 @@ const ellipsisCss = css`
   white-space: nowrap;
 `;
 
+/** PC는 180 고정, 휴대폰은 한 줄을 다 쓴다 */
+const boxWidth = isMobile ? '100%' : '180px';
+
 const TemplateSelect = ({
   options,
   value,
@@ -35,6 +40,7 @@ const TemplateSelect = ({
   tabIndex,
 }: TemplateSelectProps) => {
   const [open, setOpen] = useState(false);
+  usePopupBack(() => setOpen(false), isMobile && open);
   const [active, setActive] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -99,7 +105,7 @@ const TemplateSelect = ({
       ref={boxRef}
       css={css`
         position: relative;
-        width: 180px;
+        width: ${boxWidth};
       `}
     >
       <button
@@ -119,8 +125,8 @@ const TemplateSelect = ({
           display: flex;
           align-items: center;
           gap: 8px;
-          width: 180px;
-          height: 40px;
+          width: ${boxWidth};
+          height: ${isMobile ? 48 : 40}px;
           padding: 0 14px;
           border: 1px solid ${open ? 'var(--color_06)' : 'var(--color_03)'};
           border-radius: 10px;
@@ -141,6 +147,17 @@ const TemplateSelect = ({
           }
         `}
       >
+        {isMobile && (
+          <span
+            css={css`
+              flex: none;
+              font-weight: var(--font_weight_regular);
+              color: var(--color_05);
+            `}
+          >
+            템플릿
+          </span>
+        )}
         <span
           css={[
             ellipsisCss,
@@ -170,7 +187,7 @@ const TemplateSelect = ({
             left: 0;
             z-index: 30;
             box-sizing: border-box;
-            width: 180px;
+            width: ${boxWidth};
             max-height: 300px; /* 8줄. 더 많으면 목록 안에서 넘긴다 */
             overflow-y: auto;
             margin: 0;
@@ -197,7 +214,7 @@ const TemplateSelect = ({
                 display: flex;
                 align-items: center;
                 gap: 8px;
-                height: 36px;
+                height: ${isMobile ? 48 : 36}px;
                 padding: 0 10px;
                 border-radius: 6px;
                 font-size: var(--font_size_14);

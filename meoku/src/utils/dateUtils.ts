@@ -295,3 +295,21 @@ export const formatDate = (date: Date) => {
 
   return `${year}-${month}-${day}`;
 };
+
+/** 'YYYY-MM-DD…' → '10월 5일 (월)' */
+export const dateText = (menuDate: string) => {
+  const date = new Date(`${menuDate.slice(0, 10)}T00:00`);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 (${'일월화수목금토'[date.getDay()]})`;
+};
+
+export const md = (menuDate: string) =>
+  `${Number(menuDate.slice(5, 7))}/${Number(menuDate.slice(8, 10))}`;
+
+/** 화면에 나온 날의 처음~끝: 12/21~25, 달이 바뀌면 12/28~1/2 */
+export const weekRange = (menuDates: string[]) => {
+  if (menuDates.length === 0) return '';
+  const first = md(menuDates[0]);
+  const last = md(menuDates[menuDates.length - 1]);
+  if (first === last) return first;
+  return `${first}~${first.split('/')[0] === last.split('/')[0] ? last.split('/')[1] : last}`;
+};

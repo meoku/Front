@@ -21,6 +21,7 @@ import {
   onlyRestaurantQuery,
   restaurantQuery,
 } from '../../api/restaurantQueries';
+import { useHasSession } from '../../api/session';
 import { fetchMyAccount } from '../../api/userApi';
 import RestaurantPicker from '../../components/auth/RestaurantPicker';
 import ErrorNotice from '../../components/common/ErrorNotice';
@@ -28,7 +29,7 @@ import Loading from '../../components/common/Loading';
 import MascotButton from '../../components/MascotButton';
 import LoadingPage from '../../components/common/LoadingPage';
 import Toast from '../../components/admin/Toast';
-import { myAccountQuery } from '../../hooks/useMyAccount';
+import { homePathOf, isAdmin, myAccountQuery } from '../../hooks/useMyAccount';
 import { getErrorMessage, getFieldError } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
@@ -54,7 +55,7 @@ const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
   </div>
 );
 
-/** 기본 주소: 기억한 식당 → 하나뿐인 공개 식당 → 식당 검색 순서로 옮긴다 */
+/** 기본 주소: 휴대폰으로 처음 연 관리자는 관리 화면. 그 밖에는 기억한 식당 → 하나뿐인 공개 식당 → 식당 검색 순서로 옮긴다 */
 export const HomeRedirect = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -64,8 +65,23 @@ export const HomeRedirect = () => {
   );
   const notFound = isNotFound(error);
 
+  // 로고를 눌러 온 `/`는 key가 새로 생긴다. 관리자도 식단표로 간다
+  const firstOpen = useLocation().key === 'default' && isMobile;
+  const hasSession = useHasSession();
+  const { data: me, isLoading: checking } = useQuery({
+    ...myAccountQuery,
+    enabled: firstOpen && hasSession,
+  });
+  const adminHome =
+    firstOpen && hasSession && me && (isAdmin(me) || me.restaurant) ? homePathOf(me) : null;
+
   // 방문 기록을 바꿔치기해서 뒤로 가기를 눌러도 `/`로 돌아와 다시 옮겨지지 않게 한다
   useEffect(() => {
+    if (checking) return;
+    if (adminHome) {
+      navigate(adminHome, { replace: true });
+      return;
+    }
     if (isFetching) return; // 오래된 조회 결과로 옮기지 않고 지금도 볼 수 있는지 확인한 뒤 옮긴다
     if (notFound) {
       if (remembered) forgetRestaurant(remembered);
@@ -75,10 +91,11 @@ export const HomeRedirect = () => {
       if (!remembered) queryClient.setQueryData(restaurantQuery(data.addressCode).queryKey, data);
       navigate(`/restaurants/${data.addressCode}`, { replace: true });
     }
-  }, [data, notFound, isFetching]);
+  }, [data, notFound, isFetching, checking, adminHome]);
 
   // 서버 오류면 기억을 지우지 않고 다시 시도하게 한다
-  return error && !data && !notFound ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
+  const failed = error && !data && !notFound && !checking && !adminHome;
+  return failed ? <LoadFailed onRetry={() => refetch()} /> : <LoadingPage />;
 };
 
 interface NoticeAction {

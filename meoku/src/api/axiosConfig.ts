@@ -22,8 +22,8 @@ const QUIET_POSTS = [
   '/auth/logout',
   '/auth/email-code-check',
 ];
-/** 좋아요와 이용자 의견의 스위치는 화면을 먼저 바꾸므로 로딩을 띄우지 않는다 */
-const INSTANT_URL = /\/(like|menu-likes\/\d+|corner-likes|community\/settings)$/;
+/** 좋아요와 이용자 의견의 스위치는 화면을 먼저 바꾸고, 코너 사진은 화면이 따로 알리므로 로딩을 띄우지 않는다 */
+const INSTANT_URL = /\/(like|menu-likes\/\d+|corner-likes|community\/settings|photos)$/;
 const showsLoading = (config?: InternalAxiosRequestConfig) =>
   Boolean(config) &&
   config?.method !== 'get' &&

@@ -15,6 +15,7 @@ export interface BoardDetail {
   mealName?: string | null;
   mealOrder?: number | null;
   dailyMenuCategory?: string | null; // 스티커 문구
+  menuDetailsImgUrl?: string | null; // 코너 사진의 전체 주소
   subBridgeList: BoardItem[];
 }
 

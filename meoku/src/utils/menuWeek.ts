@@ -200,18 +200,44 @@ export const dayMeals = (details: adminMenuDetails[], templateMeals: string[]) =
 
 const hasText = (value?: string | null) => Boolean(value?.trim());
 
+/** 아직 못 올린 사진은 menuDetailsImgUrl 에 이 말머리와 임의 값으로 둔다 */
+export const PENDING_PHOTO = 'pending:';
+
+/** 못 올린 사진이나 메뉴 없는 사진이 있는 첫 코너. 말없이 빠지지 않게 다른 검사보다 먼저 본다 */
+const findPhotoError = (week: adminMenu[]) => {
+  for (const { menuDate, holidayFg, menuDetailsList } of week) {
+    if (holidayFg === 'Y') continue;
+    for (const [cornerAt, detail] of (menuDetailsList ?? []).entries()) {
+      if (!detail.menuDetailsImgUrl) continue;
+      const name =
+        [detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ') ||
+        '코너';
+      if (detail.menuDetailsImgUrl.startsWith(PENDING_PHOTO))
+        return { error: `${name} 사진을 올리지 못했어요.`, menuDate, cornerAt };
+      if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
+        const [, m, d] = menuDate.split('-').map(Number);
+        return { error: `${m}월 ${d}일 ${name}에 메뉴를 적어 주세요.`, menuDate, cornerAt };
+      }
+    }
+  }
+  return null;
+};
+
 /**
  * 보낼 식단과 막을 이유. 메뉴를 하나도 안 적은 날은 보내지 않는다.
  * 일부만 적은 날은 지금 규칙(BR-MENU-07): 칸마다 이름과 메뉴 1줄 이상.
+ * cornerAt 은 막힌 코너가 그날 menuDetailsList 의 몇째인지. 하루 전체의 문제면 없다
  */
 export const toUploadPayload = (
   week: adminMenu[],
   registeredDates: string[] = [],
-): { payload: adminMenu[]; error: string | null; menuDate?: string } => {
+): { payload: adminMenu[]; error: string | null; menuDate?: string; cornerAt?: number } => {
+  const photoError = findPhotoError(week);
+  if (photoError) return { payload: [], ...photoError };
   const payload: adminMenu[] = [];
   for (const day of week) {
-    const [name, dayNum] = dayLabelOf(day.menuDate);
-    const label = `${name}(${dayNum})`;
+    const [, m, d] = day.menuDate.split('-').map(Number);
+    const label = `${m}월 ${d}일`;
     if (day.holidayFg === 'Y') {
       payload.push({ ...day, menuDetailsList: [] });
       continue;
@@ -220,10 +246,9 @@ export const toUploadPayload = (
     if (!details.some((detail) => detail.subBridgeList.some((row) => hasText(row.menuItemName)))) {
       // 등록한 날을 비우면 조용히 빠지거나 되돌아가지 않게 막는다 (audit 73)
       if (registeredDates.includes(day.menuDate)) {
-        const [, m, d] = day.menuDate.split('-').map(Number);
         return {
           payload: [],
-          error: `${m}월 ${d}일 식단을 지우려면 [이 날 식단 삭제]를 눌러 주세요.`,
+          error: `${label} 식단을 지우려면 날짜 옆 휴지통을 눌러 주세요.`,
           menuDate: day.menuDate,
         };
       }
@@ -238,6 +263,7 @@ export const toUploadPayload = (
       ),
     );
     for (const detail of written) {
+      const cornerAt = details.indexOf(detail);
       const long =
         ((detail.mealName ?? '').trim().length > NAME_MAX && ['식사 이름은', NAME_MAX]) ||
         ((detail.menuDetailsName ?? '').trim().length > NAME_MAX && ['코너 이름은', NAME_MAX]) ||
@@ -249,20 +275,23 @@ export const toUploadPayload = (
           payload: [],
           error: `${label}의 ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 안내가 있는 칸을 줄여 주세요.`,
           menuDate: day.menuDate,
+          cornerAt,
         };
       }
       if (!hasText(detail.menuDetailsName)) {
         return {
           payload: [],
-          error: `${label}에 이름이 없는 메뉴 칸이 있습니다.`,
+          error: `${label}에 이름이 없는 코너가 있어요.`,
           menuDate: day.menuDate,
+          cornerAt,
         };
       }
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
         return {
           payload: [],
-          error: `${label} '${detail.menuDetailsName}' 메뉴가 비어 있습니다.`,
+          error: `${[label, detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')}에 메뉴를 적어 주세요.`,
           menuDate: day.menuDate,
+          cornerAt,
         };
       }
     }
@@ -274,6 +303,8 @@ export const toUploadPayload = (
         mealName: (detail.mealName ?? '').trim(),
         menuDetailsName: detail.menuDetailsName?.trim() ?? '',
         dailyMenuCategory: detail.dailyMenuCategory?.trim() || null,
+        // 빈 글자는 사진 없음. null 이면 서버가 옛 화면으로 보고 있던 사진을 남긴다
+        menuDetailsImgUrl: detail.menuDetailsImgUrl || '',
         subBridgeList: detail.subBridgeList.filter((row) => hasText(row.menuItemName)),
       })),
     });
@@ -281,11 +312,24 @@ export const toUploadPayload = (
   return { payload, error: null };
 };
 
+export type InputCorner = DraftCorner & { detail?: adminMenuDetails };
+
+/** 코너의 스티커·사진을 바꾼 결과. 새 코너는 저장된 칸(detail)이 없어 빈 칸부터 만든다 */
+export const patchDetail = (
+  corner: InputCorner,
+  patch: Partial<Pick<adminMenuDetails, 'dailyMenuCategory' | 'menuDetailsImgUrl'>>,
+) => ({
+  detail: {
+    ...(corner.detail ?? blankCorner('', 1, '', corner.mainMealYn === 'Y', 0)),
+    ...patch,
+  },
+});
+
 /** 화면에서 고치는 한 날. 코너의 detail 은 저장된 칸(번호·스티커·태그)을 이어 쓰려고 둔다 */
 export interface InputDay {
   menuDate: string;
   holiday: boolean;
-  corners: (DraftCorner & { detail?: adminMenuDetails })[];
+  corners: InputCorner[];
   source: adminMenu;
 }
 
@@ -302,28 +346,37 @@ export const toInputWeek = (days: adminMenu[], templateMeals: string[]): InputWe
   // 그 주에 쓰는 식사만: 템플릿 차례 다음 그 주에만 있는 식사
   const names = templateMeals.filter((name) => present.includes(name));
   present.forEach((name) => !names.includes(name) && names.push(name));
-  const meals = names.map((name, id) => ({ id, name }));
-  return {
-    meals,
-    // 식사는 그 주 모든 날이 같이 쓴다. 그날 없는 식사는 가까운 날의 코너를 빈 줄로 채운다 (audit 77)
-    days: fillMissingMeals(
-      meals,
-      days.map((day) => ({
-        menuDate: day.menuDate,
-        holiday: day.holidayFg === 'Y',
-        source: day,
-        corners: (day.menuDetailsList ?? []).map((detail) => ({
-          mealId: names.indexOf(detail.mealName ?? ''),
-          cornerName: detail.menuDetailsName ?? '',
-          mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
-          lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
-          lineData: detail.subBridgeList,
-          detail,
-        })),
-      })),
-    ),
-  };
+  return inputWeekOf(
+    days,
+    names.map((name, id) => ({ id, name })),
+    ({ mealName }) => names.indexOf(mealName ?? ''),
+  );
 };
+
+const inputWeekOf = (
+  days: adminMenu[],
+  meals: DraftMeal[],
+  mealIdOf: (detail: adminMenuDetails, menuDate: string) => number,
+): InputWeek => ({
+  meals,
+  // 식사는 그 주 모든 날이 같이 쓴다. 그날 없는 식사는 가까운 날의 코너를 빈 줄로 채운다 (audit 77)
+  days: fillMissingMeals(
+    meals,
+    days.map((day) => ({
+      menuDate: day.menuDate,
+      holiday: day.holidayFg === 'Y',
+      source: day,
+      corners: (day.menuDetailsList ?? []).map((detail) => ({
+        mealId: mealIdOf(detail, day.menuDate),
+        cornerName: detail.menuDetailsName ?? '',
+        mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
+        lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
+        lineData: detail.subBridgeList,
+        detail,
+      })),
+    })),
+  ),
+});
 
 /** 서버 모양으로. 식사 차례대로 메인 → 사이드, 식사 번호는 그날 있는 식사 차례 */
 export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
@@ -351,5 +404,67 @@ export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
         };
       });
     }),
+  };
+};
+
+/**
+ * 템플릿으로 깐 빈 날의 식사를 그 주의 다른 날(others)이 쓰는 이름에 짝짓는다. 그 주에서 뺀 식사는 뺀다.
+ * 식사 이름을 바꾼 주에 템플릿의 옛 이름이 식사 하나로 더 생기지 않게 한다
+ */
+export const matchMeals = (
+  blank: adminMenu,
+  others: adminMenu[],
+  templateMeals: string[],
+): adminMenu => {
+  const used = others.flatMap(({ menuDetailsList }) =>
+    (menuDetailsList ?? []).map(({ mealName }) => mealName ?? ''),
+  );
+  if (used.length === 0) return blank;
+  const names = weekMealNames(others, templateMeals);
+  return {
+    ...blank,
+    menuDetailsList: blank.menuDetailsList
+      ?.map((detail) => ({ ...detail, mealName: names[(detail.mealOrder ?? 0) - 1] }))
+      .filter(({ mealName }) => used.includes(mealName ?? '')),
+  };
+};
+
+/**
+ * 임시 저장한 날(draftDays)을 서버의 주(buildWeek 결과)에 덮는다. meals 는 임시 저장한 식사 이름 차례.
+ * conflicts 는 그사이 다른 사람이 고치거나 등록하거나 지운 날. 적은 내용과 옛 version 을 그대로 두어 서버가 막게 한다
+ */
+export const restoreDraft = (
+  base: adminMenu[],
+  draftDays: adminMenu[],
+  meals: string[],
+): { week: InputWeek; conflicts: string[] } => {
+  const isDraft = (menuDate: string) => draftDays.some((day) => day.menuDate === menuDate);
+  const days = [...base.filter(({ menuDate }) => !isDraft(menuDate)), ...draftDays].sort((a, b) =>
+    a.menuDate.localeCompare(b.menuDate),
+  );
+  const all = meals.map((name, id) => ({ id, name }));
+  // 적던 날은 이름이 아니라 식사 번호로 찾는다. 이름을 아직 안 적은 식사 둘이 하나로 합쳐지지 않게 한다
+  const mealIdOf = ({ mealName, mealOrder }: adminMenuDetails, menuDate: string) => {
+    const at = (mealOrder ?? 0) - 1;
+    if (isDraft(menuDate) && all[at]?.name === (mealName ?? '')) return at;
+    const same = all.find(({ name }) => name === (mealName ?? ''));
+    if (same) return same.id;
+    return all.push({ id: all.length, name: mealName ?? '' }) - 1;
+  };
+  const used = new Set(
+    days.flatMap(({ menuDate, menuDetailsList }) =>
+      (menuDetailsList ?? []).map((detail) => mealIdOf(detail, menuDate)),
+    ),
+  );
+  return {
+    week: inputWeekOf(
+      days,
+      all.filter(({ id }) => used.has(id)),
+      mealIdOf,
+    ),
+    // 등록 안 한 날은 version 이 없어 등록·삭제도 같은 비교로 잡힌다
+    conflicts: draftDays
+      .filter((day) => day.version !== base.find((d) => d.menuDate === day.menuDate)?.version)
+      .map(({ menuDate }) => menuDate),
   };
 };

@@ -40,6 +40,8 @@ interface InputToolbarProps {
   /** 이미 등록한 주: 글자가 [수정하기]가 된다 */
   editing?: boolean;
   registering?: boolean;
+  /** 임시 저장한 때. 없으면 글자를 보이지 않는다 */
+  savedAt?: number | null;
   /** 템플릿을 저장한 적 없음: 흐리게 잠근다 */
   locked?: boolean;
 }
@@ -61,6 +63,7 @@ const InputToolbar = ({
   canRegister,
   editing = false,
   registering = false,
+  savedAt = null,
   locked = false,
 }: InputToolbarProps) => (
   <div data-coach="input-toolbar" aria-hidden={locked || undefined} css={toolbarCss}>
@@ -124,6 +127,17 @@ const InputToolbar = ({
           margin-left: auto;
         `}
       >
+        {savedAt !== null && (
+          <span
+            css={css`
+              font-size: 13px;
+              color: var(--color_05);
+              white-space: nowrap;
+            `}
+          >
+            임시 저장됨 {new Date(savedAt).toTimeString().slice(0, 5)}
+          </span>
+        )}
         <AdminButton
           type="button"
           tabIndex={locked ? -1 : undefined}

@@ -6,6 +6,7 @@ import { MyAccount } from '../type/restaurant';
 import { RestaurantSearchItem } from './publicApi';
 import { clearSession, inAuthOrder, setAccessToken, startSession } from './session';
 import { showFlash } from '../utils/flash';
+import { clearMenuDrafts } from '../utils/menuDraft';
 
 /** 서버가 네이버·카카오를 기다리는 시간(최대 20초)보다 길게. 먼저 포기하면 끝난 일을 실패로 알린다 */
 const SOCIAL_TIMEOUT = 25000;
@@ -167,6 +168,7 @@ export const withdraw = (password?: string) =>
 export const logout = () => {
   clearSession();
   clearDrafts();
+  clearMenuDrafts();
   showFlash('로그아웃했어요');
   // shortcut: 인터넷이 끊겨 있으면 쿠키가 남는다(화면은 비로그인). 공용 PC 사용이 문제가 되면 다음에 열 때 다시 지운다
   inAuthOrder(() => axiosInstance.post('/auth/logout')).catch(() => {});

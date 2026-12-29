@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import {
+  addLine,
   cornerOrder,
   defaultLines,
   DraftCorner,
@@ -22,6 +23,8 @@ import {
   MENU_NAME_MAX,
   moveItem,
   NAME_MAX,
+  removeLine,
+  setLine,
   TemplateError,
 } from '../../utils/template';
 import AdminButton from './AdminButton';
@@ -218,8 +221,10 @@ export interface DayCardProps {
   onRemoveMeal: (mealId: number) => void;
   /** 빼려는 식사에 적어 둔 메뉴가 있는가 (메뉴 등록) */
   mealHasText?: (mealId: number) => boolean;
-  /** 코너 줄 맨 아래 [코너 삭제] 앞에 붙는 것 (메뉴 등록의 [스티커]) */
+  /** 코너 줄 맨 아래 [코너 삭제] 앞에 붙는 것 (메뉴 등록의 [스티커]·사진) */
   cornerExtra?: (cornerIndex: number) => ReactNode;
+  /** 있으면 코너 상자에 파일을 끌어다 놓을 수 있다 (메뉴 등록의 사진) */
+  onCornerFiles?: (cornerIndex: number, files: FileList) => void;
   /** 있으면 카드 몸 대신 그린다 (공휴일) */
   bodyOverride?: ReactNode;
 }
@@ -239,6 +244,7 @@ const DayCard = ({
   onRemoveMeal,
   mealHasText,
   cornerExtra,
+  onCornerFiles,
   bodyOverride,
 }: DayCardProps) => {
   const input = mode === 'input';
@@ -249,6 +255,7 @@ const DayCard = ({
   const [focusCorner, setFocusCorner] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
+  const [fileOver, setFileOver] = useState<number | null>(null);
   const cardRef = useRef<HTMLElement>(null);
   // 끄는 동안 카드 밖으로 나가면 선을 지운다. 거기서 놓으면 제자리
   useEffect(() => {
@@ -315,6 +322,10 @@ const DayCard = ({
     const side = e.clientY < box.top + box.height / 2 ? 'before' : 'after';
     showDrop(cornerResult(drag.index, index, side) ? { kind: 'corner', index, side } : null);
   };
+
+  // 파일 끌기는 'Files' 가 있다. 코너·식사 순서 끌기와 섞이지 않는다
+  const takesFiles = (e: DragEvent) =>
+    Boolean(onCornerFiles) && e.dataTransfer.types.includes('Files');
 
   const overMeal = (e: DragEvent, index: number) => {
     if (drag?.kind !== 'meal') return;
@@ -554,7 +565,25 @@ const DayCard = ({
                   return (
                     <div
                       key={index}
-                      onDragOver={(e) => overCorner(e, index)}
+                      data-corner={index}
+                      onDragOver={(e) => {
+                        if (!takesFiles(e)) return overCorner(e, index);
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.dataTransfer.dropEffect = 'copy';
+                        setFileOver(index);
+                      }}
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                          setFileOver((over) => (over === index ? null : over));
+                      }}
+                      onDrop={(e) => {
+                        if (!takesFiles(e)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setFileOver(null);
+                        onCornerFiles?.(index, e.dataTransfer.files);
+                      }}
                       css={css`
                         position: relative;
                         box-sizing: border-box;
@@ -564,6 +593,8 @@ const DayCard = ({
                         border-radius: 12px;
                         background: var(--background_color_02);
                         opacity: ${draggingCorner ? 0.35 : 1};
+                        ${fileOver === index &&
+                        'border-color: var(--color_01); box-shadow: 0 0 0 2px var(--color_01);'}
                       `}
                     >
                       {drop?.kind === 'corner' && drop.index === index && (
@@ -690,11 +721,7 @@ const DayCard = ({
                                 aria-describedby={`${noteId}-l${index}-${lineIndex}`}
                                 value={line}
                                 onChange={(e) =>
-                                  update(index, {
-                                    lines: corner.lines.map((l, i) =>
-                                      i === lineIndex ? e.target.value : l,
-                                    ),
-                                  })
+                                  update(index, setLine(corner, lineIndex, e.target.value))
                                 }
                                 css={css`
                                   flex: 1;
@@ -723,12 +750,7 @@ const DayCard = ({
                               type="button"
                               disabled={corner.lines.length <= 1}
                               aria-label={`${name} 메뉴 ${lineIndex + 1} 줄 빼기`}
-                              onClick={() =>
-                                update(index, {
-                                  lines: corner.lines.filter((_, i) => i !== lineIndex),
-                                  lineData: corner.lineData?.filter((_, i) => i !== lineIndex),
-                                })
-                              }
+                              onClick={() => update(index, removeLine(corner, lineIndex))}
                               css={css`
                                 display: flex;
                                 flex: none;
@@ -770,14 +792,10 @@ const DayCard = ({
                         <button
                           type="button"
                           disabled={corner.lines.length >= MAX_LINES}
-                          onClick={() =>
-                            update(index, {
-                              lines: [...corner.lines, ''],
-                              lineData: corner.lineData && [...corner.lineData, undefined],
-                            })
-                          }
+                          onClick={() => update(index, addLine(corner))}
                           css={css`
                             display: flex;
+                            flex: none;
                             align-items: center;
                             gap: 2px;
                             margin-right: auto;
