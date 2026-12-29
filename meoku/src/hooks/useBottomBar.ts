@@ -1,28 +1,37 @@
-// 휴대폰 화면 아래에 붙은 쓰는 칸을 키보드 바로 위에 두고, 칸 위에 보이던 글을 그대로 칸 위에 남긴다.
-// 아이폰과 안드로이드 모두 키보드가 올라와도 화면 높이가 줄지 않아 보이는 자리(visualViewport)로 잰다
+// 휴대폰 화면 아래에 붙은 쓰는 칸을 키보드 바로 위에 둔다.
+// 칸을 누르면 브라우저가 칸이 보이게 화면을 민다. 그동안 스크롤이나 칸을 옮기면 화면이 튀므로 다 멈춘 뒤에 맞춘다
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useVisualViewport } from './useVisualViewport';
 
 /** 이보다 작게 가려진 것은 주소 줄이 접히는 것이다 */
 const KEYBOARD_MIN = 120;
-/** 키보드가 다 올라오거나 내려갈 때까지. 그동안 브라우저가 화면을 밀어도 보던 자리를 지킨다 */
+/** 칸을 누른 뒤 키보드가 다 올라오고 브라우저가 화면을 다 밀 때까지 */
 const SETTLE_MS = 700;
 
-/** 보이는 자리의 맨 위. scrollY 는 키보드에 밀린 만큼을 아이폰에서만 더하므로 쓰지 않는다 */
-const pageTop = () => window.visualViewport?.pageTop ?? window.scrollY;
 const moveBy = (y: number) => {
   if (Math.abs(y) >= 1) window.scrollTo(0, window.scrollY + y);
 };
 
 export const useBottomBar = () => {
   const { height, offsetTop, covered } = useVisualViewport();
+  const [moving, setMoving] = useState(false);
+  /** 칸을 누른 뒤 손으로 넘겼다. 보던 자리를 더 옮기지 않는다 */
+  const touched = useRef(false);
   const hidden = document.documentElement.clientHeight - height;
-  const keyboard = isMobile && hidden > KEYBOARD_MIN ? hidden : 0;
+  /** 키보드의 높이와, 그중 화면이 덜 밀려 칸을 가린 높이. 화면이 움직이는 동안은 앞의 값을 쓴다 */
+  const keyboard = useRef({ height: 0, covering: 0 });
+  if (!moving)
+    keyboard.current =
+      isMobile && hidden > KEYBOARD_MIN
+        ? { height: hidden, covering: covered }
+        : { height: 0, covering: 0 };
 
   const [barHeight, setBarHeight] = useState(0);
   const observer = useRef<ResizeObserver>();
+  const barNow = useRef<HTMLElement | null>(null);
   const barRef = useCallback((bar: HTMLElement | null) => {
+    barNow.current = bar;
     observer.current?.disconnect();
     setBarHeight(bar?.offsetHeight ?? 0);
     if (!bar) return;
@@ -30,70 +39,69 @@ export const useBottomBar = () => {
     observer.current.observe(bar);
   }, []);
 
-  /** 칸과 키보드가 가리는 높이 */
-  const inset = Math.round(barHeight + keyboard);
-  const insetNow = useRef(inset);
-  insetNow.current = inset;
-  /** 칸 바로 위에 보이던 자리. 가리는 높이가 바뀌어도 그대로 둔다 */
-  const place = useRef(0);
-  const settleUntil = useRef(0);
-  const lastInset = useRef(inset);
-
   useEffect(() => {
     if (!isMobile) return;
-    const keep = () => {
-      if (performance.now() > settleUntil.current) place.current = pageTop() - insetNow.current;
-    };
-    const settle = ({ target }: FocusEvent) => {
+    let timer: number | undefined;
+    const settle = ({ target }: Event) => {
       if (!(target instanceof HTMLTextAreaElement)) return;
-      keep();
-      settleUntil.current = performance.now() + SETTLE_MS;
+      touched.current = false;
+      setMoving(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setMoving(false), SETTLE_MS);
     };
-    // 손으로 넘기기 시작하면 더 지키지 않는다
+    // 안드로이드는 키보드를 내려도 초점이 칸에 남아, 다시 누를 때 focusin 이 없다
+    const reopen = (e: MouseEvent) => {
+      if (e.target === document.activeElement && !keyboard.current.height) settle(e);
+    };
     const release = () => {
-      settleUntil.current = 0;
+      touched.current = true;
     };
-    keep();
-    window.addEventListener('scroll', keep, { passive: true });
-    window.visualViewport?.addEventListener('scroll', keep);
-    document.addEventListener('touchmove', release, { passive: true });
     document.addEventListener('focusin', settle);
-    document.addEventListener('focusout', settle);
+    document.addEventListener('click', reopen);
+    document.addEventListener('touchmove', release, { passive: true });
     return () => {
-      window.removeEventListener('scroll', keep);
-      window.visualViewport?.removeEventListener('scroll', keep);
-      document.removeEventListener('touchmove', release);
+      window.clearTimeout(timer);
       document.removeEventListener('focusin', settle);
-      document.removeEventListener('focusout', settle);
+      document.removeEventListener('click', reopen);
+      document.removeEventListener('touchmove', release);
     };
   }, []);
 
+  // 줄이 늘어 칸이 커지면 그만큼 넘겨 칸 위에 보이던 글을 남긴다
+  const lastBar = useRef(barHeight);
   useLayoutEffect(() => {
+    const grown = barHeight - lastBar.current;
+    const typing = document.activeElement instanceof HTMLTextAreaElement;
+    if (isMobile && !moving && typing && lastBar.current && grown > 0) moveBy(grown);
+    lastBar.current = barHeight;
+  }, [barHeight]);
+
+  // 화면이 멈춘 뒤 한 번만, 브라우저가 덜 밀어 가려진 만큼 넘긴다. 다 밀었으면 0이라 움직이지 않는다
+  useEffect(() => {
     const field = document.activeElement;
-    const typing = field instanceof HTMLTextAreaElement;
-    const changed = lastInset.current !== inset;
-    lastInset.current = inset;
-    const settling = performance.now() < settleUntil.current;
-    if (!isMobile || !(settling || (typing && changed))) {
-      place.current = pageTop() - inset;
-      return;
-    }
+    const { height: raised, covering } = keyboard.current;
+    if (moving || touched.current || !raised || !(field instanceof HTMLTextAreaElement)) return;
     if (barHeight) {
-      const { scrollHeight, clientHeight } = document.documentElement;
-      moveBy(Math.min(place.current + inset, scrollHeight - clientHeight) - pageTop());
+      moveBy(covering);
       return;
     }
-    // 답글을 쓰거나 고치는 칸은 글 사이에 있다. [등록]까지 키보드 위에 보인다
-    const form = typing && keyboard ? field.closest('form') : null;
+    // 답글을 쓰거나 고치는 칸은 글 사이에 있다. [등록]까지 보인다
+    const form = field.closest('form');
     const below = form ? form.getBoundingClientRect().bottom + 12 - (offsetTop + height) : 0;
     if (below > 0) moveBy(below);
-  }, [inset, offsetTop]);
+  }, [moving, keyboard.current.height > 0]);
 
-  /** 새로 단 댓글처럼 다른 자리를 보인다. 지키던 자리로 되돌아가지 않게 새 자리를 기억한다 */
+  /** 새로 단 댓글처럼 다른 자리를 보인다. 등록하며 막 줄어든 칸의 높이는 직접 잰다 */
   const show = (end: HTMLElement) => {
-    moveBy(Math.max(0, end.getBoundingClientRect().bottom + 12 - (offsetTop + height - barHeight)));
-    place.current = pageTop() - inset;
+    const barTop = offsetTop + height - (barNow.current?.offsetHeight ?? 0);
+    moveBy(Math.max(0, end.getBoundingClientRect().bottom + 12 - barTop));
   };
 
-  return { barRef, inset, bottom: keyboard ? covered : 0, show };
+  return {
+    barRef,
+    /** 칸과 키보드가 가리는 높이 */
+    inset: Math.round(barHeight + keyboard.current.height),
+    bottom: keyboard.current.covering,
+    show,
+  };
 };
