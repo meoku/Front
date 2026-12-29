@@ -19,10 +19,10 @@ import { postTime, RESTAURANT_WRITER, writerName } from '../../../utils/postText
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import CommentForm from '../../community/CommentForm';
+import RestaurantWriter from '../../community/RestaurantWriter';
 import {
   commentCss,
   commentTextCss,
-  restaurantNameCss,
   tagCss,
   goneCss,
   metaCss,
@@ -203,7 +203,7 @@ const AdminComments = ({
                     `,
                 ]}
               >
-                <b css={restaurant && restaurantNameCss}>{name}</b>
+                {restaurant ? <RestaurantWriter /> : <b>{name}</b>}
                 <span>{postTime(comment.createdDate)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {hiddenBy && <span css={tagCss}>숨김</span>}

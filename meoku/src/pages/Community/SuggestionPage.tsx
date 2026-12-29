@@ -12,6 +12,7 @@ import LikeButton from '../../components/community/LikeButton';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
+import RestaurantWriter from '../../components/community/RestaurantWriter';
 import SortButtons from '../../components/community/SortButtons';
 import SuggestionDialog from '../../components/community/SuggestionDialog';
 import SuggestionTypeSelect from '../../components/community/SuggestionTypeSelect';
@@ -44,7 +45,6 @@ import {
   emptySuggestions,
   hiddenNotice,
   postDay,
-  RESTAURANT_WRITER,
   TYPE_PARAMS,
   typeOfParam,
   writerName,
@@ -271,7 +271,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           )}
           {post.answerText && (
             <p css={answerCss}>
-              <b>{RESTAURANT_WRITER}</b>
+              <RestaurantWriter />
               {post.answerText}
             </p>
           )}

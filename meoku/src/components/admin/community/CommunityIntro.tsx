@@ -4,6 +4,7 @@ import { Heart, MessageSquare } from 'lucide-react';
 import { isMobile } from 'react-device-detect';
 import { CommunitySettings } from '../../../api/communityAdminApi';
 import { PostKind } from '../../../api/communityApi';
+import RestaurantWriter from '../../community/RestaurantWriter';
 import {
   answerCss,
   buttonCss,
@@ -14,7 +15,6 @@ import {
   tagCss,
   themeTagCss,
 } from '../../community/communityStyles';
-import { RESTAURANT_WRITER } from '../../../utils/postText';
 import { panelCss } from '../adminStyles';
 
 const TEXT = {
@@ -224,7 +224,7 @@ const SuggestionPreview = () => (
                 `,
               ]}
             >
-              <b>{RESTAURANT_WRITER}</b>
+              <RestaurantWriter />
               {answer}
             </p>
             <p
