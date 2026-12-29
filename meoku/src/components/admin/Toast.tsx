@@ -169,9 +169,9 @@ const Toast = ({
         max-width: 760px;
         min-height: 44px;
         padding: 10px 18px;
-        border: var(--border_default);
+        border: 1px solid #ffc7b3;
         border-radius: 12px;
-        background: var(--background_color_02);
+        background: #fff4f0;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
         font-size: var(--font_size_16);
         font-weight: var(--font_weight_medium);
