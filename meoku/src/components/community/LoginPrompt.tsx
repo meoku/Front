@@ -25,16 +25,14 @@ const LoginPrompt = ({ onClose, replace = false, returnTo }: LoginPromptProps) =
     <CommunityDialog
       title="로그인이 필요해요"
       onClose={onClose}
+      sheet={false}
       css={css`
         width: ${isMobile ? 'calc(100% - 40px)' : '360px'};
         margin: auto;
         padding: 72px 20px 20px;
         border-radius: 15px;
         text-align: center;
-        /* 창의 움직임이 @media 안에 있어 밖에 적으면 꺼지지 않는다 */
-        @media (prefers-reduced-motion: no-preference) {
-          animation: none;
-        }
+        ${isMobile && 'max-width: none; max-height: 92%; border: 0; box-shadow: none;'}
       `}
     >
       <img

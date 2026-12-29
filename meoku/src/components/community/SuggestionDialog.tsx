@@ -259,7 +259,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
 
   if (served) {
     return (
-      <CommunityDialog title="전에 나온 메뉴예요" onClose={() => !pending && onClose()}>
+      <CommunityDialog title="전에 나온 메뉴예요" onClose={() => !pending && onClose()} closeButton>
         <div
           css={css`
             margin-top: 20px;
@@ -292,6 +292,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
     <CommunityDialog
       title={post ? '제안 수정' : '메뉴 제안하기'}
       onClose={() => !pending && onClose()}
+      closeButton={!post}
     >
       <div role="radiogroup" aria-label="제안 종류" css={typesCss}>
         {TYPES.map(({ key, label }) => (
@@ -397,9 +398,12 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
         />
         <FieldNote id={`${id}-reason-note`} error={reasonOver} css={noteInGapCss} />
         <div css={dialogButtonsCss}>
-          <button type="button" disabled={pending} onClick={cancel} css={buttonCss}>
-            취소
-          </button>
+          {/* 모바일의 새 제안은 X로 닫는다 */}
+          {(post || !isMobile) && (
+            <button type="button" disabled={pending} onClick={cancel} css={buttonCss}>
+              취소
+            </button>
+          )}
           <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
             {post ? '수정' : '제안하기'}
           </button>
