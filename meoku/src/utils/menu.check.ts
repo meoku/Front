@@ -13,7 +13,7 @@ import {
   toInputWeek,
   toUploadPayload,
 } from './menuWeek';
-import { addLine, MAX_LINES, removeLine, setLine } from './template';
+import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
 
 const MON = '2026-10-05';
 const TUE = '2026-10-06';
@@ -140,6 +140,56 @@ const checks: Record<string, () => void> = {
     assert.equal(toUploadPayload(week.slice(0, 1)).cornerAt, 0);
   },
 
+  '임시 저장을 되살리면 적던 그대로: 이름을 안 적은 식사 둘도 따로 남는다': () => {
+    const template = {
+      content: { meals: ['점심'], days: [] },
+    } as unknown as RestaurantTemplate;
+    const saved = [MON, TUE].map((date) =>
+      day(date, [corner('점심', '한식', ['밥'], { menuDetailsId: 1 })], 'v1'),
+    );
+    const base = buildWeek(new Date(2026, 9, 5), saved, template);
+    // 화면에서 하는 대로: 식사 둘을 더하고 첫째에 메뉴, 사진, 스티커를 넣는다
+    let week = addMeal(addMeal(toInputWeek(base, ['점심'])));
+    week = {
+      ...week,
+      days: week.days.map((d) => ({
+        ...d,
+        corners: d.corners.map((c) =>
+          c.mealId === 1
+            ? {
+                ...c,
+                cornerName: '분식',
+                lines: ['김밥', '라면'],
+                ...patchDetail(c, {
+                  menuDetailsImgUrl: `${PENDING_PHOTO}1`,
+                  dailyMenuCategory: '특식',
+                }),
+              }
+            : c,
+        ),
+      })),
+    };
+    const names = week.meals.map(({ name }) => name);
+    assert.deepEqual(names, ['점심', '', '']);
+    const written = week.days.map((d) => fromInputDay(d, week.meals));
+    const drafts = JSON.parse(JSON.stringify(written)) as adminMenu[];
+
+    // 모든 날을 적었을 때와 한 날만 남았을 때
+    const all = restoreDraft(base, drafts, names);
+    assert.deepEqual(all.conflicts, []);
+    assert.deepEqual(
+      all.week.meals.map(({ name }) => name),
+      names,
+    );
+    assert.deepEqual(
+      all.week.days.map((d) => fromInputDay(d, all.week.meals)),
+      drafts,
+    );
+    const one = restoreDraft(base, [drafts[0]], names);
+    assert.equal(one.week.meals.length, 3);
+    assert.deepEqual(fromInputDay(one.week.days[0], one.week.meals), drafts[0]);
+    assert.equal(one.week.days[1].corners.filter(({ mealId }) => mealId === 0).length, 1);
+  },
   'BR-MENU-0031 임시 저장한 날을 다른 사람이 고침·등록함·지움': () => {
     const template = {
       content: {

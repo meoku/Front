@@ -347,28 +347,37 @@ export const toInputWeek = (days: adminMenu[], templateMeals: string[]): InputWe
   // 그 주에 쓰는 식사만: 템플릿 차례 다음 그 주에만 있는 식사
   const names = templateMeals.filter((name) => present.includes(name));
   present.forEach((name) => !names.includes(name) && names.push(name));
-  const meals = names.map((name, id) => ({ id, name }));
-  return {
-    meals,
-    // 식사는 그 주 모든 날이 같이 쓴다. 그날 없는 식사는 가까운 날의 코너를 빈 줄로 채운다 (audit 77)
-    days: fillMissingMeals(
-      meals,
-      days.map((day) => ({
-        menuDate: day.menuDate,
-        holiday: day.holidayFg === 'Y',
-        source: day,
-        corners: (day.menuDetailsList ?? []).map((detail) => ({
-          mealId: names.indexOf(detail.mealName ?? ''),
-          cornerName: detail.menuDetailsName ?? '',
-          mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
-          lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
-          lineData: detail.subBridgeList,
-          detail,
-        })),
-      })),
-    ),
-  };
+  return inputWeekOf(
+    days,
+    names.map((name, id) => ({ id, name })),
+    ({ mealName }) => names.indexOf(mealName ?? ''),
+  );
 };
+
+const inputWeekOf = (
+  days: adminMenu[],
+  meals: DraftMeal[],
+  mealIdOf: (detail: adminMenuDetails, menuDate: string) => number,
+): InputWeek => ({
+  meals,
+  // 식사는 그 주 모든 날이 같이 쓴다. 그날 없는 식사는 가까운 날의 코너를 빈 줄로 채운다 (audit 77)
+  days: fillMissingMeals(
+    meals,
+    days.map((day) => ({
+      menuDate: day.menuDate,
+      holiday: day.holidayFg === 'Y',
+      source: day,
+      corners: (day.menuDetailsList ?? []).map((detail) => ({
+        mealId: mealIdOf(detail, day.menuDate),
+        cornerName: detail.menuDetailsName ?? '',
+        mainMealYn: detail.mainMealYn === 'N' ? 'N' : 'Y',
+        lines: detail.subBridgeList.map(({ menuItemName }) => menuItemName?.trim() ?? ''),
+        lineData: detail.subBridgeList,
+        detail,
+      })),
+    })),
+  ),
+});
 
 /** 서버 모양으로. 식사 차례대로 메인 → 사이드, 식사 번호는 그날 있는 식사 차례 */
 export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
@@ -408,11 +417,30 @@ export const restoreDraft = (
   draftDays: adminMenu[],
   meals: string[],
 ): { week: InputWeek; conflicts: string[] } => {
-  const kept = base.filter((day) => !draftDays.some(({ menuDate }) => menuDate === day.menuDate));
-  const days = [...kept, ...draftDays].sort((a, b) => a.menuDate.localeCompare(b.menuDate));
+  const isDraft = (menuDate: string) => draftDays.some((day) => day.menuDate === menuDate);
+  const days = [...base.filter(({ menuDate }) => !isDraft(menuDate)), ...draftDays].sort((a, b) =>
+    a.menuDate.localeCompare(b.menuDate),
+  );
+  const all = meals.map((name, id) => ({ id, name }));
+  // 적던 날은 이름이 아니라 식사 번호로 찾는다. 이름을 아직 안 적은 식사 둘이 하나로 합쳐지지 않게 한다
+  const mealIdOf = ({ mealName, mealOrder }: adminMenuDetails, menuDate: string) => {
+    const at = (mealOrder ?? 0) - 1;
+    if (isDraft(menuDate) && all[at]?.name === (mealName ?? '')) return at;
+    const same = all.find(({ name }) => name === (mealName ?? ''));
+    if (same) return same.id;
+    return all.push({ id: all.length, name: mealName ?? '' }) - 1;
+  };
+  const used = new Set(
+    days.flatMap(({ menuDate, menuDetailsList }) =>
+      (menuDetailsList ?? []).map((detail) => mealIdOf(detail, menuDate)),
+    ),
+  );
   return {
-    // shortcut: 이름이 같은 식사(이름을 아직 안 적은 식사 둘)는 하나로 합쳐진다. 문제가 되면 mealOrder 로 가른다
-    week: toInputWeek(days, [...new Set(meals)]),
+    week: inputWeekOf(
+      days,
+      all.filter(({ id }) => used.has(id)),
+      mealIdOf,
+    ),
     // 등록 안 한 날은 version 이 없어 등록·삭제도 같은 비교로 잡힌다
     conflicts: draftDays
       .filter((day) => day.version !== base.find((d) => d.menuDate === day.menuDate)?.version)
