@@ -32,7 +32,6 @@ const SearchSheet = ({ currentCode, onClose }: SheetProps) => {
     <CommunityDialog
       title="다른 식당 찾기"
       onClose={onClose}
-      closeButton
       css={[
         centerTitleCss,
         css`

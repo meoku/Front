@@ -259,7 +259,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
 
   if (served) {
     return (
-      <CommunityDialog title="전에 나온 메뉴예요" onClose={() => !pending && onClose()} closeButton>
+      <CommunityDialog title="전에 나온 메뉴예요" pending={pending} onClose={onClose}>
         <div
           css={css`
             margin-top: 20px;
@@ -291,8 +291,8 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
   return (
     <CommunityDialog
       title={post ? '제안 수정' : '메뉴 제안하기'}
-      onClose={() => !pending && onClose()}
-      closeButton={!post}
+      pending={pending}
+      onClose={onClose}
     >
       <div role="radiogroup" aria-label="제안 종류" css={typesCss}>
         {TYPES.map(({ key, label }) => (

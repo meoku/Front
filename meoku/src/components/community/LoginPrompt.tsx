@@ -4,7 +4,7 @@ import { isMobile } from 'react-device-detect';
 import { useNavigate } from 'react-router-dom';
 import { rememberReturnTo } from '../../utils/returnTo';
 import { buttonCss, primaryButtonCss } from './communityStyles';
-import CommunityDialog from './CommunityDialog';
+import CommunityDialog, { closeCss } from './CommunityDialog';
 
 interface LoginPromptProps {
   onClose: () => void;
@@ -79,20 +79,13 @@ const LoginPrompt = ({ onClose, replace = false, returnTo }: LoginPromptProps) =
         type="button"
         aria-label="닫기"
         onClick={onClose}
-        css={css`
-          position: absolute;
-          top: 4px;
-          right: 4px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 44px;
-          height: 44px;
-          padding: 0;
-          border: 0;
-          background: none;
-          cursor: pointer;
-        `}
+        css={[
+          closeCss,
+          css`
+            top: ${isMobile ? 8 : 4}px;
+            right: ${isMobile ? 8 : 4}px;
+          `,
+        ]}
       >
         <img src="/icClose.svg" alt="" width={36} height={36} />
       </button>

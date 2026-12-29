@@ -14,7 +14,6 @@ const MobileSheet = ({ notices }: { notices: NoticesState }) => (
   <CommunityDialog
     title="공지사항"
     onClose={() => notices.close()}
-    closeButton
     css={[
       centerTitleCss,
       css`
