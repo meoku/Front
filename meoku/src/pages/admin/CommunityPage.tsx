@@ -9,6 +9,7 @@ import AdminHeader from '../../components/admin/AdminHeader';
 import PostManager from '../../components/admin/community/PostManager';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import Loading from '../../components/common/Loading';
+import { failOffline } from '../../hooks/useCommunity';
 import { isAdmin, useAdminRestaurant } from '../../hooks/useMyAccount';
 
 const CommunityPage = () => {
@@ -17,6 +18,7 @@ const CommunityPage = () => {
     queryKey: ['communitySettings', restaurantId],
     queryFn: () => fetchCommunitySettings(restaurantId as number),
     enabled: restaurantId !== undefined,
+    ...failOffline,
   });
 
   const admin = Boolean(me && isAdmin(me));

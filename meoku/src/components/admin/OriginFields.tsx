@@ -251,7 +251,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
       {asking && (
         <AdminDialog
           title={`재료 ${chosen.length}개를 지울까요?`}
-          description="지운 뒤 [저장하기]를 눌러야 이용자 화면에서도 빠져요."
+          description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
           confirmText="지우기"
           danger
           onCancel={() => setAsking(false)}

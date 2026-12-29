@@ -42,6 +42,8 @@ export const fetchReports = async (restaurantId: number): Promise<Report[]> =>
 export const reportsQuery = (restaurantId?: number) => ({
   queryKey: ['adminCommunity', restaurantId, 'reports'],
   queryFn: () => fetchReports(restaurantId as number),
+  networkMode: 'always' as const, // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
+  refetchOnReconnect: true,
   enabled: restaurantId !== undefined,
 });
 

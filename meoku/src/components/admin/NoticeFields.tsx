@@ -298,7 +298,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
           {(endError || isEnded(draft.endDate, editor.today)) && (
             <FieldNote
               error={endError}
-              hint="이용자에게 안 보여요. 종료일을 바꾸면 다시 올라가요."
+              hint="종료일이 지나 이용자에게 안 보여요. 날짜를 바꾸면 다시 보여요."
               css={css`
                 padding: 0;
                 ${split &&

@@ -30,6 +30,7 @@ import {
 import { overText } from '../../components/common/LimitText';
 import Loading from '../../components/common/Loading';
 import { useAvailability } from '../../hooks/useAvailability';
+import { failOffline } from '../../hooks/useCommunity';
 import { useLocationEditor } from '../../hooks/useLocationEditor';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { myAccountQuery, useAdminRestaurant } from '../../hooks/useMyAccount';
@@ -130,7 +131,7 @@ const LocationSection = ({ restaurantId }: { restaurantId: number }) => {
         />
       ) : (
         <div css={[valueBoxCss, isMobile && mobileRowCss]}>
-          <span>{name ?? (editor.saved && '정한 위치가 없어요')}</span>
+          <span>{name ?? (editor.saved && '아직 위치를 정하지 않았어요')}</span>
           <AdminButton
             type="button"
             small
@@ -177,7 +178,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     setError(null);
     try {
       await changeRestaurantName(restaurantId, newName);
-      notify('저장 완료됐습니다', true);
+      notify('저장했어요', true);
       // 머리와 식당 관리의 이름도 새 이름으로
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
@@ -193,7 +194,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     // clipboard 가 아예 없는 브라우저도 있어 try 로 감싼다
     try {
       await navigator.clipboard.writeText(userAddress(info.addressCode));
-      notify('링크 복사 완료됐습니다', true);
+      notify('링크를 복사했어요', true);
     } catch {
       notify('링크를 복사하지 못했어요.');
     }
@@ -304,6 +305,7 @@ const RestaurantInfoPage = () => {
     queryKey: ['restaurantInfo', restaurantId],
     queryFn: () => fetchRestaurantInfo(restaurantId as number),
     enabled: restaurantId !== undefined,
+    ...failOffline,
   });
 
   let content: JSX.Element;

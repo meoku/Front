@@ -202,7 +202,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                     <BriefingPreview sheets={editor.sheets} index={editor.sheetIndex} />
                   </div>
                 ) : (
-                  <p css={emptyCss}>적은 게시글이 없어요</p>
+                  <p css={emptyCss}>아직 적은 내용이 없어요</p>
                 )}
               </GuideCard>
               <GuideCard title="메인 게시판 적기">
@@ -289,7 +289,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
       {leaving && (
         <AdminDialog
           title="저장하지 않은 내용이 있어요"
-          description="다른 것을 고르면 고친 내용이 사라져요."
+          description="이동하면 고친 내용이 사라져요."
           confirmText="저장 안 하고 이동"
           onCancel={() => setLeaving(null)}
           onConfirm={() => {

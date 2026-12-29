@@ -465,7 +465,7 @@ const BriefingFields = ({
                     `
                   }
                 >
-                  오른쪽 칸을 매주 한 칸씩 돌리기
+                  매주 오른쪽 칸의 순서 바꾸기
                 </label>
                 <ToggleSwitch
                   inputProps={{
@@ -521,7 +521,7 @@ const BriefingFields = ({
       {asking !== null && (
         <AdminDialog
           title={asking === 'sheet' ? '이 게시글을 지울까요?' : '이 줄을 지울까요?'}
-          description="지운 뒤 [저장하기]를 눌러야 이용자 화면에서도 빠져요."
+          description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
           confirmText="지우기"
           danger
           onCancel={() => setAsking(null)}

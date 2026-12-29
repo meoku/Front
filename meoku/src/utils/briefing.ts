@@ -177,9 +177,9 @@ export const checkSheets = (sheets: BriefingSheet[]): BriefingError[] =>
     if (extra !== undefined && !errors.some((e) => e.field === `left-${extra}`))
       add(`left-${extra}`, `${BRIEF_MAX.rows}줄까지 쓸 수 있어요.`);
     if (!rows.some(({ left, right }) => left || right))
-      add('left-0', '줄을 1개 이상 적어 주세요.', true);
+      add('left-0', '내용을 한 줄 이상 적어 주세요.', true);
     if (sheet.rotateYn === 'Y' && rows.filter(({ right }) => right).length < 2)
-      add('rotate', '매주 돌리기는 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있어요.');
+      add('rotate', '순서를 바꾸려면 오른쪽 칸을 두 줄 이상 적어 주세요.');
     return errors;
   });
 

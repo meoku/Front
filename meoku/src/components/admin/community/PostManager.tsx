@@ -16,6 +16,7 @@ import {
   setPostHidden,
 } from '../../../api/communityAdminApi';
 import { PostKind, SuggestionType } from '../../../api/communityApi';
+import { failOffline } from '../../../hooks/useCommunity';
 import { usePopupBack } from '../../../hooks/usePopupBack';
 import { getErrorMessage, getErrorStatus } from '../../../utils/apiError';
 import {
@@ -250,7 +251,7 @@ const PostDetail = ({
     data: post,
     error,
     refetch,
-  } = useQuery({ queryKey, queryFn: () => fetchAdminPost(restaurantId, postId) });
+  } = useQuery({ queryKey, queryFn: () => fetchAdminPost(restaurantId, postId), ...failOffline });
   const [pending, setPending] = useState(false);
   // 그사이 지워졌거나 최고 관리자가 숨겼으면 왼쪽의 두 목록도 다시 읽는다
   const lost = getErrorStatus(error) === 404 || post?.locked === true;
@@ -265,12 +266,12 @@ const PostDetail = ({
     if (missing) onMissing();
   }, [missing, onMissing]);
 
-  if (getErrorStatus(error) === 404) return <p css={emptyCss}>쓴 사람이 지운 {what}이에요</p>;
+  if (getErrorStatus(error) === 404) return <p css={emptyCss}>작성자가 삭제한 {what}이에요</p>;
   if (!post) return error ? <ErrorNotice onRetry={() => refetch()} /> : <Loading clickThrough />;
   // 보는 사이에 최고 관리자가 숨겼다
   if (post.locked) return <p css={emptyCss}>운영자가 숨긴 {what}이에요</p>;
 
-  /** 숨기기·되돌리기·[문제없음]. done 은 신고를 처리했을 때의 말. 답하기는 신고를 처리한 것이 아니다 */
+  /** 숨기기·숨김 해제·[문제없음]. done 은 신고를 처리했을 때의 말. 답하기는 신고를 처리한 것이 아니다 */
   const change = async (task: () => Promise<unknown>, done?: string) => {
     if (pending) return;
     setPending(true);
@@ -349,7 +350,7 @@ const PostDetail = ({
               margin-left: auto;
             `}
           >
-            {post.hiddenBy ? '되돌리기' : '숨기기'}
+            {post.hiddenBy ? '숨김 해제' : '숨기기'}
           </AdminButton>
         )}
       </div>
@@ -548,6 +549,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     queryKey: ['adminCommunity', restaurantId, 'posts', kind, listType ?? 'all'],
     queryFn: ({ pageParam }) => fetchAdminPosts(restaurantId, kind, listType, pageParam),
     enabled: tab !== 'reaction',
+    ...failOffline,
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,

@@ -8,6 +8,7 @@ import {
   searchLocations,
 } from '../api/restaurantApi';
 import { getErrorMessage } from '../utils/apiError';
+import { failOffline } from './useCommunity';
 
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 /** 입력이 이만큼 멈추면 찾는다 */
@@ -19,6 +20,7 @@ export const useLocationEditor = (restaurantId: number) => {
   const query = useQuery({
     queryKey,
     queryFn: () => fetchLocation(restaurantId),
+    networkMode: 'always', // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     gcTime: 0,
@@ -50,6 +52,7 @@ export const useLocationEditor = (restaurantId: number) => {
     queryKey: ['locationSearch', restaurantId, searchText],
     queryFn: () => searchLocations(restaurantId, searchText),
     enabled: searchText !== '',
+    ...failOffline,
     staleTime: 60 * 1000,
   });
 
@@ -66,7 +69,7 @@ export const useLocationEditor = (restaurantId: number) => {
       setChoice(undefined);
       // 다시 열면 새 동네 이름으로 시작한다
       setTyped(null);
-      notify('저장 완료됐습니다', true);
+      notify('저장했어요', true);
       // 이용자 화면의 날씨도 새로 받는다
       queryClient.invalidateQueries({ queryKey: ['publicWeather'] });
     },

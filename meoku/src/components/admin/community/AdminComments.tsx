@@ -14,6 +14,7 @@ import {
   writeRestaurantComment,
 } from '../../../api/communityAdminApi';
 import { useBottomBar } from '../../../hooks/useBottomBar';
+import { failOffline } from '../../../hooks/useCommunity';
 import { getErrorMessage } from '../../../utils/apiError';
 import { postTime, RESTAURANT_WRITER, writerName } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
@@ -82,6 +83,7 @@ const AdminComments = ({
   } = useQuery({
     queryKey: ['adminCommunity', restaurantId, 'comments', postId],
     queryFn: () => fetchAdminComments(restaurantId, postId),
+    ...failOffline,
   });
   const slot = `${writer}:${restaurantId}:${postId}:admin`;
   // 답글이나 수정 칸은 한 번에 하나만 연다
@@ -123,7 +125,7 @@ const AdminComments = ({
       document.getElementById(`comment-${focusId}`)?.scrollIntoView({ block: 'center' });
   }, [loaded, focusId]);
 
-  /** 숨기기·되돌리기·[문제없음] */
+  /** 숨기기·숨김 해제·[문제없음] */
   const change = (comment: AdminComment, task: () => Promise<void>, done?: string) =>
     run(async () => {
       await task();
@@ -167,7 +169,7 @@ const AdminComments = ({
             change(comment, () => setCommentHidden(restaurantId, commentId, !hiddenBy))
           }
         >
-          {hiddenBy ? '되돌리기' : '숨기기'}
+          {hiddenBy ? '숨김 해제' : '숨기기'}
         </AdminButton>
       )
     );

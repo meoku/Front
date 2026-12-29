@@ -64,7 +64,7 @@ const ReportStrip = ({ reports, hidden, pending, onHide, onClear }: ReportStripP
         margin-left: ${isMobile ? 0 : 'auto'};
       `}
     >
-      {hidden ? '계속 숨기기' : '숨기기'}
+      {hidden ? '숨김 유지' : '숨기기'}
     </AdminButton>
     <AdminButton type="button" small aria-disabled={pending} onClick={onClear}>
       문제없음

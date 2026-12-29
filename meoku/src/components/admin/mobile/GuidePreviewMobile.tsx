@@ -5,6 +5,7 @@ import { ReactNode, useState } from 'react';
 import { fetchCornerLikes } from '../../../api/communityApi';
 import { fetchCommunitySettings } from '../../../api/communityAdminApi';
 import { fetchTemplates, restaurantInfoQuery } from '../../../api/restaurantApi';
+import { failOffline } from '../../../hooks/useCommunity';
 import { GuideEditor, GuidePart } from '../../../hooks/useGuideEditor';
 import { weekDates } from '../../../utils/menuWeek';
 import ErrorNotice from '../../common/ErrorNotice';
@@ -60,15 +61,17 @@ interface GuidePreviewMobileProps {
 const GuidePreviewMobile = ({ restaurantId, editor, onPick }: GuidePreviewMobileProps) => {
   // 연 날의 주를 보여 준다
   const [today] = useState(() => new Date());
-  const info = useQuery(restaurantInfoQuery(restaurantId));
+  const info = useQuery({ ...restaurantInfoQuery(restaurantId), ...failOffline });
   const templates = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
     queryFn: () => fetchTemplates(restaurantId),
+    ...failOffline,
   });
   // 탭 줄과 코너의 추천 수도 이용자처럼 보인다. 못 받으면 그 자리만 빠진다
   const settings = useQuery({
     queryKey: ['communitySettings', restaurantId],
     queryFn: () => fetchCommunitySettings(restaurantId),
+    ...failOffline,
   });
   const addressCode = info.data?.addressCode;
   const week = weekDates(today);
@@ -76,6 +79,7 @@ const GuidePreviewMobile = ({ restaurantId, editor, onPick }: GuidePreviewMobile
     queryKey: ['previewCornerLikes', addressCode, week[0]],
     queryFn: () => fetchCornerLikes(addressCode as string, week[0], week[6]),
     enabled: addressCode !== undefined,
+    ...failOffline,
   });
   // 설정을 기다린다. 탭 줄이 늦게 끼어들면 식단표가 밀린다
   if (!info.data || !templates.data || settings.isPending) {

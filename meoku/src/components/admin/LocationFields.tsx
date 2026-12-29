@@ -135,7 +135,9 @@ const LocationFields = ({ editor, footer }: LocationFieldsProps) => {
               color: var(--color_05);
             `}
           >
-            {editor.searchFailed ? '찾지 못했어요. 다시 적어 주세요.' : '찾는 동네가 없어요'}
+            {editor.searchFailed
+              ? '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'
+              : '검색 결과가 없어요'}
           </p>
         )}
       </div>

@@ -11,6 +11,7 @@ import {
 } from '../../../api/communityAdminApi';
 import { formatDate, getWeekOfMonth } from '../../../utils/dateUtils';
 import { weekDates } from '../../../utils/menuWeek';
+import { failOffline } from '../../../hooks/useCommunity';
 import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import { emptyCss } from '../../community/communityStyles';
@@ -189,10 +190,12 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
     queryFn: () => fetchCornerReactions(restaurantId, from, to),
     // 주를 넘기는 동안 목록이 비었다 차며 번쩍이지 않게 한다
     placeholderData: keepPreviousData,
+    ...failOffline,
   });
   const menus = useQuery({
     queryKey: ['adminCommunity', restaurantId, 'menuReactions'],
     queryFn: () => fetchMenuReactions(restaurantId),
+    ...failOffline,
   });
   const move = (days: number) =>
     setDate((prev) => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + days));
@@ -255,7 +258,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
               opacity: ${corners.isPlaceholderData ? 0.4 : 1};
             `}
           >
-            {days.length === 0 && <p css={emptyCss}>이 주에는 아직 없어요.</p>}
+            {days.length === 0 && <p css={emptyCss}>이 주에는 추천받은 코너가 없어요.</p>}
             {days.map((day) => (
               <div key={day}>
                 <h3
@@ -284,7 +287,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
             <Loading clickThrough />
           )
         ) : menus.data.length === 0 ? (
-          <p css={emptyCss}>아직 없어요.</p>
+          <p css={emptyCss}>아직 좋아요를 받은 메뉴가 없어요.</p>
         ) : (
           <table aria-label="메뉴마다 좋아요" css={tableCss}>
             <colgroup>
@@ -295,7 +298,7 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
             </colgroup>
             <thead>
               <tr>
-                {['메뉴', '누른 사람', '나온 횟수', '마지막 나온 날'].map((name) => (
+                {['메뉴', '좋아요', '나온 횟수', '최근 나온 날'].map((name) => (
                   <th key={name} scope="col">
                     {name}
                   </th>

@@ -238,7 +238,7 @@ const BubbleField = ({
               </p>
             )}
             {other && replaces && <p css={lineCss}>저장하면 이 공지로 바뀌어요.</p>}
-            {endless && <p css={lineCss}>종료일이 없어 끌 때까지 계속 떠요.</p>}
+            {endless && <p css={lineCss}>종료일이 없어서 직접 끌 때까지 계속 보여요.</p>}
           </div>
         )}
       </div>
