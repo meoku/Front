@@ -1,6 +1,6 @@
 // 댓글·답글을 쓰거나 고치는 칸. 적던 내용은 이 탭에 지켜 둔다 (REQ-0015)
 import { css } from '@emotion/react';
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { useDraft } from '../../hooks/useDraft';
 import { FieldNote, NearCount, overCss, overText } from '../common/LimitText';
@@ -18,9 +18,12 @@ interface CommentFormProps {
   /** 넘기면 [취소]가 생긴다 */
   onCancel?: () => void;
   autoFocus?: boolean;
-  /** 모바일 화면 아래에 붙은 한 줄 칸 */
+  /** 모바일 화면 아래에 붙은 칸. 한 줄에서 네 줄까지 는다 */
   bar?: boolean;
 }
+
+const BAR_LINE = 44;
+const BAR_MAX = BAR_LINE + 24 * 3;
 
 const wideCss = css`
   flex: 0 0 100%;
@@ -44,6 +47,14 @@ const CommentForm = ({
   const over = overText(content.trim(), maxLength);
   const ready = content.trim() !== '' && content.trim() !== initial && !over && !pending;
 
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!bar || !field) return;
+    field.style.height = `${BAR_LINE}px`;
+    field.style.height = `${Math.min(field.scrollHeight + 2, BAR_MAX)}px`;
+  }, [bar, content]);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
@@ -60,7 +71,7 @@ const CommentForm = ({
       onSubmit={submit}
       css={css`
         display: flex;
-        align-items: ${bar ? 'center' : 'flex-end'};
+        align-items: flex-end;
         gap: 8px;
         ${over && 'flex-wrap: wrap;'}
         ${!bar && 'margin-top: 12px;'}
@@ -68,6 +79,7 @@ const CommentForm = ({
       `}
     >
       <textarea
+        ref={fieldRef}
         aria-label={label}
         placeholder={label}
         aria-invalid={Boolean(over)}
@@ -87,7 +99,7 @@ const CommentForm = ({
           `,
           bar &&
             css`
-              height: 44px;
+              height: ${BAR_LINE}px;
               padding: 9px 12px;
             `,
           over && overCss,
@@ -107,7 +119,13 @@ const CommentForm = ({
           취소
         </button>
       )}
-      <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
+      <button
+        type="submit"
+        disabled={!ready}
+        // 등록해도 키보드가 내려가지 않아 이어서 쓸 수 있다
+        onMouseDown={(e) => bar && e.preventDefault()}
+        css={[buttonCss, primaryButtonCss]}
+      >
         {submitText}
       </button>
       {!(isMobile && !bar) && over && <FieldNote id={`${id}-over`} error={over} css={wideCss} />}

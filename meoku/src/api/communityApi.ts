@@ -127,7 +127,7 @@ export interface Comment {
   parentId: number | null;
   /** 탈퇴했거나 식당 댓글이면 null */
   nickname: string | null;
-  /** 식당 이름으로 쓴 댓글 */
+  /** 식당 관리자로 쓴 댓글 */
   restaurant: boolean;
   content: string | null;
   createdDate: string | null;

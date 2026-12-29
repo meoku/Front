@@ -1,4 +1,4 @@
-// 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004). 그 식당의 관리자는 식당 이름으로 단다
+// 글 아래의 댓글과 대댓글 (SCR-COMMUNITY-0002, BR-COMMUNITY-0004). 그 식당의 관리자는 "식당 관리자"로 단다
 import { css, Global } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -21,7 +21,8 @@ import { useComments, useMemberAction } from '../../hooks/useCommunity';
 import { useManagedRestaurant } from '../../hooks/useManagedRestaurant';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
-import { hiddenNotice, postTime, writerName } from '../../utils/postText';
+import { hiddenNotice, postTime, RESTAURANT_WRITER, writerName } from '../../utils/postText';
+import { useBottomBar } from '../../hooks/useBottomBar';
 import ErrorNotice from '../common/ErrorNotice';
 import Loading from '../common/Loading';
 import CommentForm from './CommentForm';
@@ -34,16 +35,12 @@ import {
   commentCss,
   commentTextCss,
   restaurantNameCss,
-  themeTagCss,
   goneCss,
   metaCss,
   panelCss,
   textareaCss,
   textButtonCss,
 } from './communityStyles';
-
-/** 화면 아래에 붙은 칸의 높이. 떠 있는 버튼과 맨 아래 배너가 --bottom-bar 만큼 비킨다 */
-const BAR_HEIGHT = 69;
 
 /** 쓰는 칸은 한 번에 하나만 연다 */
 type Open = { kind: 'reply' | 'edit'; commentId: number } | null;
@@ -81,9 +78,10 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
   const [pending, setPending] = useState(false);
   // 새로 단 댓글은 맨 끝에 있다. 붙은 칸이나 화면 밖에 가려지지 않게 그 자리를 보인다
   const endRef = useRef<HTMLDivElement>(null);
+  const { barRef, inset, bottom, show } = useBottomBar();
   const [written, setWritten] = useState(0);
   useEffect(() => {
-    if (written) endRef.current?.scrollIntoView({ block: 'nearest' });
+    if (written && endRef.current) show(endRef.current);
   }, [written]);
   const comments = data?.pages.flatMap(({ items }) => items) ?? [];
 
@@ -178,12 +176,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
       <CommentForm
         key={slot}
         slot={slot}
-        label={
-          !manager
-            ? '댓글 쓰기'
-            : // 좁은 칸에서는 긴 식당 이름이 잘린다
-              `${isMobile ? '식당' : restaurant.restaurantName} 이름으로 댓글 달기`
-        }
+        label={manager ? `${RESTAURANT_WRITER}로 댓글 달기` : '댓글 쓰기'}
         submitText={manager && !isMobile ? '식당 댓글 달기' : '등록'}
         maxLength={manager && RESTAURANT_COMMENT_MAX}
         bar={isMobile}
@@ -219,7 +212,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
   const lastLineId = last ? (last.replies.at(-1) ?? last).commentId : undefined;
 
   const renderComment = (comment: Comment, reply: boolean) => {
-    const name = comment.restaurant ? restaurant.restaurantName : writerName(comment.nickname);
+    const name = comment.restaurant ? RESTAURANT_WRITER : writerName(comment.nickname);
     // 식당 댓글은 누가 달았든 그 식당의 관리자가 고치고 지운다 (관리 화면과 같다)
     const mine = manager ? comment.restaurant : comment.mine;
     const isOpen = (kind: 'reply' | 'edit') =>
@@ -241,7 +234,6 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
             <>
               <div css={metaCss}>
                 <b css={comment.restaurant && restaurantNameCss}>{name}</b>
-                {comment.restaurant && <span css={themeTagCss}>식당 답변</span>}
                 <span>{postTime(comment.createdDate as string)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {mine && (
@@ -332,7 +324,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           <div css={commentCss(true)}>
             <CommentForm
               slot={`${slot}:reply:${comment.commentId}`}
-              label={manager ? `${name}님에게 식당 이름으로 답글` : `${name}님에게 답글`}
+              label={manager ? `${name}님에게 ${RESTAURANT_WRITER}로 답글` : `${name}님에게 답글`}
               maxLength={manager && RESTAURANT_COMMENT_MAX}
               submitText="등록"
               autoFocus
@@ -345,6 +337,8 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     );
   };
 
+  const empty = !!data && count === 0 && comments.length === 0;
+
   return (
     <section
       aria-label="댓글"
@@ -352,7 +346,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
         panelCss,
         css`
           margin-top: ${isMobile ? 12 : 16}px;
-          padding: ${isMobile ? '18px 16px 4px' : '24px 40px 28px'};
+          padding: ${isMobile ? `18px 16px ${empty ? 18 : 4}px` : '24px 40px 28px'};
         `,
       ]}
     >
@@ -377,15 +371,18 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
       ) : (
         comments.map((comment) => renderComment(comment, false))
       )}
-      <div
-        ref={endRef}
-        css={css`
-          /* 모바일은 아래에 붙은 칸과 떠 있는 먹구·말풍선 위로 새 댓글이 보이게 한다 */
-          scroll-margin-bottom: ${isMobile
-            ? 'calc(var(--bottom-bar, 0px) + var(--mascot-space, 12px))'
-            : '12px'};
-        `}
-      />
+      {empty && (
+        <p
+          css={css`
+            margin-top: 12px;
+            font-size: var(--font_size_14);
+            color: var(--color_05);
+          `}
+        >
+          아직 댓글이 없어요.
+        </p>
+      )}
+      <div ref={endRef} />
       {hasNextPage && (
         <div
           css={css`
@@ -409,11 +406,12 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
           ? // 답글을 쓰거나 고치는 동안은 숨는다
             !open && (
               <div
+                ref={barRef}
+                style={{ bottom }}
                 css={css`
                   position: fixed;
                   z-index: 15;
                   right: 0;
-                  bottom: 0;
                   left: 0;
                   box-sizing: border-box;
                   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
@@ -421,17 +419,12 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                   background: var(--background_color_02);
                 `}
               >
-                <Global
-                  styles={{
-                    ':root': {
-                      '--bottom-bar': `calc(${BAR_HEIGHT}px + env(safe-area-inset-bottom))`,
-                    },
-                  }}
-                />
                 {writeBox}
               </div>
             )
           : writeBox)}
+      {/* 맨 아래까지 내리면 마지막 댓글이 이만큼 위에 온다 (CommunityLayout) */}
+      {isMobile && <Global styles={{ ':root': { '--bottom-bar': `${inset}px` } }} />}
       {reporting && (
         <ReportDialog pending={pending} onCancel={() => setReporting(null)} onReport={report} />
       )}

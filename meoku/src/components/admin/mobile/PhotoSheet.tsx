@@ -7,10 +7,13 @@ import CommunityDialog from '../../community/CommunityDialog';
 import { ERROR } from '../adminStyles';
 
 const sheetCss = css`
-  padding: 8px 0 20px;
+  padding: 0 0 20px;
+  /* 줄이 창 폭을 꽉 채운다. 손잡이 줄의 바깥 여백이 남으면 옆으로 넘친다 */
+  & > [data-sheet-bar] {
+    margin: 0;
+  }
   & > h2 {
-    padding: 12px 20px 8px;
-    line-height: 1.3;
+    padding: 0 20px 8px;
   }
 `;
 
