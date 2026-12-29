@@ -61,6 +61,12 @@ const MainPage = ({ restaurant, canSwitch, edit, corners }: MainPageProps) => {
       css={css`
         width: 100%;
         min-width: 1240px;
+        ${!editing &&
+        `
+          display: flex;
+          flex-direction: column;
+          min-height: 100vh;
+        `}
       `}
     >
       {isLoading && <Loading clickThrough={!editing} />}
@@ -133,7 +139,11 @@ const MainPage = ({ restaurant, canSwitch, edit, corners }: MainPageProps) => {
             css={css`
               display: flex;
               justify-content: center;
-              margin-top: 10px;
+              box-sizing: border-box;
+              width: 100%;
+              max-width: var(--layout_content_width);
+              margin: 10px auto 0;
+              padding: 0 10px;
             `}
           >
             <ErrorNotice onRetry={() => refetch()} />
@@ -151,7 +161,14 @@ const MainPage = ({ restaurant, canSwitch, edit, corners }: MainPageProps) => {
         </Dim>
       )}
       {edit?.origin ?? <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} />}
-      <SiteFooter dim={editing} weatherSource={showWeather} />
+      {/* 식단이 짧아도 배너는 화면 맨 아래까지 닿는다 */}
+      <div
+        css={css`
+          margin-top: auto;
+        `}
+      >
+        <SiteFooter dim={editing} weatherSource={showWeather} />
+      </div>
       {notices.view?.kind === 'list' && <NoticeSheet notices={notices} />}
     </div>
   );

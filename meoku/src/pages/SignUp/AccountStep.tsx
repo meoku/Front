@@ -18,7 +18,7 @@ import { useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
 import { EMAIL_MAX, isEmail } from '../../utils/email';
 import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
-import { overLimit } from '../../utils/textLimit';
+import { overText } from '../../components/common/LimitText';
 import ProfilePart, { useProfilePart } from './ProfilePart';
 import { useSignUp } from './signUpContext';
 
@@ -135,7 +135,7 @@ const AccountStep = () => {
     wasConfirmed.current = emailToken !== '';
   }, [emailToken]);
 
-  const idError = overLimit(id, 20) ?? errors.id;
+  const idError = overText(id, 20) ?? errors.id;
   const idNotice: Notice | null = idError ? { state: 'err', text: idError } : ID_NOTICES[idStatus];
   const passwordNotice: Notice | null = !password
     ? null
@@ -151,7 +151,7 @@ const AccountStep = () => {
         ? { state: 'good', text: '비밀번호가 일치합니다.' }
         : { state: 'err', text: '비밀번호가 일치하지 않습니다.' };
 
-  const emailError = overLimit(email.trim(), EMAIL_MAX) ?? errors.email;
+  const emailError = overText(email.trim(), EMAIL_MAX) ?? errors.email;
   const shownEmailNotice: Notice | null = emailError
     ? { state: 'err', text: emailError }
     : emailToken

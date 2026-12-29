@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { checkAvailable, fetchNewNickname, Profile } from '../../api/authApi';
 import { AvailabilityStatus, useAvailability } from '../../hooks/useAvailability';
 import { getErrorMessage } from '../../utils/apiError';
-import { overLimit } from '../../utils/textLimit';
+import { overText } from '../common/LimitText';
 import { fieldCss, msgCss } from '../admin/adminStyles';
 import RestaurantPicker from './RestaurantPicker';
 import TextField, {
@@ -125,7 +125,7 @@ export const NicknameField = ({
   };
 
   const nicknameError =
-    overLimit(value, 12) ??
+    overText(value, 12) ??
     error ??
     (status === 'taken'
       ? '이미 쓰고 있는 닉네임이에요.'

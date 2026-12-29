@@ -3,7 +3,13 @@ import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
-import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
+import {
+  BRIEF_MAX,
+  BRIEF_TEXT_LIMIT,
+  BriefingError,
+  BriefingSheet,
+  isTextSheet,
+} from '../../utils/briefing';
 import { FieldNote } from '../common/LimitText';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
@@ -339,7 +345,7 @@ const BriefingFields = ({
               <FieldNote
                 id={errorId('text')}
                 error={errorOf('text')?.message}
-                hint={`한 줄에 ${BRIEF_MAX.line}자씩 ${BRIEF_MAX.rows}줄까지 쓸 수 있어요.`}
+                hint={BRIEF_TEXT_LIMIT}
                 css={noteCss}
               />
             </>

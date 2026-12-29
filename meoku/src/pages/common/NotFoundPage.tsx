@@ -1,46 +1,44 @@
 import { css } from '@emotion/react';
 import { Link } from 'react-router-dom';
-import icNav from '../../assets/icNav.png';
 import { buttonCss, primaryButtonCss } from '../../components/community/communityStyles';
 
-const NotFoundPage = () => {
-  return (
-    <div
+const NotFoundPage = () => (
+  <main
+    css={css`
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-height: 100vh;
+      padding: 24px 16px;
+    `}
+  >
+    <img src="/icMain.png" alt="" width={57} height={63} />
+    <h1
       css={css`
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        width: 100vw;
-        font-size: 1rem; /* 변경: 텍스트 크기 조정 */
-        margin: 0 auto;
-        &:hover {
-          color: pink;
-        }
+        margin: 12px 0 24px;
+        font-size: var(--font_size_20);
+        font-weight: var(--font_weight_bold);
+        line-height: 26px;
+        color: var(--color_06);
       `}
     >
-      <img
-        css={css`
-          width: 20rem;
-        `}
-        src={icNav}
-        alt="image"
-      />
-      존재하지 않는 페이지 입니다.
-      <Link
-        to="/"
-        css={[
-          buttonCss,
-          primaryButtonCss,
-          css`
-            margin-top: 24px;
-            text-decoration: none;
-          `,
-        ]}
-      >
-        식단표로 가기
-      </Link>
-    </div>
-  );
-};
+      없는 페이지예요
+    </h1>
+    <Link
+      to="/"
+      css={[
+        buttonCss,
+        primaryButtonCss,
+        css`
+          text-decoration: none;
+        `,
+      ]}
+    >
+      식단표로 가기
+    </Link>
+  </main>
+);
+
 export default NotFoundPage;

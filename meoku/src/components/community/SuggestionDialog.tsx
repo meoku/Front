@@ -43,7 +43,7 @@ const TYPES: { key: SuggestionType; label: string }[] = [
 /** 화면 위쪽 탭과 같은 모양. 고른 탭의 주황 선이 회색 선에 겹친다 */
 const typesCss = css`
   display: flex;
-  gap: ${isMobile ? 22 : 32}px;
+  gap: ${isMobile ? 20 : 32}px;
   height: ${isMobile ? 45 : 53}px;
   margin: 4px 0 -1px;
   box-shadow: inset 0 -1px 0 var(--color_03);
@@ -344,9 +344,11 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           <>
             <div css={fieldLabelCss}>
               <label htmlFor={fieldId}>먹고 싶은 메뉴</label>
-              <span>
-                {name.trim().length}/{MAX_NAME}
-              </span>
+              {!nameOver && (
+                <span>
+                  {name.trim().length}/{MAX_NAME}
+                </span>
+              )}
             </div>
             <input
               id={fieldId}
@@ -378,9 +380,11 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           ]}
         >
           <label htmlFor={`${id}-reason`}>이유 (선택)</label>
-          <span>
-            {reason.trim().length}/{MAX_REASON}
-          </span>
+          {!reasonOver && (
+            <span>
+              {reason.trim().length}/{MAX_REASON}
+            </span>
+          )}
         </div>
         <textarea
           id={`${id}-reason`}

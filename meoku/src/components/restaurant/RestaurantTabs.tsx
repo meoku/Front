@@ -36,7 +36,7 @@ export const mobileTabCss = css`
   display: flex;
   flex: none;
   align-items: center;
-  padding: 0 2px;
+  padding: 0 3px;
   font-size: var(--font_size_14);
   color: var(--color_05);
   white-space: nowrap;
@@ -77,7 +77,7 @@ const RestaurantTabs = ({ restaurant, current, mobile = false }: RestaurantTabsP
         box-sizing: border-box;
         display: flex;
         flex: none;
-        gap: 22px;
+        gap: 20px;
         width: 100%;
         height: 44px;
         padding: 0 16px;

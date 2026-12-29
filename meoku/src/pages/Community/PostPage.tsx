@@ -181,7 +181,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
         {deleting && (
           <ConfirmDialog
             title="글을 삭제할까요?"
-            description="댓글도 함께 지워져요."
+            description="댓글도 함께 삭제돼요."
             confirmText="삭제"
             pending={pending}
             onCancel={() => setDeleting(false)}

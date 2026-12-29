@@ -2,12 +2,11 @@ import styled from '@emotion/styled';
 import { formatDate, getWeekOfMonth } from '../../utils/dateUtils';
 import { useEffect, useRef } from 'react';
 import { css } from '@emotion/react';
-import leftarrow from '../../assets/leftarrow.svg';
 import Slider from 'react-slick';
 import { useRecoilState } from 'recoil';
 import { selectedDayState } from '../../store/atoms/time';
 import { TextB20 } from '../common/Text';
-import rightarrow from '../../assets/rightarrow.svg';
+import WeekArrow from '../common/WeekArrow';
 import MobileTopBar from './MobileTopBar';
 import { PublicRestaurant } from '../../api/publicApi';
 import { useNewTagIds } from '../../hooks/useNewTagIds';
@@ -145,8 +144,13 @@ const SliderContainer = styled.div`
 
 const SliderContent = styled.div`
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   overflow-y: auto;
+  > * {
+    flex-shrink: 0;
+  }
   /* 옆으로 밀기는 요일만 바꾼다. slick 의 같은 설정은 따로 스크롤되는 이 칸까지 닿지 않아, 브라우저가 뒤로 가기로 받는다 */
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
@@ -225,11 +229,25 @@ const MobileApp = ({ restaurant, canSwitch, corners, edit }: MobileAppProps) => 
 
   // 원산지·배너는 하루 식단 맨 아래에 있다. 식단을 못 불러와도 보인다
   const bottom = (
-    <div data-day-part>
+    <div
+      data-day-part
+      css={css`
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+      `}
+    >
       {edit?.origin ?? (
         <OriginNote rows={restaurant.origin} date={restaurant.originUpdatedDate} mobile />
       )}
-      <SiteFooter mobile dim={editing} weatherSource={hasTemperature(weather)} />
+      {/* 식단이 짧아도 배너는 화면 맨 아래까지 닿는다 */}
+      <div
+        css={css`
+          margin-top: auto;
+        `}
+      >
+        <SiteFooter mobile dim={editing} weatherSource={hasTemperature(weather)} />
+      </div>
     </div>
   );
 
@@ -300,9 +318,7 @@ const MobileApp = ({ restaurant, canSwitch, corners, edit }: MobileAppProps) => 
           </Dim>
           <Dim on={editing}>
             <MobileDay>
-              <img
-                src={leftarrow}
-                alt="arrowImg"
+              <WeekArrow
                 onClick={() => {
                   // 지난 주는 기본 규칙대로 마지막 운영일이 골라진다 (기존: 금요일)
                   setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000));
@@ -313,15 +329,15 @@ const MobileApp = ({ restaurant, canSwitch, corners, edit }: MobileAppProps) => 
                 <TextB20
                   css={css`
                     color: var(--color_01);
+                    white-space: nowrap;
                     cursor: pointer;
                   `}
                 >
                   {getWeekOfMonth(date)}
                 </TextB20>
               </div>
-              <img
-                src={rightarrow}
-                alt="arrowImg"
+              <WeekArrow
+                next
                 onClick={() => {
                   // 다음 주는 기본 규칙대로 첫 운영일이 골라진다 (기존: 월요일)
                   setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000));
@@ -378,7 +394,7 @@ const MobileApp = ({ restaurant, canSwitch, corners, edit }: MobileAppProps) => 
             >
               <div
                 css={css`
-                  padding: 0 16px;
+                  padding: 12px 16px 0;
                 `}
               >
                 <ErrorNotice onRetry={() => refetch()} />

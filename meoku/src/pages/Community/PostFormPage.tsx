@@ -171,9 +171,11 @@ const PostForm = ({ writer, post }: PostFormProps) => {
         >
           <div css={fieldLabelCss}>
             <label htmlFor={`${id}-title`}>제목</label>
-            <span>
-              {title.trim().length}/{MAX_TITLE}
-            </span>
+            {!titleOver && (
+              <span>
+                {title.trim().length}/{MAX_TITLE}
+              </span>
+            )}
           </div>
           <input
             id={`${id}-title`}
@@ -196,7 +198,7 @@ const PostForm = ({ writer, post }: PostFormProps) => {
             ]}
           >
             <label htmlFor={`${id}-content`}>내용</label>
-            <span>{content.trim().length.toLocaleString()}/1,000</span>
+            {!contentOver && <span>{content.trim().length.toLocaleString()}/1,000</span>}
           </div>
           <textarea
             id={`${id}-content`}
