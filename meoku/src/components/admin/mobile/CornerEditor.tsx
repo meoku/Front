@@ -30,6 +30,7 @@ import { overText } from '../../common/LimitText';
 import { ERROR } from '../adminStyles';
 import Toast from '../Toast';
 import { bottomBarCss } from './mobileStyles';
+import PhotoFailed from './PhotoFailed';
 import PhotoSlot from './PhotoSlot';
 import StickerSheet from './StickerSheet';
 
@@ -447,6 +448,8 @@ const Editor = ({
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [cornerIndex]);
 
+  // 사진 실패 안내가 목록 맨 위에 끼어들면 적던 칸이 밀린다
+  const photoState = input.photos.stateOf(corner).state;
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -454,7 +457,7 @@ const Editor = ({
     list.style.touchAction =
       list.scrollHeight > list.clientHeight ? 'pan-y pinch-zoom' : 'pinch-zoom';
     reveal(focusedLine());
-  }, [height, lines]);
+  }, [height, lines, photoState]);
 
   // 아이폰이 적는 칸을 보이려고 화면을 밀었으면 되돌린다
   useEffect(() => {
@@ -554,6 +557,14 @@ const Editor = ({
         css={listCss}
         style={{ borderTopColor: scrolled ? 'var(--color_02)' : undefined }}
       >
+        <PhotoFailed
+          input={input}
+          menuDate={menuDate}
+          cornerIndex={cornerIndex}
+          css={css`
+            margin: 4px 0 16px;
+          `}
+        />
         <form onSubmit={onSubmit}>
           <ul>
             {lines.map((line, index) => {
@@ -625,6 +636,7 @@ const Editor = ({
         </form>
       </div>
       <div
+        data-bottom-bar
         css={[
           bottomBarCss,
           css`
@@ -651,23 +663,13 @@ const Editor = ({
           }}
           css={nextCss}
         >
-          {next ? '다음 코너' : '다 적었어요'}
+          {next ? '다음 코너' : '완료'}
         </button>
       </div>
-      {/* 뒤 화면의 알림은 이 화면에 가린다. 여기서 생기는 것(사진 알림과 [되돌리기])은 여기에 띄운다 */}
+      {/* 뒤 화면의 알림은 이 화면에 가린다. 여기서 생기는 것은 여기에 띄운다 */}
       {notice && !notice.persist && (
-        <Toast
-          key={notice.id}
-          done={notice.done}
-          hasAction={Boolean(notice.action)}
-          onClose={closeNotice}
-        >
+        <Toast key={notice.id} done={notice.done} onClose={closeNotice}>
           {notice.text}
-          {notice.action && (
-            <button type="button" onClick={notice.action.run}>
-              {notice.action.label}
-            </button>
-          )}
         </Toast>
       )}
       {stickerOpen && (

@@ -269,7 +269,7 @@ export const ConfirmDialog = ({
       >
         {description}
       </p>
-      <div css={dialogButtonsCss}>
+      <div data-bottom-bar css={dialogButtonsCss}>
         <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
           {cancelText}
         </button>

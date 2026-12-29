@@ -108,7 +108,7 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
 
   const { photos, reusable } = input;
   const place = { menuDate, cornerIndex };
-  const { state, url } = photos.stateOf(corner);
+  const { state, url, message, refused } = photos.stateOf(corner);
   const failed = state === 'failed';
   const canReuse = corner.mainMealYn === 'N' && !failed;
   const used =
@@ -116,10 +116,8 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
   const title = reusing
     ? '전에 올린 사진'
     : failed
-      ? '다시 올리기'
-      : state === 'none'
-        ? '사진 넣기'
-        : '사진 바꾸기';
+      ? '사진을 올리지 못했어요'
+      : { none: '사진 넣기', ready: '사진 바꾸기', sending: '사진 올리는 중' }[state];
 
   const done = (work: () => void) => () => {
     work();
@@ -177,6 +175,17 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
         </ul>
       ) : (
         <>
+          {failed && (
+            <p
+              css={css`
+                margin: 0 20px 8px;
+                font-size: var(--font_size_14);
+                color: ${ERROR};
+              `}
+            >
+              {message}
+            </p>
+          )}
           {url && (
             <img
               src={url}
@@ -186,12 +195,23 @@ const PhotoSheet = ({ input, menuDate, cornerIndex, onClose }: PhotoSheetProps) 
                 css`
                   width: calc(100% - 40px);
                   margin: 4px 20px 8px;
+                  ${state !== 'ready' && 'opacity: 0.4;'}
+                  ${failed && 'filter: grayscale(1);'}
                 `,
               ]}
             />
           )}
-          {failed && (
-            <button type="button" css={rowCss} onClick={done(() => photos.retry(place))}>
+          {failed && !refused && (
+            <button
+              type="button"
+              css={[
+                rowCss,
+                css`
+                  font-weight: var(--font_weight_bold);
+                `,
+              ]}
+              onClick={done(() => photos.retry(place))}
+            >
               다시 올리기
             </button>
           )}

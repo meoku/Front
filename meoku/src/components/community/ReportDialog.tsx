@@ -71,7 +71,7 @@ const ReportDialog = ({ pending, onCancel, onReport }: ReportDialogProps) => {
           </label>
         ))}
       </div>
-      <div css={dialogButtonsCss}>
+      <div data-bottom-bar css={dialogButtonsCss}>
         <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
           취소
         </button>

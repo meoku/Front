@@ -245,7 +245,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
             variant="card"
           />
         </div>
-        <div css={dialogButtonsCss}>
+        <div data-bottom-bar css={dialogButtonsCss}>
           <button type="button" onClick={retype} css={buttonCss}>
             다른 메뉴 적기
           </button>
@@ -269,7 +269,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           <p css={suggestionNameCss}>{served.name}</p>
           <EncoreLine served={served.lastServed} />
         </div>
-        <div css={dialogButtonsCss}>
+        <div data-bottom-bar css={dialogButtonsCss}>
           <button type="button" disabled={pending} onClick={retype} css={buttonCss}>
             다른 메뉴 적기
           </button>
@@ -397,7 +397,7 @@ const SuggestionDialog = ({ writer, post, onClose, onSaved, onExpired }: Suggest
           ]}
         />
         <FieldNote id={`${id}-reason-note`} error={reasonOver} css={noteInGapCss} />
-        <div css={dialogButtonsCss}>
+        <div data-bottom-bar css={dialogButtonsCss}>
           {/* 모바일의 새 제안은 X로 닫는다 */}
           {(post || !isMobile) && (
             <button type="button" disabled={pending} onClick={cancel} css={buttonCss}>

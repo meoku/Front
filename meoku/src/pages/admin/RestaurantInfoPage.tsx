@@ -136,7 +136,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     setError(null);
     try {
       await changeRestaurantName(restaurantId, newName);
-      notify('저장 완료됐습니다', true);
+      notify('저장했어요', true);
       // 머리와 식당 관리의 이름도 새 이름으로
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
@@ -151,7 +151,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
   const copyAddress = () =>
     navigator.clipboard
       .writeText(userAddress(info.addressCode))
-      .then(() => notify('링크 복사 완료됐습니다', true))
+      .then(() => notify('링크를 복사했어요', true))
       .catch(() => notify('링크를 복사하지 못했어요.'));
 
   return (
