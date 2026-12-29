@@ -170,7 +170,7 @@ export const segmentCss = css`
   }
 `;
 
-/** 식당 이름으로 쓴 댓글의 이름 */
+/** 식당 관리자로 쓴 댓글의 이름 */
 export const restaurantNameCss = css`
   && {
     color: var(--color_01_text);

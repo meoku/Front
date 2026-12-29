@@ -69,6 +69,13 @@ export const usePosts = (
     initialPageParam: undefined as number | undefined,
     getNextPageParam: ({ items, hasMore }) =>
       hasMore ? items[items.length - 1]?.postId : undefined,
+    // 순서나 종류를 바꾸면 새 목록이 올 때까지 보던 것을 둔다. 다른 사람이 보던 것은 쓰지 않는다
+    placeholderData: (shown, before) =>
+      before?.queryKey[1] === addressCode &&
+      before.queryKey.at(-1) === viewer &&
+      shown?.pages[0].items.length
+        ? shown
+        : undefined,
     enabled: ready,
     retry,
     ...failOffline,

@@ -13,6 +13,7 @@ import {
   tagCss,
   themeTagCss,
 } from '../../community/communityStyles';
+import { RESTAURANT_WRITER } from '../../../utils/postText';
 import { panelCss } from '../adminStyles';
 
 const TEXT = {
@@ -24,7 +25,7 @@ const TEXT = {
   },
   BOARD: {
     intro: '이용자가 식당에 하고 싶은 말이나\n질문을 자유롭게 써요.',
-    todo: '이 탭에 글이 모여요.\n식당 이름으로 댓글을 달고, 문제가 있는 글은 숨겨요.',
+    todo: '이 탭에 글이 모여요.\n식당 관리자로 댓글을 달고, 문제가 있는 글은 숨겨요.',
     userTab: '게시판',
   },
 };
@@ -176,7 +177,7 @@ const POSTS = [
   { title: '식혜 리필되나요', answered: false, writer: '고소한참깨죽', likes: 2, comments: 0 },
 ];
 
-const SuggestionPreview = ({ restaurantName }: { restaurantName: string }) => (
+const SuggestionPreview = () => (
   <>
     <div css={toolCss}>
       <span css={[segmentCss, pickedCss]}>인기순</span>
@@ -220,7 +221,7 @@ const SuggestionPreview = ({ restaurantName }: { restaurantName: string }) => (
                 `,
               ]}
             >
-              <b>{restaurantName}</b>
+              <b>{RESTAURANT_WRITER}</b>
               {answer}
             </p>
             <p
@@ -394,11 +395,7 @@ const CommunityIntro = ({ kind, settings, restaurantName }: CommunityIntroProps)
             )}
             <b>{restaurantName}</b>
           </div>
-          {kind === 'SUGGESTION' ? (
-            <SuggestionPreview restaurantName={restaurantName} />
-          ) : (
-            <BoardPreview />
-          )}
+          {kind === 'SUGGESTION' ? <SuggestionPreview /> : <BoardPreview />}
         </div>
       </div>
     </section>

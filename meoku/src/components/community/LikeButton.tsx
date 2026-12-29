@@ -138,6 +138,10 @@ const VARIANTS = {
       margin-top: ${isMobile ? 20 : 24}px;
       font-size: var(--font_size_14);
       font-weight: var(--font_weight_bold);
+      /* 한 자리 수여도 하트와 수가 버튼 가운데에 온다 */
+      & > span:last-of-type {
+        min-width: 0;
+      }
     `,
     button: css`
       padding: 0 18px;

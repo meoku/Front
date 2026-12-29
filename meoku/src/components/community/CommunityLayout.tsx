@@ -18,11 +18,13 @@ import { pageCss } from './communityStyles';
 interface CommunityLayoutProps {
   tab: Exclude<RestaurantTab, 'menu'>;
   children: ReactNode;
+  /** 휴대폰에서 쓰는 칸이 아래에 붙는 화면. 읽던 글과 칸 사이에 배너가 끼지 않게 뺀다 */
+  bottomBar?: boolean;
   /** 글쓰기는 로그아웃하기 전에 쓰던 글을 먼저 치운다 */
   onLogout?: () => void;
 }
 
-const CommunityLayout = ({ tab, children, onLogout }: CommunityLayoutProps) => {
+const CommunityLayout = ({ tab, children, bottomBar = false, onLogout }: CommunityLayoutProps) => {
   const { restaurant, canSwitch } = useRestaurant();
   const notices = useNotices(restaurant.addressCode);
 
@@ -31,6 +33,7 @@ const CommunityLayout = ({ tab, children, onLogout }: CommunityLayoutProps) => {
     return <Navigate to={`/restaurants/${restaurant.addressCode}`} replace />;
   }
 
+  const barOnly = bottomBar && isMobile;
   const name = <RestaurantName restaurant={restaurant} canSwitch={canSwitch} mobile={isMobile} />;
   return (
     <div
@@ -73,12 +76,13 @@ const CommunityLayout = ({ tab, children, onLogout }: CommunityLayoutProps) => {
           pageCss,
           css`
             flex: 1 0 auto;
+            ${barOnly && 'padding-bottom: calc(var(--bottom-bar, 0px) + 12px);'}
           `,
         ]}
       >
         {children}
       </main>
-      <SiteFooter mobile={isMobile} />
+      {!barOnly && <SiteFooter mobile={isMobile} />}
       {(isMobile ? notices.view : notices.view?.kind === 'list') && (
         <NoticeSheet notices={notices} mobile={isMobile} />
       )}

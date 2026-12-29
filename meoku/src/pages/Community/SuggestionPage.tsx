@@ -12,6 +12,7 @@ import LikeButton from '../../components/community/LikeButton';
 import LoginPrompt from '../../components/community/LoginPrompt';
 import MoreMenu from '../../components/community/MoreMenu';
 import ReportDialog from '../../components/community/ReportDialog';
+import SortButtons from '../../components/community/SortButtons';
 import SuggestionDialog from '../../components/community/SuggestionDialog';
 import SuggestionTypeSelect from '../../components/community/SuggestionTypeSelect';
 import {
@@ -21,7 +22,6 @@ import {
   metaCss,
   panelCss,
   primaryButtonCss,
-  segmentCss,
   suggestionNameCss,
   suggestionReasonCss,
   tagCss,
@@ -44,6 +44,7 @@ import {
   emptySuggestions,
   hiddenNotice,
   postDay,
+  RESTAURANT_WRITER,
   TYPE_PARAMS,
   typeOfParam,
   writerName,
@@ -138,6 +139,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     data,
     error,
     isPending,
+    isPlaceholderData,
     refetch,
     hasNextPage,
     fetchNextPage,
@@ -167,7 +169,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
   const others = data?.pages
     .flatMap(({ items }) => items)
     .filter(({ postId }) => topMissing || postId !== top.data?.postId);
-  const listed = recent ? others : others?.slice(0, count);
+  const listed = recent && !isPlaceholderData ? others : others?.slice(0, count);
 
   const arrivedAt = useRef(openedId);
   useEffect(() => {
@@ -269,7 +271,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           )}
           {post.answerText && (
             <p css={answerCss}>
-              <b>{restaurant.restaurantName}</b>
+              <b>{RESTAURANT_WRITER}</b>
               {post.answerText}
             </p>
           )}
@@ -319,7 +321,12 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           name={post.title}
           count={post.likeCount}
           liked={post.liked}
-          onToggle={canTry && !post.hidden ? () => act(() => toggleLike(post)) : undefined}
+          // 새 목록을 기다리는 동안 보이는 옛 목록은 눌러도 바뀌지 않는다
+          onToggle={
+            canTry && !post.hidden
+              ? () => !isPlaceholderData && act(() => toggleLike(post))
+              : undefined
+          }
           variant="card"
         />
       </li>
@@ -392,7 +399,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             )}
           </div>
         )}
-        {isFetchingNextPage && <Loading clickThrough />}
+        {(isFetchingNextPage || isPlaceholderData) && <Loading clickThrough />}
       </>
     );
   };
@@ -406,22 +413,10 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             gap: ${isMobile ? 4 : 8}px;
           `}
         >
-          <button
-            type="button"
-            aria-pressed={!recent}
-            onClick={() => show(undefined, { byRecent: false })}
-            css={segmentCss}
-          >
-            인기순
-          </button>
-          <button
-            type="button"
-            aria-pressed={recent}
-            onClick={() => show(undefined, { byRecent: true })}
-            css={segmentCss}
-          >
-            최신순
-          </button>
+          <SortButtons
+            popular={!recent}
+            onChange={(popular) => show(undefined, { byRecent: !popular })}
+          />
           <SuggestionTypeSelect
             type={type}
             onChange={(next) => {

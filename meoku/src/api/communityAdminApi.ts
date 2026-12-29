@@ -128,7 +128,7 @@ export const fetchAdminComments = async (
 /** 식당 댓글의 글자 수. 회원 댓글은 300자다 (BR-COMMUNITY-0004) */
 export const RESTAURANT_COMMENT_MAX = 500;
 
-/** 식당 이름으로 단다 */
+/** "식당 관리자"로 단다 */
 export const writeRestaurantComment = async (
   restaurantId: number,
   postId: number,

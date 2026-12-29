@@ -208,7 +208,7 @@ const PostPage = () => {
   const [expired, setExpired] = useState(false);
 
   return (
-    <CommunityLayout tab="board">
+    <CommunityLayout tab="board" bottomBar>
       <div css={toolCss}>
         <button
           type="button"
