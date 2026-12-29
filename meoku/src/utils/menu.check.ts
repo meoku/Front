@@ -14,6 +14,7 @@ import {
   toInputWeek,
   toUploadPayload,
 } from './menuWeek';
+import { bubbleProblem } from './bubble';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
@@ -369,6 +370,16 @@ const checks: Record<string, () => void> = {
     const savedAt = new Date(2026, 8, 30, 14, 20).getTime();
     const now = new Date(2026, 9, 1, 9, 0).getTime();
     assert.equal(resumeText(MON, savedAt, now), '10월 1주, 어제 14:20까지 적었어요.');
+  },
+
+  '말풍선은 80자, 5줄까지': () => {
+    assert.equal(bubbleProblem('가'.repeat(80)), undefined);
+    assert.match(bubbleProblem('가'.repeat(81))!, /80자/);
+    assert.equal(bubbleProblem('1\n2\n3\n4\n5\n'), undefined);
+    assert.match(bubbleProblem('1\n2\n3\n4\n5\n6')!, /5줄/);
+    // 굵게, 목록 표시와 링크 주소는 세지 않는다
+    const link = `\uFDD7https://a.test/${'x'.repeat(100)}\uFDD8${'가'.repeat(76)}\uFDD9`;
+    assert.equal(bubbleProblem(`- \uFDD0굵게\uFDD0 ${link}`), undefined);
   },
 };
 

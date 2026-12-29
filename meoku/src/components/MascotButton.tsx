@@ -8,10 +8,17 @@ import { PublicNotice, PublicRestaurant } from '../api/publicApi';
 import meokuFloatingButton from '../assets/meoku_floating_button.png';
 import { useNotices } from '../hooks/useNotices';
 import { usePopupBack } from '../hooks/usePopupBack';
-import { BUBBLE_TEXT_WIDTH, isBubbleClosed, rememberBubbleClosed } from '../utils/bubble';
+import {
+  BUBBLE_TEXT_WIDTH,
+  isBubbleClosed,
+  isSameBubble,
+  rememberBubbleClosed,
+} from '../utils/bubble';
 import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { restaurantTabs } from '../utils/restaurantTabs';
 import ServicePrepareModal from './modal/ServicePrepareModal';
+import { srOnlyCss } from './admin/guideStyles';
+import BubbleText from './notice/BubbleText';
 import { BellIcon } from './notice/NoticeBell';
 import NoticeSheet from './notice/NoticeSheet';
 
@@ -55,6 +62,8 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [bubbleButton, setBubbleButton] = useState<HTMLButtonElement | null>(null);
+  const [bubbleHeight, setBubbleHeight] = useState(0);
   const [closed, setClosed] = useState<PublicNotice | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -104,15 +113,19 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
     };
   }, [menuOpen]);
 
+  // 글꼴이 늦게 오거나 화면을 돌리면 말풍선 높이가 그린 뒤에 바뀐다
+  useEffect(() => {
+    if (!bubbleButton) return;
+    const observer = new ResizeObserver(() => setBubbleHeight(bubbleButton.offsetHeight));
+    observer.observe(bubbleButton);
+    return () => observer.disconnect();
+  }, [bubbleButton]);
+
   const hidden = isWriting(pathname) || typing;
   const bubble = notices.notices.find(({ bubbleText }) => bubbleText);
   const showBubble =
     bubble !== undefined &&
-    !(
-      bubble.noticeId === closed?.noticeId &&
-      bubble.bubbleText === closed.bubbleText &&
-      !isEnded(closed.endDate, seoulToday())
-    ) &&
+    !(closed && isSameBubble(bubble, closed) && !isEnded(closed.endDate, seoulToday())) &&
     !isBubbleClosed(bubble);
   const closeBubble = () => {
     if (!bubble) return;
@@ -149,7 +162,9 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
     <>
       {!isWriting(pathname) && (
         // 끝까지 내리면 먹구와 말풍선이 아무것도 가리지 않게 맨 아래를 비운다 (SiteFooter)
-        <Global styles={{ ':root': { '--mascot-space': showBubble ? '168px' : '88px' } }} />
+        <Global
+          styles={{ ':root': { '--mascot-space': showBubble ? `${98 + bubbleHeight}px` : '88px' } }}
+        />
       )}
       {!hidden && (
         <div
@@ -227,8 +242,8 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
             >
               <button
                 type="button"
+                ref={setBubbleButton}
                 data-bubble-open
-                aria-label={`공지: ${bubble.bubbleText?.replace('\n', ' ')}`}
                 aria-haspopup="dialog"
                 onClick={() => {
                   closeBubble();
@@ -240,16 +255,15 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
                   box-sizing: border-box;
                   display: block;
                   width: ${BUBBLE_WIDTH}px;
+                  /* 가로로 든 휴대폰처럼 낮은 화면에서 위로 넘치지 않는다 */
+                  max-height: calc(100vh - ${BOTTOM + SIZE + 32}px);
+                  overflow: hidden;
                   pointer-events: auto;
                   padding: 14px 36px 14px 40px;
                   border: 0;
                   border-radius: 12px;
                   background: var(--bubble);
                   font-family: inherit;
-                  font-size: var(--font_size_14);
-                  font-weight: var(--font_weight_medium);
-                  line-height: 21px;
-                  text-align: left;
                   color: var(--color_06);
                   cursor: pointer;
                   &:focus-visible {
@@ -263,19 +277,11 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
                     width: 20px;
                     height: 20px;
                   }
-                  /* 어느 글꼴에서도 세 줄이 되지 않는다 */
-                  > span {
-                    display: block;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: pre;
-                  }
                 `}
               >
                 <BellIcon />
-                {bubble.bubbleText
-                  ?.split('\n')
-                  .map((line, index) => <span key={index}>{line}</span>)}
+                <span css={srOnlyCss}>공지: </span>
+                <BubbleText {...bubble} />
               </button>
               <button
                 type="button"

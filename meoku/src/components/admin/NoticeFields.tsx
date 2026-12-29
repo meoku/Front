@@ -14,6 +14,7 @@ import {
 import { isMobile } from 'react-device-detect';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { usePopupBack } from '../../hooks/usePopupBack';
+import { BUBBLE_LINES, BUBBLE_MAX, bubbleProblem } from '../../utils/bubble';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
 import { isEnded } from '../../utils/noticeEnd';
@@ -238,6 +239,13 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
 
   const { draft } = editor;
   const endError = errorOf('end')?.message;
+  // 말풍선 때문에 넘친 까닭은 말풍선 아래에 적는다. 내용 아래에는 얼마나 줄일지만 보인다
+  const bubbleCount =
+    draft.bubbleOn && bubbleProblem(draft.content)
+      ? editor.contentText.length > BUBBLE_MAX
+        ? `${editor.contentText.length.toLocaleString()}/${BUBBLE_MAX}자 (말풍선을 켠 동안)`
+        : `${editor.contentText.split('\n').length}/${BUBBLE_LINES}줄 (말풍선을 켠 동안)`
+      : undefined;
   // 공지가 이용자에게 어떻게 보일지 정하는 묶음
   const settings = (
     <div
@@ -324,19 +332,16 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
           <ToggleSwitch
             id={`${id}-bubble`}
             checked={draft.bubbleOn}
-            onToggle={editor.setBubbleOn}
+            onToggle={(bubbleOn) => editor.setDraft((prev) => ({ ...prev, bubbleOn }))}
           />
         </div>
       </div>
       {draft.bubbleOn && (
         <BubbleField
-          // 다른 공지를 고르면 앞 공지에서 뜬 안내를 버린다
-          key={editor.loads}
-          value={draft.bubbleText}
-          onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
-          error={errorOf('bubble')?.message}
+          title={draft.title}
+          content={draft.content}
           other={editor.otherBubble?.title}
-          replaces={!endError}
+          replaces={!endError && !bubbleCount}
           endless={!draft.endDate}
           reserve={panel}
         />
@@ -398,8 +403,8 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       </Suspense>
       <FieldNote
         id={`${id}-err-content`}
-        error={errorOf('content')?.message}
-        hint={`${editor.contentText.length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
+        error={bubbleCount ?? errorOf('content')?.message}
+        hint={`${editor.contentText.length.toLocaleString()}/${(draft.bubbleOn ? BUBBLE_MAX : NOTICE_MAX.content).toLocaleString()}자`}
         css={noteCss}
       />
       {(panel || split) && settings}

@@ -27,12 +27,12 @@ const runStyle = ({ bold, underline, color, size }: Run): CSSProperties => ({
   fontSize: size && TEXT_SIZE[size],
 });
 
-const Runs = ({ runs }: { runs: Run[] }) =>
+const Runs = ({ runs, compact }: { runs: Run[]; compact?: boolean }) =>
   runs.map((run, i) => (
-    <span key={i} style={runStyle(run)}>
+    <span key={i} style={runStyle(compact ? { ...run, size: undefined } : run)}>
       {(run.url ? [{ text: run.text, link: true }] : splitLinks(run.text)).map(
         ({ text, link }, k) =>
-          link ? (
+          link && !compact ? (
             <a
               key={k}
               href={run.url ?? text}
@@ -49,8 +49,14 @@ const Runs = ({ runs }: { runs: Run[] }) =>
     </span>
   ));
 
+interface RichTextProps {
+  value: string;
+  /** 글자 크기를 하나로 하고 링크를 걸지 않는다. 버튼 안(먹구 말풍선)에 쓴다 */
+  compact?: boolean;
+}
+
 /** 줄바꿈을 지키는 상자(white-space: pre-wrap) 안에 쓴다 */
-const RichText = ({ value }: { value: string }) => {
+const RichText = ({ value, compact }: RichTextProps) => {
   const lines = parseRichText(value);
   const blocks: ReactNode[] = [];
   for (let i = 0; i < lines.length; ) {
@@ -68,7 +74,7 @@ const RichText = ({ value }: { value: string }) => {
         >
           {group.map(({ runs }, k) => (
             <li key={k}>
-              <Runs runs={runs} />
+              <Runs runs={runs} compact={compact} />
             </li>
           ))}
         </List>
@@ -76,7 +82,7 @@ const RichText = ({ value }: { value: string }) => {
         <div key={from}>
           {group.map(({ runs }, k) => (
             <Fragment key={k}>
-              <Runs runs={runs} />
+              <Runs runs={runs} compact={compact} />
               {/* 마지막 빈 줄은 줄바꿈이 하나 더 있어야 보인다 */}
               {(k < group.length - 1 || !runs.length) && '\n'}
             </Fragment>
