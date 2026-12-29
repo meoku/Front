@@ -119,6 +119,9 @@ const useAboveBottom = (ref: RefObject<HTMLElement>) => {
   return spot;
 };
 
+/** 지금 떠 있는 알림을 닫는다. 한 화면의 다른 곳에서 띄운 알림과 겹치지 않게 한다 */
+let closeShown: (() => void) | null = null;
+
 /**
  * 잠깐 겹쳐 떴다 사라지는 알림. 아래 내용을 밀지 않는다.
  * 마우스를 올리거나 안의 링크에 초점이 있는 동안은 사라지지 않는다.
@@ -135,6 +138,16 @@ const Toast = ({
   const [held, setHeld] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const spot = useAboveBottom(ref);
+
+  // 새 알림이 뜨면 앞의 것은 사라진다. 저절로 사라지지 않는 알림은 남는다
+  useEffect(() => {
+    if (persist) return;
+    closeShown?.();
+    closeShown = onClose;
+    return () => {
+      if (closeShown === onClose) closeShown = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (held || persist) return;
