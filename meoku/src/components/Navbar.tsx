@@ -41,6 +41,12 @@ const onCss = css`
   color: var(--color_01);
 `;
 
+/** 아직 준비 중인 메뉴 */
+const preparingCss = css`
+  color: var(--color_04);
+  cursor: pointer;
+`;
+
 /** 맨 윗줄 오른쪽의 로그인 자리 */
 const accountCss = css`
   max-width: 200px;
@@ -138,20 +144,14 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                css={[
-                  menuItemCss,
-                  css`
-                    color: var(--color_04);
-                    cursor: pointer;
-                  `,
-                ]}
+                css={[menuItemCss, preparingCss]}
               >
                 맛집지도
               </button>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                css={[menuItemCss, menuButtonCss]}
+                css={[menuItemCss, preparingCss]}
               >
                 AI추천
               </button>
