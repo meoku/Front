@@ -153,6 +153,7 @@ const BoardList = ({ popular }: { popular: boolean }) => {
     data,
     error,
     isPending,
+    isPlaceholderData,
     refetch,
     hasNextPage,
     fetchNextPage,
@@ -168,7 +169,7 @@ const BoardList = ({ popular }: { popular: boolean }) => {
   }
 
   const all = data.pages.flatMap(({ items }) => items);
-  const posts = popular ? all.slice(0, count) : all;
+  const posts = popular || isPlaceholderData ? all.slice(0, count) : all;
   const hasMore = popular ? all.length > count : hasNextPage;
   return (
     <>
@@ -212,7 +213,7 @@ const BoardList = ({ popular }: { popular: boolean }) => {
           )}
         </div>
       )}
-      {isFetchingNextPage && <Loading clickThrough />}
+      {(isFetchingNextPage || isPlaceholderData) && <Loading clickThrough />}
     </>
   );
 };

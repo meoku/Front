@@ -139,6 +139,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     data,
     error,
     isPending,
+    isPlaceholderData,
     refetch,
     hasNextPage,
     fetchNextPage,
@@ -168,7 +169,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
   const others = data?.pages
     .flatMap(({ items }) => items)
     .filter(({ postId }) => topMissing || postId !== top.data?.postId);
-  const listed = recent ? others : others?.slice(0, count);
+  const listed = recent && !isPlaceholderData ? others : others?.slice(0, count);
 
   const arrivedAt = useRef(openedId);
   useEffect(() => {
@@ -320,7 +321,12 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           name={post.title}
           count={post.likeCount}
           liked={post.liked}
-          onToggle={canTry && !post.hidden ? () => act(() => toggleLike(post)) : undefined}
+          // 새 목록을 기다리는 동안 보이는 옛 목록은 눌러도 바뀌지 않는다
+          onToggle={
+            canTry && !post.hidden
+              ? () => !isPlaceholderData && act(() => toggleLike(post))
+              : undefined
+          }
           variant="card"
         />
       </li>
@@ -393,7 +399,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             )}
           </div>
         )}
-        {isFetchingNextPage && <Loading clickThrough />}
+        {(isFetchingNextPage || isPlaceholderData) && <Loading clickThrough />}
       </>
     );
   };
