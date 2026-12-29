@@ -4,9 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ReactNode, useState } from 'react';
 import ServicePrepareModal from './modal/ServicePrepareModal';
 import { logout } from '../api/authApi';
+import { AdminLinkButton } from './admin/AdminButton';
 import ProfileMenu from './auth/ProfileMenu';
 import Dim from './common/Dim';
 import { useMember } from '../hooks/useMember';
+import { homePathOf } from '../hooks/useMyAccount';
 import { useAccountMenu } from '../hooks/useAccountMenu';
 import { rememberReturnTo } from '../utils/returnTo';
 
@@ -37,6 +39,12 @@ const menuItemCss = css`
 const onCss = css`
   font-weight: var(--font_weight_bold);
   color: var(--color_01);
+`;
+
+/** 아직 준비 중인 메뉴 */
+const preparingCss = css`
+  color: var(--color_04);
+  cursor: pointer;
 `;
 
 /** 맨 윗줄 오른쪽의 로그인 자리 */
@@ -76,7 +84,7 @@ interface NavbarProps {
 const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: NavbarProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
-  const { status } = useMember();
+  const { status, me } = useMember();
   const menu = useAccountMenu();
   // 메인 화면 고치기의 미리보기는 늘 비로그인 모습이다
   const account = dim ? 'guest' : status;
@@ -136,20 +144,14 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                css={[
-                  menuItemCss,
-                  css`
-                    color: var(--color_04);
-                    cursor: pointer;
-                  `,
-                ]}
+                css={[menuItemCss, preparingCss]}
               >
                 맛집지도
               </button>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                css={[menuItemCss, menuButtonCss]}
+                css={[menuItemCss, preparingCss]}
               >
                 AI추천
               </button>
@@ -168,6 +170,7 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
               <div
                 css={css`
                   display: flex;
+                  align-items: center;
                   gap: 20px;
                 `}
               >
@@ -189,7 +192,19 @@ const Navbar = ({ children, tabs, bell, dim = false, onLogout = logout }: Navbar
                     </button>
                   </>
                 )}
-                {!dim && menu && <ProfileMenu {...menu} onLogout={onLogout} />}
+                {account === 'admin' && me && (
+                  <AdminLinkButton to={homePathOf(me)} small>
+                    관리 화면
+                  </AdminLinkButton>
+                )}
+                {!dim && menu && (
+                  <ProfileMenu
+                    {...menu}
+                    // 관리자의 [관리 화면]은 바로 왼쪽에 있다
+                    items={account === 'admin' ? [] : menu.items}
+                    onLogout={onLogout}
+                  />
+                )}
               </div>
             </Dim>
           </div>

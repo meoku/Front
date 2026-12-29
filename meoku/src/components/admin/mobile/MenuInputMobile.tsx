@@ -12,6 +12,7 @@ import { tagCss } from '../../community/communityStyles';
 import AdminDialog from '../AdminDialog';
 import { ERROR } from '../adminStyles';
 import type { MenuInputViewProps } from '../MenuInputPc';
+import OffKindPicker from '../OffKindPicker';
 import TemplateSelect from '../TemplateSelect';
 import Toast from '../Toast';
 import WeekPicker from '../WeekPicker';
@@ -95,6 +96,17 @@ const dayRowCss = css`
     height: 6px;
     border-radius: 50%;
     background: var(--color_01);
+  }
+  & i[data-failed] {
+    top: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: ${ERROR};
+    font-size: 11px;
+    font-style: normal;
+    line-height: 14px;
+    color: #fff;
   }
 `;
 
@@ -333,8 +345,8 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
         </div>
       ) : (
         <>
-          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이라 바꿀 수 없다 (BR-MENU-0016) */}
-          {saved.data && !registered && (
+          {/* 등록한 날이 있는 주는 그 템플릿으로 깔린 것이라 바꿀 수 없다 (BR-MENU-0016). 하나뿐이면 고를 것이 없다 */}
+          {saved.data && !registered && templates.length > 1 && (
             <div
               css={css`
                 padding: 8px 16px 0;
@@ -370,9 +382,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                       <span>{nameOf(menuDate)[0]}</span>
                       <span>{md(menuDate)}</span>
                       {(changed || noPhoto) && (
-                        <i
-                          style={noPhoto ? { width: 10, height: 10, background: ERROR } : undefined}
-                        />
+                        <i data-failed={noPhoto || undefined}>{noPhoto && '!'}</i>
                       )}
                     </button>
                   );
@@ -436,13 +446,14 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                         padding-right: 8px;
                       `}
                     >
-                      공휴일
+                      휴일
                     </label>
                     <ToggleSwitch
                       id="menu-holiday"
-                      label={`${nameOf(day.menuDate)} 공휴일`}
+                      label={`${nameOf(day.menuDate)} 휴일`}
                       checked={day.holiday}
-                      onToggle={(holiday) => updateDay(day.menuDate, { holiday })}
+                      // 껐다 켜면 공휴일부터
+                      onToggle={(holiday) => updateDay(day.menuDate, { holiday, closed: false })}
                     />
                   </div>
                   {isRegistered(day.menuDate) && (
@@ -462,17 +473,11 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                   )}
                 </div>
                 {day.holiday ? (
-                  <p
-                    css={css`
-                      padding: 28px 0;
-                      font-size: 15px;
-                      font-weight: var(--font_weight_bold);
-                      text-align: center;
-                      color: var(--color_05);
-                    `}
-                  >
-                    공휴일
-                  </p>
+                  <OffKindPicker
+                    day={nameOf(day.menuDate)}
+                    closed={day.closed}
+                    onChange={(closed) => updateDay(day.menuDate, { closed })}
+                  />
                 ) : day.corners.length === 0 ? (
                   <p css={emptyCss}>{NO_CORNER}</p>
                 ) : (

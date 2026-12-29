@@ -1,7 +1,6 @@
-import leftarrow from '../assets/leftarrow.svg';
-import rightarrow from '../assets/rightarrow.svg';
 import { css } from '@emotion/react';
 import { TextB20 } from './common/Text';
+import WeekArrow from './common/WeekArrow';
 import { useRecoilState } from 'recoil';
 import timeState from '../store/atoms/time';
 import { getWeekOfMonth } from '../utils/dateUtils';
@@ -27,14 +26,10 @@ const Day = ({ time, showArrows = true, showLabel = true, fixedDate }: DayProps)
       `}
     >
       {showArrows && (
-        <img
-          src={leftarrow}
+        <WeekArrow
           css={css`
-            width: 34px;
-            height: 34px;
-            margin-left: 2.4rem;
-            margin-right: 1.625rem;
-            cursor: pointer;
+            margin-left: calc(2.4rem - 5px);
+            margin-right: calc(1.625rem - 5px);
           `}
           onClick={() => setDate(new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000))}
         />
@@ -85,14 +80,11 @@ const Day = ({ time, showArrows = true, showLabel = true, fixedDate }: DayProps)
         </div>
       </div>
       {showArrows && (
-        <img
-          src={rightarrow}
+        <WeekArrow
+          next
           css={css`
-            width: 34px;
-            height: 34px;
-            margin-left: 1.625rem;
-            margin-right: 2.5rem;
-            cursor: pointer;
+            margin-left: calc(1.625rem - 5px);
+            margin-right: calc(2.5rem - 5px);
           `}
           onClick={() => setDate(new Date(date.getTime() + 7 * 24 * 60 * 60 * 1000))}
         />

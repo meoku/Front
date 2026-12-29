@@ -143,7 +143,7 @@ export const NoticeStatus = ({ notices }: { notices: NoticesState }) => {
           padding: 12px;
         `}
       >
-        <ErrorNotice onRetry={() => notices.refetch()} />
+        <ErrorNotice plain onRetry={() => notices.refetch()} />
       </div>
     );
   if (!notices.isPending && notices.notices.length === 0)

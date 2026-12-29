@@ -23,6 +23,7 @@ const ServicePrepareModal = ({ isOpen, onClose }: ServicePrepareModalProps) => {
       >
         <img
           src="/icMain.png"
+          alt=""
           css={css`
             width: 57px;
             height: 63px;
@@ -51,23 +52,38 @@ const ServicePrepareModal = ({ isOpen, onClose }: ServicePrepareModalProps) => {
             font-weight: normal;
             position: absolute;
             top: 164px;
+            padding: 0 16px;
+            word-break: keep-all;
             font-size: 14px;
           `}
         >
-          보다 나은 서비스 제공을 위해, 페이지 준비중입니다.
-          <br />
+          보다 나은 서비스 제공을 위해, 페이지 준비중입니다. <br />
           새로운 서비스로 곧 다시 인사드리겠습니다.
         </p>
-        <img
-          src={icClose}
+        <button
+          type="button"
+          aria-label="닫기"
+          onClick={onClose}
           css={css`
             position: absolute;
-            top: 10px;
-            right: 10px;
+            top: 6px;
+            right: 6px;
+            width: 44px;
+            height: 44px;
+            padding: 4px;
+            border: 0;
+            background: none;
             cursor: pointer;
           `}
-          onClick={onClose}
-        />
+        >
+          <img
+            src={icClose}
+            alt=""
+            css={css`
+              display: block;
+            `}
+          />
+        </button>
       </div>
     </Modal>
   );

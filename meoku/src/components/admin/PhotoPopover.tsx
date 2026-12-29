@@ -152,7 +152,7 @@ const PhotoPopover = ({
           `}
         >
           <button type="button" onClick={onRemove} css={buttonCss}>
-            사진 빼기
+            사진 삭제
           </button>
           <button type="button" data-autofocus onClick={onChange} css={buttonCss}>
             바꾸기

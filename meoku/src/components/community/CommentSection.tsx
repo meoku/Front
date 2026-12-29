@@ -366,7 +366,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
             margin: 12px 0;
           `}
         >
-          <ErrorNotice onRetry={() => refetch()} />
+          <ErrorNotice plain onRetry={() => refetch()} />
         </div>
       ) : (
         comments.map((comment) => renderComment(comment, false))

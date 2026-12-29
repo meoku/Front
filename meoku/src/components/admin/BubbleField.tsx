@@ -1,16 +1,15 @@
-// 공지 고치는 칸의 먹구 말풍선: 이용자가 볼 크기의 말풍선 안에 바로 적는다 (SCR-NOTICE-0005, BR-NOTICE-0011)
+// 공지 고치는 칸의 먹구 말풍선: 이용자가 볼 크기로 미리 보인다 (SCR-NOTICE-0005, BR-NOTICE-0011)
 import { css } from '@emotion/react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import meokuFloatingButton from '../../assets/meoku_floating_button.png';
-import { BUBBLE_LINE, BUBBLE_TEXT_WIDTH, fitBubble } from '../../utils/bubble';
+import { BUBBLE_LINES, BUBBLE_MAX, BUBBLE_TEXT_WIDTH, bubbleProblem } from '../../utils/bubble';
 import { FieldNote } from '../common/LimitText';
+import BubbleText from '../notice/BubbleText';
 import { BellIcon } from '../notice/NoticeBell';
 
 interface BubbleFieldProps {
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
+  title: string;
+  content: string;
   /** 지금 떠 있는 다른 공지의 제목 */
   other?: string;
   /** 저장하면 그것 대신 뜬다 */
@@ -42,53 +41,8 @@ const lineCss = css`
   }
 `;
 
-// 휴대폰: 아이폰은 16보다 작은 칸을 누르면 화면을 키운다. 16으로 적고 14로 줄여 그려 줄 나눔은 그대로다.
-// 그려지는 높이는 48(누르는 곳)
-const SCALE = 16 / 14;
-const touchTextCss = css`
-  top: 10px;
-  width: ${BUBBLE_TEXT_WIDTH * SCALE}px;
-  height: ${48 * SCALE}px;
-  padding: ${3 * SCALE}px 0;
-  font-size: 16px;
-  line-height: ${21 * SCALE}px;
-  transform: scale(${1 / SCALE});
-  transform-origin: top left;
-`;
-
-const BubbleField = ({
-  value,
-  onChange,
-  error,
-  other,
-  replaces,
-  endless,
-  reserve,
-}: BubbleFieldProps) => {
-  const id = useId();
-  const [cut, setCut] = useState(false);
-  // 한글을 조합하는 동안의 글. 조합이 끝난 뒤에 들어가는 만큼만 남긴다
-  const [composing, setComposing] = useState<string | null>(null);
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const caretRef = useRef<number | null>(null);
-
-  // 적은 글을 바꿔 넣으면 브라우저가 커서를 맨 뒤로 보낸다
-  useLayoutEffect(() => {
-    if (caretRef.current === null) return;
-    fieldRef.current?.setSelectionRange(caretRef.current, caretRef.current);
-    caretRef.current = null;
-  });
-
-  const accept = (field: HTMLTextAreaElement) => {
-    setComposing(null);
-    // 조합이 끝난 신호가 두 번 오는 브라우저에서 안내가 바로 꺼지지 않게 한다
-    if (field.value === value) return;
-    const fitted = fitBubble(value, field.value, field.selectionStart);
-    if (fitted.text !== field.value) caretRef.current = fitted.caret;
-    setCut(fitted.cut);
-    onChange(fitted.text);
-  };
-
+const BubbleField = ({ title, content, other, replaces, endless, reserve }: BubbleFieldProps) => {
+  const problem = bubbleProblem(content);
   return (
     <div
       css={css`
@@ -101,31 +55,28 @@ const BubbleField = ({
       <div
         css={css`
           position: relative;
-          height: 168px;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          align-items: flex-end;
+          min-height: 168px;
+          padding: 16px ${isMobile ? 8 : 16}px 80px;
           border-radius: 10px;
           background: var(--color_02);
         `}
       >
         <div
           css={css`
-            position: absolute;
-            right: 16px;
-            bottom: 80px;
+            position: relative;
             box-sizing: border-box;
             width: ${76 + BUBBLE_TEXT_WIDTH}px;
-            height: 70px;
+            max-width: 100%;
+            min-height: 70px;
+            padding: 13px 35px 13px 39px;
             border: var(--border_default);
             border-radius: 12px;
             background: var(--background_color_02);
-            &:focus-within {
-              outline: 2px solid var(--color_06);
-              outline-offset: 1px;
-            }
-            ${isMobile &&
-            css`
-              right: 8px;
-              max-width: calc(100% - 10px);
-            `}
             > svg:first-of-type {
               position: absolute;
               top: 13.5px;
@@ -136,48 +87,15 @@ const BubbleField = ({
           `}
         >
           <BellIcon />
-          <textarea
-            ref={fieldRef}
-            aria-label="말풍선에 보일 말"
-            aria-invalid={Boolean(error)}
-            data-guide-field="n-bubble"
-            placeholder="말풍선에 보일 짧은 말"
-            aria-describedby={`${id}-note`}
-            rows={2}
-            value={composing ?? value}
-            onChange={(e) => {
-              if ((e.nativeEvent as InputEvent).isComposing) setComposing(e.target.value);
-              else accept(e.target);
-            }}
-            onCompositionEnd={(e) => accept(e.currentTarget)}
-            css={[
-              css`
-                position: absolute;
-                top: 13px;
-                left: 39px;
-                box-sizing: border-box;
-                width: ${BUBBLE_TEXT_WIDTH}px;
-                height: 42px;
-                padding: 0;
-                border: 0;
-                outline: none;
-                overflow: hidden;
-                resize: none;
-                background: none;
-                font-family: inherit;
-                font-size: var(--font_size_14);
-                font-weight: var(--font_weight_medium);
-                line-height: 21px;
-                white-space: pre;
-                color: var(--color_06);
-                &::placeholder {
-                  font-weight: var(--font_weight_regular);
-                  color: var(--color_05);
-                }
-              `,
-              isMobile && touchTextCss,
-            ]}
-          />
+          {/* 긴 글을 붙여 넣어도 화면을 다 차지하지 않는다 */}
+          <div
+            css={css`
+              max-height: 273px;
+              overflow: hidden;
+            `}
+          >
+            <BubbleText title={title.trim() || '제목'} content={content.trim() || '내용'} />
+          </div>
           <svg
             width="16"
             height="9"
@@ -185,7 +103,7 @@ const BubbleField = ({
             aria-hidden="true"
             css={css`
               position: absolute;
-              right: 15px;
+              right: ${isMobile ? 23 : 15}px;
               bottom: -9px;
             `}
           >
@@ -207,19 +125,14 @@ const BubbleField = ({
         />
       </div>
       <div
-        id={`${id}-note`}
         aria-live="polite"
         css={css`
           min-height: ${reserve ? 88 : 0}px;
         `}
       >
         <FieldNote
-          error={error}
-          hint={
-            cut
-              ? '말풍선에는 두 줄까지만 들어가요.'
-              : `한 줄에 ${BUBBLE_LINE}자, 두 줄까지 쓸 수 있어요.`
-          }
+          error={problem}
+          hint={`내용은 ${BUBBLE_MAX}자, ${BUBBLE_LINES}줄까지 쓸 수 있어요.`}
           css={css`
             padding: 0 14px;
           `}

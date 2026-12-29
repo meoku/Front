@@ -13,7 +13,7 @@ import { BoardDetail, isMainCorner } from '../../utils/menuSections';
 import MenuPhoto from '../common/MenuPhoto';
 import CommunityDialog from '../community/CommunityDialog';
 import LikeButton from '../community/LikeButton';
-import PhotoViewer from './PhotoViewer';
+import PhotoViewer, { photoCloseCss, PhotoCloseIcon } from './PhotoViewer';
 import ThumbButton from './ThumbButton';
 import { showName } from './WeekMenuBoard';
 
@@ -144,21 +144,6 @@ const photoFillCss = css`
   font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
 `;
 
-/* 사진 위의 X. 흰 동그라미 위에 그린다 */
-const photoCloseCss = css`
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 6px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  }
-  svg {
-    position: relative;
-  }
-`;
-
 const sectionTitleCss = css`
   font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
   font-weight: var(--font_weight_bold);
@@ -279,14 +264,7 @@ const CornerDetail = ({
             css={[closeCss, photoUrl && photoCloseCss]}
           >
             {photoUrl ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  d="M6 6 L14 14 M14 6 L6 14"
-                  stroke="var(--color_06)"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <PhotoCloseIcon />
             ) : (
               <img src="/icClose.svg" alt="" width={36} height={36} />
             )}

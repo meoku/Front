@@ -3,7 +3,13 @@ import { css } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
-import { BRIEF_MAX, BriefingError, BriefingSheet, isTextSheet } from '../../utils/briefing';
+import {
+  BRIEF_MAX,
+  BRIEF_TEXT_LIMIT,
+  BriefingError,
+  BriefingSheet,
+  isTextSheet,
+} from '../../utils/briefing';
 import { FieldNote } from '../common/LimitText';
 import ToggleSwitch from '../common/ToggleSwitch';
 import AdminDialog from './AdminDialog';
@@ -29,7 +35,7 @@ interface BriefingFieldsProps {
   errors: BriefingError[];
   /** 새 장의 기준 주 */
   monday: string;
-  /** 미리보기: [이 게시글 지우기] 오른쪽에 [취소]·[저장하기] */
+  /** 미리보기: [이 게시글 삭제] 오른쪽에 [취소]·[저장하기] */
   footer?: ReactNode;
 }
 
@@ -157,7 +163,7 @@ const BriefingFields = ({
           `,
       ]}
     >
-      이 게시글 지우기
+      이 게시글 삭제
     </button>
   );
 
@@ -339,7 +345,7 @@ const BriefingFields = ({
               <FieldNote
                 id={errorId('text')}
                 error={errorOf('text')?.message}
-                hint={`한 줄에 ${BRIEF_MAX.line}자씩 ${BRIEF_MAX.rows}줄까지 쓸 수 있어요.`}
+                hint={BRIEF_TEXT_LIMIT}
                 css={noteCss}
               />
             </>
@@ -367,7 +373,7 @@ const BriefingFields = ({
                     <Cell
                       data-guide-field={`b-${index}-left-${i}`}
                       aria-label={`${i + 1}번째 줄 왼쪽`}
-                      placeholder="예: 11:30 ~ 12:30"
+                      placeholder="예: 11:30"
                       aria-invalid={Boolean(leftError)}
                       {...describe(`left-${i}`)}
                       value={row.left}
@@ -386,7 +392,7 @@ const BriefingFields = ({
                     />
                     <button
                       type="button"
-                      aria-label={`${i + 1}번째 줄 빼기`}
+                      aria-label={`${i + 1}번째 줄 삭제`}
                       disabled={sheet.rows.length <= 1}
                       data-guide-field={`b-${index}-x-${i}`}
                       onClick={() => (hasText(row) ? setAsking(i) : removeRow(i))}
@@ -520,9 +526,9 @@ const BriefingFields = ({
       )}
       {asking !== null && (
         <AdminDialog
-          title={asking === 'sheet' ? '이 게시글을 지울까요?' : '이 줄을 지울까요?'}
+          title={asking === 'sheet' ? '이 게시글을 삭제할까요?' : '이 줄을 삭제할까요?'}
           description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
-          confirmText="지우기"
+          confirmText="삭제"
           danger
           onCancel={() => setAsking(null)}
           onConfirm={() => {

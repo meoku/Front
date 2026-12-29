@@ -320,7 +320,7 @@ const RestaurantDetail = ({ restaurant, onSecret, onNotice }: RestaurantDetailPr
   const copyAddress = () =>
     navigator.clipboard
       .writeText(userAddress(addressCode))
-      .then(() => onNotice('링크를 복사했어요', true))
+      .then(() => onNotice('링크 복사 완료됐습니다', true))
       .catch(() => onNotice('링크를 복사하지 못했어요.'));
 
   return (

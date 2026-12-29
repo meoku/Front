@@ -11,6 +11,7 @@ const Label = styled.label`
   min-height: 24px;
   margin-left: -3px;
   font-size: 14px;
+  line-height: 20px;
   color: var(--color_05);
   cursor: pointer;
   input {

@@ -8,12 +8,14 @@ import {
   fromInputDay,
   InputCorner,
   matchMeals,
+  offName,
   patchDetail,
   PENDING_PHOTO,
   restoreDraft,
   toInputWeek,
   toUploadPayload,
 } from './menuWeek';
+import { bubbleProblem } from './bubble';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
@@ -89,6 +91,34 @@ const checks: Record<string, () => void> = {
     assert.deepEqual(toUploadPayload([sent], [MON]), { payload: [expected], error: null });
   },
 
+  '쉬는 날의 저장 값: Y+C만 휴무일, 풀면 C를 남기지 않는다': () => {
+    const read = (holidayFg: string, restaurantOpenFg: string) => {
+      const saved = { ...day(MON, [corner('점심', '한식', ['밥'])]), holidayFg, restaurantOpenFg };
+      const week = toInputWeek([saved], ['점심']);
+      const input = week.days[0];
+      const send = (patch = {}) => fromInputDay({ ...input, ...patch }, week.meals);
+      return { input, send };
+    };
+    (
+      [
+        ['Y', 'C', true, true],
+        ['Y', 'Y', true, false],
+        ['Y', 'N', true, false],
+        ['Y', '', true, false],
+        ['N', 'N', false, false],
+        ['N', 'Y', false, false],
+      ] as const
+    ).forEach(([holidayFg, openFg, holiday, closed]) => {
+      const { input, send } = read(holidayFg, openFg);
+      assert.deepEqual([input.holiday, input.closed], [holiday, closed]);
+      assert.equal(send().restaurantOpenFg, openFg);
+    });
+    assert.equal(read('Y', 'N').send({ closed: true }).restaurantOpenFg, 'C');
+    assert.equal(read('Y', 'C').send({ closed: false }).restaurantOpenFg, 'Y');
+    assert.equal(read('Y', 'C').send({ holiday: false, closed: false }).restaurantOpenFg, 'Y');
+    assert.deepEqual(['C', 'Y', 'N', ''].map(offName), ['휴무일', '공휴일', '공휴일', '공휴일']);
+  },
+
   '줄을 더하고 빼도 줄 정보가 따라간다': () => {
     const lines = { lines: ['가', '나', '다'], lineData: [1, 2, 3] };
     assert.deepEqual(removeLine(lines, 1), { lines: ['가', '다'], lineData: [1, 3] });
@@ -115,7 +145,7 @@ const checks: Record<string, () => void> = {
     const blocked = (list: adminMenuDetails[], name: string, cornerAt: number) =>
       assert.deepEqual(toUploadPayload([day(TUE, [rice]), day(MON, list)], [MON]), {
         payload: [],
-        error: `${name} 메뉴를 적어 주세요.`,
+        error: `월요일 ${name} 메뉴를 적어 주세요.`,
         menuDate: MON,
         cornerAt,
       });
@@ -136,7 +166,7 @@ const checks: Record<string, () => void> = {
     ];
     assert.deepEqual(toUploadPayload(week), {
       payload: [],
-      error: '점심 한식 사진을 다시 올리거나 빼 주세요.',
+      error: '화요일 점심 한식 사진을 다시 올리거나 삭제해 주세요.',
       menuDate: TUE,
       cornerAt: 0,
     });
@@ -369,6 +399,16 @@ const checks: Record<string, () => void> = {
     const savedAt = new Date(2026, 8, 30, 14, 20).getTime();
     const now = new Date(2026, 9, 1, 9, 0).getTime();
     assert.equal(resumeText(MON, savedAt, now), '10월 1주, 어제 14:20까지 적었어요.');
+  },
+
+  '말풍선은 80자, 5줄까지': () => {
+    assert.equal(bubbleProblem('가'.repeat(80)), undefined);
+    assert.match(bubbleProblem('가'.repeat(81))!, /80자/);
+    assert.equal(bubbleProblem('1\n2\n3\n4\n5\n'), undefined);
+    assert.match(bubbleProblem('1\n2\n3\n4\n5\n6')!, /5줄/);
+    // 굵게, 목록 표시와 링크 주소는 세지 않는다
+    const link = `\uFDD7https://a.test/${'x'.repeat(100)}\uFDD8${'가'.repeat(76)}\uFDD9`;
+    assert.equal(bubbleProblem(`- \uFDD0굵게\uFDD0 ${link}`), undefined);
   },
 };
 

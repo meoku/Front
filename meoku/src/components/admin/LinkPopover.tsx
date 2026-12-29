@@ -172,7 +172,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
     if (!typed || !isLinkUrl(full)) {
       setError(
         full.length > MAX_LINK_URL
-          ? `주소는 ${MAX_LINK_URL}자까지 넣을 수 있어요.`
+          ? `주소는 ${MAX_LINK_URL}자까지 쓸 수 있어요.`
           : '주소를 다시 확인해 주세요.',
       );
       urlRef.current?.focus();
@@ -338,7 +338,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
               `,
             ]}
           >
-            링크 빼기
+            링크 삭제
           </button>
         )}
       </div>

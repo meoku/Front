@@ -213,9 +213,17 @@ const findPhotoError = (week: adminMenu[]) => {
         [detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ') ||
         '코너';
       if (detail.menuDetailsImgUrl.startsWith(PENDING_PHOTO))
-        return { error: `${name} 사진을 다시 올리거나 빼 주세요.`, menuDate, cornerAt };
+        return {
+          error: `${dayLabelOf(menuDate)[0]} ${name} 사진을 다시 올리거나 삭제해 주세요.`,
+          menuDate,
+          cornerAt,
+        };
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
-        return { error: `${name} 메뉴를 적어 주세요.`, menuDate, cornerAt };
+        return {
+          error: `${dayLabelOf(menuDate)[0]} ${name} 메뉴를 적어 주세요.`,
+          menuDate,
+          cornerAt,
+        };
       }
     }
   }
@@ -247,7 +255,7 @@ export const toUploadPayload = (
       if (registeredDates.includes(day.menuDate)) {
         return {
           payload: [],
-          error: `${label} 식단을 지우려면 날짜 옆 휴지통을 눌러 주세요.`,
+          error: `${label} 식단을 삭제하려면 날짜 옆 휴지통을 눌러 주세요.`,
           menuDate: day.menuDate,
         };
       }
@@ -272,7 +280,7 @@ export const toUploadPayload = (
       if (long) {
         return {
           payload: [],
-          error: `${label} ${long[0]} ${long[1]}자까지 쓸 수 있어요. 빨간 글씨가 뜬 칸을 줄여 주세요.`,
+          error: `${label} ${long[0]} ${long[1]}자까지 쓸 수 있어요.`,
           menuDate: day.menuDate,
           cornerAt,
         };
@@ -288,7 +296,7 @@ export const toUploadPayload = (
       if (!detail.subBridgeList.some((row) => hasText(row.menuItemName))) {
         return {
           payload: [],
-          error: `${[detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')} 메뉴를 적어 주세요.`,
+          error: `${[dayLabelOf(day.menuDate)[0], detail.mealName?.trim(), detail.menuDetailsName?.trim()].filter(Boolean).join(' ')} 메뉴를 적어 주세요.`,
           menuDate: day.menuDate,
           cornerAt,
         };
@@ -324,10 +332,16 @@ export const patchDetail = (
   },
 });
 
+/** 쉬는 날의 이름. 'C'만 휴무일이다. 'N'은 옛 공휴일이 쓰던 값이라 공휴일로 읽는다 */
+export const offName = (restaurantOpenFg?: string | null) =>
+  restaurantOpenFg === 'C' ? '휴무일' : '공휴일';
+
 /** 화면에서 고치는 한 날. 코너의 detail 은 저장된 칸(번호·스티커·태그)을 이어 쓰려고 둔다 */
 export interface InputDay {
   menuDate: string;
   holiday: boolean;
+  /** 휴일 가운데 휴무일. holiday 가 꺼져 있으면 false */
+  closed: boolean;
   corners: InputCorner[];
   source: adminMenu;
 }
@@ -364,6 +378,7 @@ const inputWeekOf = (
     days.map((day) => ({
       menuDate: day.menuDate,
       holiday: day.holidayFg === 'Y',
+      closed: day.holidayFg === 'Y' && day.restaurantOpenFg === 'C',
       source: day,
       corners: (day.menuDetailsList ?? []).map((detail) => ({
         mealId: mealIdOf(detail, day.menuDate),
@@ -380,9 +395,12 @@ const inputWeekOf = (
 /** 서버 모양으로. 식사 차례대로 메인 → 사이드, 식사 번호는 그날 있는 식사 차례 */
 export const fromInputDay = (day: InputDay, meals: DraftMeal[]): adminMenu => {
   const used = meals.filter(({ id }) => day.corners.some(({ mealId }) => mealId === id));
+  const { restaurantOpenFg } = day.source;
   return {
     ...day.source,
     holidayFg: day.holiday ? 'Y' : 'N',
+    // 휴무일을 풀면 'C'를 남기지 않는다. 그 밖의 값은 받은 그대로
+    restaurantOpenFg: day.closed ? 'C' : restaurantOpenFg === 'C' ? 'Y' : restaurantOpenFg,
     // 식사 번호는 그 주 식사 목록의 번호 그대로 보낸다 (F0029, 서버 확인 중)
     menuDetailsList: used.flatMap((meal) => {
       const i = meals.indexOf(meal);

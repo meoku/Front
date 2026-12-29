@@ -215,14 +215,15 @@ const rowCss = css`
     background: var(--background_color_01);
   }
   &:focus-within::before {
-    outline: 2px solid var(--color_06);
-    outline-offset: -2px;
+    outline: 1px solid var(--color_06);
+    outline-offset: -1px;
   }
   &[data-over]::before {
     outline: 1px solid ${ERROR};
     outline-offset: -1px;
   }
-  &[data-over]:focus-within::before {
+  /* 키보드로 옮길 때만 굵게 (index.css 와 같다) */
+  html[data-keyboard] &:focus-within::before {
     outline-width: 2px;
     outline-offset: -2px;
   }
@@ -610,7 +611,7 @@ const Editor = ({
                     />
                     <button
                       type="button"
-                      aria-label={`${name} 메뉴 ${index + 1} 빼기`}
+                      aria-label={`${name} 메뉴 ${index + 1} 삭제`}
                       aria-disabled={lines.length <= 1}
                       onMouseDown={keepKeyboard}
                       onClick={() => remove(index)}

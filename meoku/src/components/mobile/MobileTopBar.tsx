@@ -26,6 +26,11 @@ const menuItemCss = css`
   color: var(--color_06);
 `;
 
+/** 아직 준비 중인 메뉴. PC 맨 윗줄(Navbar)과 같은 색 */
+const preparingCss = css`
+  color: var(--color_04);
+`;
+
 const accountButtonCss = css`
   flex: 1;
   height: 44px;
@@ -219,10 +224,18 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
             >
               구내식당표
             </span>
-            <button type="button" css={menuItemCss} onClick={() => openModal('prepare')}>
+            <button
+              type="button"
+              css={[menuItemCss, preparingCss]}
+              onClick={() => openModal('prepare')}
+            >
               맛집지도
             </button>
-            <button type="button" css={menuItemCss} onClick={() => openModal('prepare')}>
+            <button
+              type="button"
+              css={[menuItemCss, preparingCss]}
+              onClick={() => openModal('prepare')}
+            >
               AI추천
             </button>
             {addressCode && (

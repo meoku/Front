@@ -89,7 +89,7 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
       onClick={() => chosen.length > 0 && askRemove()}
       css={[guideDangerCss, tallCss]}
     >
-      선택한 재료 지우기
+      선택한 재료 삭제
     </button>
   );
   const addButton = rows.length < ORIGIN_MAX.rows && (
@@ -250,9 +250,9 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
       )}
       {asking && (
         <AdminDialog
-          title={`재료 ${chosen.length}개를 지울까요?`}
+          title={`재료 ${chosen.length}개를 삭제할까요?`}
           description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
-          confirmText="지우기"
+          confirmText="삭제"
           danger
           onCancel={() => setAsking(false)}
           onConfirm={remove}

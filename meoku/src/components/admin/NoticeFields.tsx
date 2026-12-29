@@ -14,6 +14,7 @@ import {
 import { isMobile } from 'react-device-detect';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { usePopupBack } from '../../hooks/usePopupBack';
+import { BUBBLE_LINES, BUBBLE_MAX, bubbleProblem } from '../../utils/bubble';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
 import { isEnded } from '../../utils/noticeEnd';
@@ -197,7 +198,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       onClick={() => !editor.saving && setDeleting(true)}
       css={[guideDangerCss, split && tallCss]}
     >
-      이 공지 지우기
+      이 공지 삭제
     </button>
   );
 
@@ -238,6 +239,13 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
 
   const { draft } = editor;
   const endError = errorOf('end')?.message;
+  // 말풍선 때문에 넘친 까닭은 말풍선 아래에 적는다. 내용 아래에는 얼마나 줄일지만 보인다
+  const bubbleCount =
+    draft.bubbleOn && bubbleProblem(draft.content)
+      ? editor.contentText.length > BUBBLE_MAX
+        ? `${editor.contentText.length.toLocaleString()}/${BUBBLE_MAX}자 (말풍선을 켠 동안)`
+        : `${editor.contentText.split('\n').length}/${BUBBLE_LINES}줄 (말풍선을 켠 동안)`
+      : undefined;
   // 공지가 이용자에게 어떻게 보일지 정하는 묶음
   const settings = (
     <div
@@ -324,19 +332,16 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
           <ToggleSwitch
             id={`${id}-bubble`}
             checked={draft.bubbleOn}
-            onToggle={editor.setBubbleOn}
+            onToggle={(bubbleOn) => editor.setDraft((prev) => ({ ...prev, bubbleOn }))}
           />
         </div>
       </div>
       {draft.bubbleOn && (
         <BubbleField
-          // 다른 공지를 고르면 앞 공지에서 뜬 안내를 버린다
-          key={editor.loads}
-          value={draft.bubbleText}
-          onChange={(bubbleText) => editor.setDraft((prev) => ({ ...prev, bubbleText }))}
-          error={errorOf('bubble')?.message}
+          title={draft.title}
+          content={draft.content}
           other={editor.otherBubble?.title}
-          replaces={!endError}
+          replaces={!endError && !bubbleCount}
           endless={!draft.endDate}
           reserve={panel}
         />
@@ -398,8 +403,8 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       </Suspense>
       <FieldNote
         id={`${id}-err-content`}
-        error={errorOf('content')?.message}
-        hint={`${editor.contentText.length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
+        error={bubbleCount ?? errorOf('content')?.message}
+        hint={`${editor.contentText.length.toLocaleString()}/${(draft.bubbleOn ? BUBBLE_MAX : NOTICE_MAX.content).toLocaleString()}자`}
         css={noteCss}
       />
       {(panel || split) && settings}
@@ -564,7 +569,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
                   <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
                   목록
                 </button>
-                <GuideCard title="공지 쓰기">{form}</GuideCard>
+                <GuideCard title={editor.current ? '공지 고치기' : '공지 쓰기'}>{form}</GuideCard>
               </>
             )}
           </div>
@@ -578,7 +583,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
             <GuideCard title="올린 공지" css={listWidthCss}>
               {list}
             </GuideCard>
-            <GuideCard title="공지 쓰기" css={formWidthCss}>
+            <GuideCard title={editor.current ? '공지 고치기' : '공지 쓰기'} css={formWidthCss}>
               <div
                 css={css`
                   display: flex;
@@ -618,7 +623,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
                 ? '새 공지를 쓰면 고친 내용이 사라져요.'
                 : '다른 공지를 고르면 고친 내용이 사라져요.'
           }
-          confirmText="저장 안 하고 이동"
+          confirmText="저장 안 하고 나가기"
           onCancel={() => setPending(null)}
           onConfirm={() => {
             if (pending === 'list') {
@@ -631,13 +636,13 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
       )}
       {deleting && (
         <AdminDialog
-          title="이 공지를 지울까요?"
+          title="이 공지를 삭제할까요?"
           description={
             editor.current?.bubbleText && !isEnded(editor.current.endDate, editor.today)
-              ? '지우면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
-              : '지우면 되살릴 수 없어요.'
+              ? '삭제하면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
+              : '삭제하면 되살릴 수 없어요.'
           }
-          confirmText="지우기"
+          confirmText="삭제"
           danger
           onCancel={() => setDeleting(false)}
           onConfirm={() => {

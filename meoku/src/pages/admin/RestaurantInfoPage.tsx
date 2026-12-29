@@ -2,7 +2,7 @@
 import { css } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { Navigate } from 'react-router-dom';
 import { adminRestaurantsQuery, RESTAURANT_NAME_MAX } from '../../api/adminApi';
@@ -13,6 +13,7 @@ import {
   RestaurantInfo,
 } from '../../api/restaurantApi';
 import AdminButton from '../../components/admin/AdminButton';
+import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
@@ -20,19 +21,14 @@ import AvailabilityField from '../../components/admin/AvailabilityField';
 import GuideNotice from '../../components/admin/GuideNotice';
 import LocationFields from '../../components/admin/LocationFields';
 import Toast from '../../components/admin/Toast';
-import {
-  codeCss,
-  detailTitleCss,
-  fieldCss,
-  msgCss,
-  panelCss,
-} from '../../components/admin/adminStyles';
+import { codeCss, fieldCss, msgCss, panelCss } from '../../components/admin/adminStyles';
 import { overText } from '../../components/common/LimitText';
 import Loading from '../../components/common/Loading';
 import { useAvailability } from '../../hooks/useAvailability';
 import { failOffline } from '../../hooks/useCommunity';
 import { useLocationEditor } from '../../hooks/useLocationEditor';
 import { useKeyboard } from '../../hooks/useKeyboard';
+import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { myAccountQuery, useAdminRestaurant } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
 import { shortAddress, userAddress } from '../../utils/restaurantAddress';
@@ -70,6 +66,7 @@ const mobileRowCss = css`
     border-radius: var(--radius_mobile);
     background: var(--background_color_01);
     line-height: 1.4;
+    word-break: keep-all;
     overflow-wrap: anywhere;
   }
   & > button {
@@ -88,8 +85,15 @@ const mobileLinkCss = css`
 `;
 
 /** 거의 안 바뀌는 값이라 [바꾸기]를 눌러야 고치는 칸이 열린다 */
-const LocationSection = ({ restaurantId }: { restaurantId: number }) => {
+const LocationSection = ({
+  restaurantId,
+  onChangedChange,
+}: {
+  restaurantId: number;
+  onChangedChange: (changed: boolean) => void;
+}) => {
   const editor = useLocationEditor(restaurantId);
+  useEffect(() => onChangedChange(editor.changed), [editor.changed]);
   const [open, setOpen] = useState(false);
   const name = editor.saved?.locationName;
   return (
@@ -150,10 +154,10 @@ const LocationSection = ({ restaurantId }: { restaurantId: number }) => {
 interface InfoFormProps {
   restaurantId: number;
   info: RestaurantInfo;
+  onUnsavedChange: (unsaved: boolean) => void;
 }
 
-const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
-  const id = useId();
+const InfoForm = ({ restaurantId, info, onUnsavedChange }: InfoFormProps) => {
   const queryClient = useQueryClient();
   const [name, setName] = useState(info.restaurantName);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +166,11 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
   const newName = name.trim();
   const over = overText(newName, RESTAURANT_NAME_MAX);
   const changed = newName !== info.restaurantName;
+  const [locationChanged, setLocationChanged] = useState(false);
+  useEffect(() => {
+    onUnsavedChange(changed || locationChanged);
+    return () => onUnsavedChange(false);
+  }, [changed, locationChanged]);
   const { status, recheck } = useAvailability(
     newName,
     changed && newName !== '' && !over,
@@ -178,7 +187,12 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     setError(null);
     try {
       await changeRestaurantName(restaurantId, newName);
-      notify('저장했어요', true);
+      // 다시 읽기 전에 나가도 저장 안 한 것으로 치지 않는다
+      queryClient.setQueryData(['restaurantInfo', restaurantId], {
+        ...info,
+        restaurantName: newName,
+      });
+      notify('저장 완료됐습니다', true);
       // 머리와 식당 관리의 이름도 새 이름으로
       queryClient.invalidateQueries({ queryKey: myAccountQuery.queryKey });
       queryClient.invalidateQueries({ queryKey: adminRestaurantsQuery.queryKey });
@@ -194,7 +208,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
     // clipboard 가 아예 없는 브라우저도 있어 try 로 감싼다
     try {
       await navigator.clipboard.writeText(userAddress(info.addressCode));
-      notify('링크를 복사했어요', true);
+      notify('링크 복사 완료됐습니다', true);
     } catch {
       notify('링크를 복사하지 못했어요.');
     }
@@ -202,8 +216,8 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
 
   return (
     <section
-      // 휴대폰은 화면 이름이 머리에 있어 여기 제목을 두지 않는다
-      {...(isMobile ? { 'aria-label': '식당 정보' } : { 'aria-labelledby': `${id}-title` })}
+      // 화면 이름이 머리(PC는 탭)에 있어 여기 제목을 두지 않는다
+      aria-label="식당 정보"
       css={[
         panelCss,
         css`
@@ -216,19 +230,6 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
           `,
       ]}
     >
-      {!isMobile && (
-        <h1
-          id={`${id}-title`}
-          css={[
-            detailTitleCss,
-            css`
-              margin-bottom: var(--space_6);
-            `,
-          ]}
-        >
-          식당 정보
-        </h1>
-      )}
       <form
         onSubmit={save}
         css={
@@ -270,7 +271,7 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
           }
         />
       </form>
-      <LocationSection restaurantId={restaurantId} />
+      <LocationSection restaurantId={restaurantId} onChangedChange={setLocationChanged} />
       <div
         css={[
           fieldCss,
@@ -301,6 +302,8 @@ const InfoForm = ({ restaurantId, info }: InfoFormProps) => {
 const RestaurantInfoPage = () => {
   const { me, ownId, restaurantId } = useAdminRestaurant();
   const keyboard = useKeyboard();
+  const [unsaved, setUnsaved] = useState(false);
+  const blocker = useLeaveGuard(unsaved);
   const { data, error, refetch } = useQuery({
     queryKey: ['restaurantInfo', restaurantId],
     queryFn: () => fetchRestaurantInfo(restaurantId as number),
@@ -312,7 +315,14 @@ const RestaurantInfoPage = () => {
   if (restaurantId === undefined) {
     content = me ? <Navigate to="/admin/restaurants" replace /> : <Loading />;
   } else if (data) {
-    content = <InfoForm key={restaurantId} restaurantId={restaurantId} info={data} />;
+    content = (
+      <InfoForm
+        key={restaurantId}
+        restaurantId={restaurantId}
+        info={data}
+        onUnsavedChange={setUnsaved}
+      />
+    );
   } else if (error) {
     content = (
       <RestaurantQueryError
@@ -328,7 +338,7 @@ const RestaurantInfoPage = () => {
 
   return (
     <>
-      <AdminHeader />
+      <AdminHeader unsaved={unsaved} />
       <main
         css={css`
           padding: 28px 40px 56px;
@@ -337,6 +347,16 @@ const RestaurantInfoPage = () => {
       >
         {content}
       </main>
+      {blocker.state === 'blocked' && (
+        <AdminDialog
+          title="저장하지 않은 내용이 있어요"
+          description="이 화면을 나가면 고친 내용이 사라져요."
+          confirmText="저장 안 하고 나가기"
+          closeOnBack={false}
+          onCancel={blocker.reset}
+          onConfirm={blocker.proceed}
+        />
+      )}
     </>
   );
 };

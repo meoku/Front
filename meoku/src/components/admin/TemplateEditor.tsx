@@ -74,7 +74,8 @@ const TemplateEditor = ({
   const [draft, setDraft] = useState(() => filled(toDraft(template.content)));
   // 저장을 눌러 본 뒤부터 잘못된 곳을 표시하고, 고치면 바로 사라진다
   const [showErrors, setShowErrors] = useState(false);
-  const [editMealId, setEditMealId] = useState<number | null>(null);
+  // 새 식사는 모든 요일에 생기지만 이름 칸은 누른 요일에만 연다
+  const [editMeal, setEditMeal] = useState<{ id: number; day: number } | null>(null);
   const [removingDay, setRemovingDay] = useState<number | null>(null);
   const [toast, setToast] = useState<{
     id: number;
@@ -114,7 +115,7 @@ const TemplateEditor = ({
       const first = !templates.some((t) => t.savedYn === 'Y');
       setToast({
         id: Date.now(),
-        text: '저장했어요',
+        text: '저장 완료됐습니다',
         done: true,
         // 처음 저장하면 메뉴 등록이 열린다
         ...(first && {
@@ -181,7 +182,7 @@ const TemplateEditor = ({
     openDialog({
       title: '저장하지 않은 내용이 있어요',
       description: '다른 템플릿으로 가면 고친 내용이 사라져요.',
-      confirmText: '저장 안 하고 이동',
+      confirmText: '저장 안 하고 나가기',
       run: () => openTemplate(next),
     });
   };
@@ -245,7 +246,6 @@ const TemplateEditor = ({
   const firstDay = dayName(first.dayOfWeek);
   const firstMeals = meals.filter(({ id }) => first.corners.some(({ mealId }) => mealId === id));
   const firstMeal = firstMeals[0]?.name.trim() || '점심';
-  const otherMeal = firstMeals[1]?.name.trim() || '저녁';
   const firstCorner = first.corners.find(({ mealId }) => mealId === firstMeals[0]?.id);
   const cornerName = firstCorner?.cornerName.trim() || '코너';
   const lineCount = firstCorner?.lines.length ?? 0;
@@ -293,9 +293,9 @@ const TemplateEditor = ({
         <>
           <p>
             코너는 음식을 나눠 주는 <b>배식대 한 곳</b>이에요. 이름을 눌러 바꾸고, <b>메인</b>
-            (식단표 위쪽에 크게)인지 <b>사이드</b>(아래쪽에 작게)인지 골라요.
+            (식단표에 크게)인지 <b>사이드</b>(작게)인지 골라요. 왼쪽 손잡이를 끌어 순서를 바꿔요.
           </p>
-          <p>휴지통으로 지우고, [+ {firstMeal}에 코너 추가]로 늘려요.</p>
+          <p>휴지통으로 삭제하고, [+ {firstMeal}에 코너 추가]로 맨 아래에 늘려요.</p>
         </>
       ),
     },
@@ -312,7 +312,7 @@ const TemplateEditor = ({
             여기에는 <b>메뉴 이름을 적지 않아요.</b> 줄을 {lineCount}개 두면 메뉴 등록 화면에{' '}
             {cornerName} 빈칸이 {lineCount}개 나와요.
           </p>
-          <p>줄 오른쪽 ×로 빼고, 아래 [+ 메뉴 줄 추가]로 늘려요.</p>
+          <p>줄 오른쪽 ×로 삭제하고, 아래 [+ 메뉴 줄 추가]로 늘려요.</p>
         </>
       ),
     },
@@ -343,10 +343,12 @@ const TemplateEditor = ({
       body: (
         <>
           <p>
-            예를 들어 <b>금요일만 {otherMeal}이 없으면</b> 금요일 줄에서 {otherMeal} 띠의 [빼기]를
-            눌러요. 다른 요일은 그대로예요.
+            <b>코너와 메뉴 줄 수</b>는 요일마다 다르게 둘 수 있어요.
           </p>
-          <p>코너와 메뉴 줄 수도 요일마다 다르게 둘 수 있어요.</p>
+          <p>
+            식사는 모든 요일에 같이 들어가고, 띠의 [삭제]를 누르면 <b>모든 요일에서 같이</b>{' '}
+            삭제돼요.
+          </p>
         </>
       ),
     },
@@ -357,8 +359,7 @@ const TemplateEditor = ({
       body: (
         <>
           <p>
-            <b>저장해야 메뉴 등록을 할 수 있어요.</b> 저장 전에는 버튼 옆에 &quot;저장
-            전&quot;이라고 보여요.
+            <b>저장해야 메뉴 등록을 할 수 있어요.</b> 저장할 것이 있으면 버튼이 주황색으로 켜져요.
           </p>
           <p>저장한 뒤에도 언제든 다시 고칠 수 있어요. 이미 등록한 식단은 바뀌지 않아요.</p>
         </>
@@ -482,15 +483,18 @@ const TemplateEditor = ({
                   errors={errors.filter(
                     ({ dayOfWeek }) => dayOfWeek === day.dayOfWeek || dayOfWeek === undefined,
                   )}
-                  editMealId={editMealId}
-                  onEditMealDone={() => setEditMealId(null)}
+                  editMealId={editMeal?.day === day.dayOfWeek ? editMeal.id : null}
+                  onEditMealDone={() => setEditMeal(null)}
                   onCornersChange={(corners) =>
                     changeDays(days.map((other) => (other === day ? { ...day, corners } : other)))
                   }
                   onMealsChange={changeMeals}
                   onAddMeal={() => {
                     const next = addMeal(draft);
-                    setEditMealId(next.meals[next.meals.length - 1].id);
+                    setEditMeal({
+                      id: next.meals[next.meals.length - 1].id,
+                      day: day.dayOfWeek,
+                    });
                     changeDraft(next);
                   }}
                   onRemoveMeal={(mealId) => changeDraft(removeMealEverywhere(draft, mealId))}
@@ -543,7 +547,7 @@ const TemplateEditor = ({
                       <button
                         type="button"
                         disabled={days.length <= 1}
-                        aria-label={`${label} 빼기`}
+                        aria-label={`${label} 삭제`}
                         title={days.length <= 1 ? '요일이 1개 이상 있어야 해요' : undefined}
                         onClick={() => setRemovingDay(day.dayOfWeek)}
                         css={[
@@ -561,10 +565,10 @@ const TemplateEditor = ({
                       </button>
                       {removingDay === day.dayOfWeek && (
                         <ConfirmBubble
-                          label={`${label} 빼기 확인`}
-                          title={`${label}을 뺄까요?`}
-                          description="이 요일의 코너가 모두 빠져요."
-                          confirmText="빼기"
+                          label={`${label} 삭제 확인`}
+                          title={`${label}을 삭제할까요?`}
+                          description="이 요일의 코너가 모두 지워져요."
+                          confirmText="삭제"
                           top={44}
                           side="right"
                           onCancel={() => setRemovingDay(null)}

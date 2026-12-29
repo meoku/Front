@@ -2,11 +2,9 @@
 import { css } from '@emotion/react';
 import { ERROR, msgCss } from '../admin/adminStyles';
 
-/** 넘었으면 안내 문장, 아니면 undefined */
+/** 넘었으면 안내 문장, 아니면 undefined. 한도만 말한다 */
 export const overText = (value: string, max: number) =>
-  value.length > max
-    ? `${max.toLocaleString()}자까지 쓸 수 있어요. ${(value.length - max).toLocaleString()}자를 줄여 주세요.`
-    : undefined;
+  value.length > max ? `${max.toLocaleString()}자까지 쓸 수 있어요.` : undefined;
 
 /** 넘은 칸의 빨간 테두리 */
 export const overCss = css`
@@ -37,15 +35,15 @@ export const noteInGapCss = css`
   padding: 0 14px;
 `;
 
-/** 칸이 차 가면 보이는 글자 수. 넘으면 빨강 */
+/** 칸이 차 가면 보이는 글자 수. 넘으면 안내 문장만 보인다 */
 export const NearCount = ({ value, max }: { value: string; max: number }) =>
-  value.length >= max * 0.9 ? (
+  value.length >= max * 0.9 && value.length <= max ? (
     <span
       css={css`
         align-self: center;
         font-size: var(--font_size_12);
         font-variant-numeric: tabular-nums;
-        color: ${value.length > max ? ERROR : 'var(--color_05)'};
+        color: var(--color_05);
       `}
     >
       {value.length}/{max}

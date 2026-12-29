@@ -8,7 +8,6 @@ import { overText } from '../common/LimitText';
 import { ERROR } from './adminStyles';
 import CornerPopover from './CornerPopover';
 
-const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
 // 휴대폰은 누르는 곳 48, 적는 칸 글자 16 (아이폰 확대 막기)
 const TOUCH = isMobile ? 48 : null;
 
@@ -32,7 +31,7 @@ interface StickerFormProps {
   onApply: (value: string | null) => void;
 }
 
-/** 모양, 문구, [스티커 빼기]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
+/** 문구, [스티커 삭제]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
 export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
   const presets = [`${Number(menuDate.slice(5, 7))}월 특식`, 'NEW', '인기'];
   const [draft, setDraft] = useState(value ?? '');
@@ -48,42 +47,6 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
   const isPreset = presets.includes(draft);
   return (
     <>
-      <p
-        css={css`
-          margin: 14px 0 6px;
-          font-size: 12px;
-          font-weight: 700;
-          color: var(--color_06);
-        `}
-      >
-        모양
-      </p>
-      <div
-        css={css`
-          display: flex;
-          gap: 6px;
-        `}
-      >
-        {STICKER_SHAPES.map((shape) => (
-          <button
-            key={shape}
-            type="button"
-            disabled
-            css={css`
-              flex: 1;
-              height: 36px;
-              border: 1px dashed var(--color_03);
-              border-radius: 10px;
-              background: var(--background_color_01);
-              color: var(--color_05);
-              font-size: 11px;
-              cursor: not-allowed;
-            `}
-          >
-            {shape}
-          </button>
-        ))}
-      </div>
       <p
         css={css`
           margin: 14px 0 6px;
@@ -159,14 +122,16 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
             color: var(--color_06);
           `}
         />
-        <span
-          css={css`
-            font-size: 11px;
-            color: ${over ? ERROR : 'var(--color_05)'};
-          `}
-        >
-          {draft.trim().length}/{NAME_MAX}
-        </span>
+        {!over && (
+          <span
+            css={css`
+              font-size: 11px;
+              color: var(--color_05);
+            `}
+          >
+            {draft.trim().length}/{NAME_MAX}
+          </span>
+        )}
       </label>
       {/* 아래 여백 안에 들어가 창 크기가 그대로다 */}
       <p
@@ -190,24 +155,26 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
           margin-top: 14px;
         `}
       >
-        <button
-          type="button"
-          onClick={() => onApply(null)}
-          css={css`
-            height: ${TOUCH ?? 36}px;
-            padding: 0 12px;
-            border: 1px solid var(--color_03);
-            border-radius: 8px;
-            background: var(--background_color_02);
-            font-family: inherit;
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--color_06);
-            cursor: pointer;
-          `}
-        >
-          스티커 빼기
-        </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onApply(null)}
+            css={css`
+              height: ${TOUCH ?? 36}px;
+              padding: 0 12px;
+              border: 1px solid var(--color_03);
+              border-radius: 8px;
+              background: var(--background_color_02);
+              font-family: inherit;
+              font-size: 13px;
+              font-weight: 700;
+              color: ${ERROR};
+              cursor: pointer;
+            `}
+          >
+            스티커 삭제
+          </button>
+        )}
         <button
           type="button"
           aria-disabled={Boolean(over)}
@@ -218,6 +185,7 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
               color: var(--color_05);
               cursor: default;
             }
+            margin-left: auto;
             height: ${TOUCH ?? 36}px;
             padding: 0 20px;
             border: none;

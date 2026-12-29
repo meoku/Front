@@ -12,14 +12,13 @@ import {
 import { focusGuideField } from '../components/admin/guideStyles';
 import { overText } from '../components/common/LimitText';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
-import { bubbleOfTitle } from '../utils/bubble';
+import { BUBBLE_ON, bubbleProblem } from '../utils/bubble';
 import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { plainText } from '../utils/richText';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
 
-interface NoticeForm extends NoticeDraft {
-  /** 말풍선을 켰는지. 꺼도 적던 문구는 bubbleText 에 남겨 다시 켜면 돌아온다 */
+interface NoticeForm extends Omit<NoticeDraft, 'bubbleText'> {
   bubbleOn: boolean;
 }
 
@@ -27,7 +26,6 @@ const EMPTY: NoticeForm = {
   title: '',
   content: '',
   pinnedYn: 'N',
-  bubbleText: '',
   endDate: '',
   bubbleOn: false,
 };
@@ -35,7 +33,6 @@ const draftOf = (notice: AdminNotice): NoticeForm => ({
   title: notice.title,
   content: notice.content,
   pinnedYn: notice.pinnedYn,
-  bubbleText: notice.bubbleText ?? '',
   endDate: notice.endDate ?? '',
   bubbleOn: Boolean(notice.bubbleText),
 });
@@ -46,8 +43,8 @@ const byPinned = (a: AdminNotice, b: AdminNotice) => {
   return onTop(b) - onTop(a) || b.noticeId - a.noticeId;
 };
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
-const GONE = '이미 지워진 공지예요. 목록을 새로 받았어요.';
-const GONE_KEPT = '이미 지워진 공지예요. 적던 글은 새 공지로 남겨 두었어요.';
+const GONE = '이미 삭제된 공지예요. 목록을 새로 받았어요.';
+const GONE_KEPT = '이미 삭제된 공지예요. 적던 글은 새 공지로 남겨 두었어요.';
 
 export const useNoticeEditor = (restaurantId: number) => {
   const queryClient = useQueryClient();
@@ -84,8 +81,7 @@ export const useNoticeEditor = (restaurantId: number) => {
     draft.content !== base.content ||
     draft.pinnedYn !== base.pinnedYn ||
     draft.endDate !== base.endDate ||
-    draft.bubbleOn !== base.bubbleOn ||
-    (draft.bubbleOn && draft.bubbleText !== base.bubbleText);
+    draft.bubbleOn !== base.bubbleOn;
   /** 지금 떠 있는 다른 공지의 말풍선. 이 공지에서 켜고 저장하면 내려간다 */
   const otherBubble = list.find(
     (n) => n.bubbleText && !isEnded(n.endDate, today) && n.noticeId !== current?.noticeId,
@@ -117,7 +113,10 @@ export const useNoticeEditor = (restaurantId: number) => {
       { field: 'title', name: '제목을', max: NOTICE_MAX.title, value: draft.title.trim() },
       { field: 'content', name: '내용을', max: NOTICE_MAX.content, value: contentText },
     ].flatMap(({ field, name, max, value }) => {
-      const message = value ? overText(value, max) : `${name} 적어 주세요.`;
+      const tooLong =
+        (field === 'content' && draft.bubbleOn && bubbleProblem(draft.content)) ||
+        overText(value, max);
+      const message = value ? tooLong : `${name} 적어 주세요.`;
       return message ? [{ field, message, missing: !value }] : [];
     });
     if (isEnded(draft.endDate, day)) {
@@ -126,23 +125,9 @@ export const useNoticeEditor = (restaurantId: number) => {
       else if (draft.bubbleOn && !base.bubbleOn)
         problems.push({ field: 'end', message: '종료일을 바꿔야 말풍선이 떠요.', missing: false });
     }
-    if (draft.bubbleOn && !draft.bubbleText.trim())
-      problems.push({
-        field: 'bubble',
-        message: '말풍선에 보일 말을 적어 주세요.',
-        missing: true,
-      });
     return problems;
   };
   const errors = findProblems(today).filter((e) => tried || !e.missing);
-
-  /** 처음 켤 때 제목이 말풍선에 다 들어가면 채워 준다 */
-  const setBubbleOn = (bubbleOn: boolean) =>
-    setDraft((prev) => ({
-      ...prev,
-      bubbleOn,
-      bubbleText: prev.bubbleText || (bubbleOn ? bubbleOfTitle(prev.title.trim()) : ''),
-    }));
 
   // 응답이 올 때의 목록과 고른 글 (닫힌 값을 쓰면 그사이 바뀐 것을 덮는다)
   const latestList = () => queryClient.getQueryData<AdminNotice[]>(queryKey) ?? [];
@@ -174,7 +159,7 @@ export const useNoticeEditor = (restaurantId: number) => {
       }
     } else
       notify(
-        getErrorMessage(err, keepDraft ? SAVE_FAILED : '지우지 못했어요. 다시 시도해 주세요.'),
+        getErrorMessage(err, keepDraft ? SAVE_FAILED : '삭제하지 못했어요. 다시 시도해 주세요.'),
       );
   };
 
@@ -205,7 +190,7 @@ export const useNoticeEditor = (restaurantId: number) => {
         }
       }
       setConflict(null);
-      notify('저장했어요', true);
+      notify('저장 완료됐습니다', true);
       afterChange();
     },
     onError: (err) => fail(err, true),
@@ -236,7 +221,7 @@ export const useNoticeEditor = (restaurantId: number) => {
         target,
         body: {
           ...fields,
-          bubbleText: bubbleOn ? fields.bubbleText : '',
+          bubbleText: bubbleOn ? BUBBLE_ON : '',
           title: draft.title.trim(),
           // 목록을 끝내며 남은 빈 항목은 뺀다
           content: draft.content.trim().replace(/(\n(- ?|\uFDDA))+$/, ''),
@@ -255,7 +240,7 @@ export const useNoticeEditor = (restaurantId: number) => {
       const rest = latestList().filter((n) => n.noticeId !== notice.noticeId);
       setList(rest);
       select(rest[0]?.noticeId ?? 'new', rest);
-      notify('삭제했어요', true);
+      notify('삭제 완료됐습니다', true);
       afterChange();
     },
     onError: (err) => fail(err, false),
@@ -278,7 +263,6 @@ export const useNoticeEditor = (restaurantId: number) => {
     current,
     draft,
     setDraft,
-    setBubbleOn,
     today,
     loads,
     contentText,
