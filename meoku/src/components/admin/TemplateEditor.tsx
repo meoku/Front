@@ -246,7 +246,6 @@ const TemplateEditor = ({
   const firstDay = dayName(first.dayOfWeek);
   const firstMeals = meals.filter(({ id }) => first.corners.some(({ mealId }) => mealId === id));
   const firstMeal = firstMeals[0]?.name.trim() || '점심';
-  const otherMeal = firstMeals[1]?.name.trim() || '저녁';
   const firstCorner = first.corners.find(({ mealId }) => mealId === firstMeals[0]?.id);
   const cornerName = firstCorner?.cornerName.trim() || '코너';
   const lineCount = firstCorner?.lines.length ?? 0;
@@ -344,10 +343,12 @@ const TemplateEditor = ({
       body: (
         <>
           <p>
-            예를 들어 <b>금요일만 {otherMeal}이 없으면</b> 금요일 줄에서 {otherMeal} 띠의 [삭제]를
-            눌러요. 다른 요일은 그대로예요.
+            <b>코너와 메뉴 줄 수</b>는 요일마다 다르게 둘 수 있어요.
           </p>
-          <p>코너와 메뉴 줄 수도 요일마다 다르게 둘 수 있어요.</p>
+          <p>
+            식사는 모든 요일에 같이 들어가고, 띠의 [삭제]를 누르면 <b>모든 요일에서 같이</b>{' '}
+            삭제돼요.
+          </p>
         </>
       ),
     },
