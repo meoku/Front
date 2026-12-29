@@ -2,6 +2,7 @@
 import { css } from '@emotion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import {
   CommunitySettings,
   fetchCommunitySettings,
@@ -54,6 +55,7 @@ const switchCss = css`
     outline: 2px solid var(--color_06);
     outline-offset: 2px;
   }
+  ${isMobile && 'height: 48px; gap: 8px; white-space: nowrap;'}
 `;
 
 interface CommunitySwitchProps {

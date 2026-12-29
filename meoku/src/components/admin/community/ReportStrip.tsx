@@ -1,5 +1,6 @@
 // 처리할 신고: 이유별 수와 [숨기기]·[문제없음] (BR-COMMUNITY-0017)
 import { css } from '@emotion/react';
+import { isMobile } from 'react-device-detect';
 import { ReasonCount } from '../../../api/communityAdminApi';
 import { REPORT_REASONS } from '../../../utils/postText';
 import AdminButton from '../AdminButton';
@@ -28,6 +29,16 @@ const ReportStrip = ({ reports, hidden, pending, onHide, onClear }: ReportStripP
       background: var(--background_color_01);
       font-size: var(--font_size_14);
       color: var(--color_06);
+      ${isMobile &&
+      `
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        padding: 12px;
+        > button {
+          flex: 1 1 0;
+          min-height: 48px;
+        }
+      `}
     `}
   >
     <b
@@ -42,13 +53,15 @@ const ReportStrip = ({ reports, hidden, pending, onHide, onClear }: ReportStripP
         {REPORT_REASONS[reason]} {count}
       </span>
     ))}
+    {/* 휴대폰은 버튼 둘이 아랫줄을 반씩 쓴다 */}
+    {isMobile && <i css={{ flexBasis: '100%', height: 0, marginTop: -8 }} />}
     <AdminButton
       type="button"
       small
       aria-disabled={pending}
       onClick={onHide}
       css={css`
-        margin-left: auto;
+        margin-left: ${isMobile ? 0 : 'auto'};
       `}
     >
       {hidden ? '계속 숨기기' : '숨기기'}

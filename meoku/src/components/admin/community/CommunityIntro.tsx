@@ -1,6 +1,7 @@
 // 꺼진 탭의 소개와 이용자 화면 예시. 켰는데 아직 글이 없을 때는 할 일만 남는다 (시안 2-9a)
 import { css } from '@emotion/react';
 import { Heart, MessageSquare } from 'lucide-react';
+import { isMobile } from 'react-device-detect';
 import { CommunitySettings } from '../../../api/communityAdminApi';
 import { PostKind } from '../../../api/communityApi';
 import {
@@ -105,7 +106,9 @@ const previewTabsCss = css`
     height: 2px;
     background: var(--color_01);
   }
+  ${isMobile && 'gap: 20px; padding: 0 16px;'}
   b {
+    ${isMobile && 'display: none;'}
     align-self: center;
     min-width: 0;
     margin-left: auto;
@@ -117,7 +120,7 @@ const previewTabsCss = css`
 `;
 
 const previewCardCss = css`
-  margin: 12px 20px 16px;
+  margin: ${isMobile ? '12px' : '12px 20px 16px'};
   border: var(--border_default);
   border-radius: var(--radius_card);
   background: var(--background_color_02);
@@ -130,7 +133,7 @@ const toolCss = css`
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 20px 0;
+  margin: ${isMobile ? '12px 12px 0' : '12px 20px 0'};
 `;
 
 const SUGGESTIONS = [
@@ -190,8 +193,8 @@ const SuggestionPreview = () => (
           key={name}
           css={css`
             display: flex;
-            gap: 16px;
-            padding: 14px 20px 10px;
+            gap: ${isMobile ? 10 : 16}px;
+            padding: ${isMobile ? '14px 12px 10px' : '14px 20px 10px'};
           `}
         >
           <div
@@ -303,6 +306,18 @@ const BoardPreview = () => (
             height: 60px;
             padding: 0 20px;
             font-size: var(--font_size_14);
+            ${isMobile &&
+            `
+              display: flex;
+              flex-wrap: wrap;
+              column-gap: 10px;
+              height: auto;
+              padding: 10px 12px;
+              > :first-of-type {
+                flex: 0 0 100%;
+                flex-wrap: wrap;
+              }
+            `}
           `}
         >
           <span
@@ -353,6 +368,15 @@ const CommunityIntro = ({ kind, settings, restaurantName }: CommunityIntroProps)
           gap: 48px;
           width: 100%;
           padding: 28px 32px 32px;
+          ${isMobile &&
+          `
+            flex-direction: column;
+            gap: 28px;
+            padding: 20px 16px;
+            border-radius: var(--radius_mobile);
+            line-height: 1.5;
+            word-break: keep-all;
+          `}
         `,
       ]}
     >
@@ -377,7 +401,7 @@ const CommunityIntro = ({ kind, settings, restaurantName }: CommunityIntroProps)
       </div>
       <div
         css={css`
-          flex: 0 1 720px;
+          flex: 0 1 ${isMobile ? 'auto' : '720px'};
           min-width: 0;
         `}
       >

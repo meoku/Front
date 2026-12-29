@@ -1,12 +1,15 @@
 // 제안에 답하기: 상태 하나와 한 줄(선택). 적던 답은 이 탭에 지켜 둔다 (BR-COMMUNITY-0013)
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { FormEvent, useId } from 'react';
+import { isMobile } from 'react-device-detect';
 import { AdminPost, answerPost } from '../../../api/communityAdminApi';
 import { AnswerStatus } from '../../../api/communityApi';
 import { useDraft } from '../../../hooks/useDraft';
+import { useKeyboard } from '../../../hooks/useKeyboard';
 import { ANSWER_STATUS } from '../../../utils/postText';
 import { FieldNote, NearCount, overCss, overText } from '../../common/LimitText';
 import { buttonCss, inputCss, primaryButtonCss } from '../../community/communityStyles';
+import { bottomBarCss } from '../mobile/mobileStyles';
 
 const MAX = 100;
 
@@ -26,6 +29,8 @@ interface AnswerFormProps {
 
 const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormProps) => {
   const id = useId();
+  // 휴대폰: 적는 칸을 키보드 위로 올린다
+  const keyboard = useKeyboard();
   const slot = `${writer}:${restaurantId}:${post.postId}:answer`;
   const savedText = post.answerText ?? '';
   const [status, setStatus, clearStatus] = useDraft(`${slot}:status`, post.answerStatus ?? '');
@@ -80,8 +85,9 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
               box-sizing: border-box;
               display: flex;
               align-items: center;
-              height: 44px;
+              height: ${isMobile ? 48 : 44}px;
               padding: 0 18px;
+              ${isMobile && 'flex: 1; justify-content: center; min-width: 0; padding: 0;'}
               border: var(--border_default);
               border-radius: 10px;
               background: var(--background_color_02);
@@ -137,17 +143,30 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
           css={[
             inputCss,
             css`
-              height: 44px;
+              height: ${isMobile ? 48 : 44}px;
+              ${isMobile && 'min-width: 0;'}
             `,
             over && overCss,
           ]}
         />
         <NearCount value={text.trim()} max={MAX} />
-        <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
-          저장
-        </button>
+        {!isMobile && (
+          <button type="submit" disabled={!ready} css={[buttonCss, primaryButtonCss]}>
+            저장
+          </button>
+        )}
       </div>
       {over && <FieldNote id={`${id}-over`} error={over} css={overNoteCss} />}
+      {isMobile && (
+        <>
+          <div css={bottomBarCss}>
+            <button type="submit" data-primary aria-disabled={!ready}>
+              저장
+            </button>
+          </div>
+          <Global styles={{ body: { paddingBottom: 80 + keyboard } }} />
+        </>
+      )}
     </form>
   );
 };

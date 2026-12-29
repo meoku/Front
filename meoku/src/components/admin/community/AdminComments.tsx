@@ -1,7 +1,8 @@
 // 관리 화면의 댓글: "식당 관리자"로 달고 고치고 지우며, 회원 댓글은 숨기기만 한다 (BR-COMMUNITY-0004·0006)
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import {
   AdminComment,
   clearCommentReports,
@@ -12,6 +13,7 @@ import {
   setCommentHidden,
   writeRestaurantComment,
 } from '../../../api/communityAdminApi';
+import { useBottomBar } from '../../../hooks/useBottomBar';
 import { getErrorMessage } from '../../../utils/apiError';
 import { postTime, RESTAURANT_WRITER, writerName } from '../../../utils/postText';
 import ErrorNotice from '../../common/ErrorNotice';
@@ -32,6 +34,26 @@ import ReportStrip from './ReportStrip';
 
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
 
+/** 휴대폰 화면 아래에 붙은 댓글 칸 */
+const barCss = css`
+  position: fixed;
+  z-index: 15;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: var(--border_default);
+  background: var(--background_color_02);
+  textarea {
+    min-height: 48px;
+    padding: 11px 12px;
+  }
+  button {
+    min-width: 64px;
+    height: 48px;
+  }
+`;
+
 interface AdminCommentsProps {
   restaurantId: number;
   /** 쓰는 관리자의 아이디. 쓰던 답을 지켜 둘 때 쓴다 */
@@ -40,8 +62,8 @@ interface AdminCommentsProps {
   notify: (text: string) => void;
   /** 신고 목록에서 고른 댓글. 그 자리로 내려간다 */
   focusId: number | null;
-  /** 신고를 처리했다 */
-  onHandled: () => void;
+  /** 신고를 처리했다. 알릴 말 */
+  onHandled: (done: string) => void;
 }
 
 const AdminComments = ({
@@ -66,6 +88,13 @@ const AdminComments = ({
   const [open, setOpen] = useState<{ kind: 'reply' | 'edit'; commentId: number } | null>(null);
   const [deleting, setDeleting] = useState<AdminComment | null>(null);
   const [pending, setPending] = useState(false);
+  // 휴대폰: 아래에 붙은 댓글 칸. 새로 단 댓글은 그 위에 보인다
+  const endRef = useRef<HTMLDivElement>(null);
+  const { barRef, inset, bottom, show } = useBottomBar();
+  const [written, setWritten] = useState(0);
+  useEffect(() => {
+    if (written && endRef.current) show(endRef.current);
+  }, [written]);
 
   /** 저장하고 다시 불러온다. 결과는 화면에 바로 보이므로 실패만 알린다 */
   const run = async (task: () => Promise<void>, failed = SAVE_FAILED) => {
@@ -95,12 +124,12 @@ const AdminComments = ({
   }, [loaded, focusId]);
 
   /** 숨기기·되돌리기·[문제없음] */
-  const change = (comment: AdminComment, task: () => Promise<void>) =>
+  const change = (comment: AdminComment, task: () => Promise<void>, done?: string) =>
     run(async () => {
       await task();
       await refetch();
     }).then((saved) => {
-      if (saved && comment.reports.length > 0) onHandled();
+      if (saved && done && comment.reports.length > 0) onHandled(done);
     });
 
   if (!comments)
@@ -119,6 +148,44 @@ const AdminComments = ({
       : comment.locked
         ? '운영자가 숨긴 댓글이에요'
         : null;
+    const actions = restaurant ? (
+      <>
+        <AdminButton type="button" small onClick={() => setOpen({ kind: 'edit', commentId })}>
+          수정
+        </AdminButton>
+        <AdminButton type="button" small onClick={() => setDeleting(comment)}>
+          삭제
+        </AdminButton>
+      </>
+    ) : (
+      comment.reports.length === 0 && (
+        <AdminButton
+          type="button"
+          small
+          aria-disabled={pending}
+          onClick={() =>
+            change(comment, () => setCommentHidden(restaurantId, commentId, !hiddenBy))
+          }
+        >
+          {hiddenBy ? '되돌리기' : '숨기기'}
+        </AdminButton>
+      )
+    );
+    const replyButton = !reply && !hiddenBy && !isOpen('edit') && (
+      <button
+        type="button"
+        onClick={() => setOpen({ kind: 'reply', commentId })}
+        css={[
+          textButtonCss,
+          isMobile &&
+            css`
+              min-width: 48px;
+            `,
+        ]}
+      >
+        답글
+      </button>
+    );
     return (
       <div key={commentId}>
         <div id={`comment-${commentId}`} css={commentCss(reply)}>
@@ -126,48 +193,31 @@ const AdminComments = ({
             <p css={goneCss}>{placeholder}</p>
           ) : (
             <>
-              <div css={metaCss}>
+              <div
+                css={[
+                  metaCss,
+                  isMobile &&
+                    css`
+                      flex-wrap: wrap;
+                      overflow-wrap: anywhere;
+                    `,
+                ]}
+              >
                 <b css={restaurant && restaurantNameCss}>{name}</b>
                 <span>{postTime(comment.createdDate)}</span>
                 {comment.edited && <span>수정됨</span>}
                 {hiddenBy && <span css={tagCss}>숨김</span>}
-                <span
-                  css={css`
-                    display: flex;
-                    gap: 8px;
-                    margin-left: auto;
-                  `}
-                >
-                  {restaurant ? (
-                    <>
-                      <AdminButton
-                        type="button"
-                        small
-                        onClick={() => setOpen({ kind: 'edit', commentId })}
-                      >
-                        수정
-                      </AdminButton>
-                      <AdminButton type="button" small onClick={() => setDeleting(comment)}>
-                        삭제
-                      </AdminButton>
-                    </>
-                  ) : (
-                    comment.reports.length === 0 && (
-                      <AdminButton
-                        type="button"
-                        small
-                        aria-disabled={pending}
-                        onClick={() =>
-                          change(comment, () =>
-                            setCommentHidden(restaurantId, commentId, !hiddenBy),
-                          )
-                        }
-                      >
-                        {hiddenBy ? '되돌리기' : '숨기기'}
-                      </AdminButton>
-                    )
-                  )}
-                </span>
+                {!isMobile && (
+                  <span
+                    css={css`
+                      display: flex;
+                      gap: 8px;
+                      margin-left: auto;
+                    `}
+                  >
+                    {actions}
+                  </span>
+                )}
               </div>
               {isOpen('edit') ? (
                 <CommentForm
@@ -208,20 +258,46 @@ const AdminComments = ({
                   hidden={hiddenBy !== null}
                   pending={pending}
                   onHide={() =>
-                    change(comment, () => setCommentHidden(restaurantId, commentId, true))
+                    change(
+                      comment,
+                      () => setCommentHidden(restaurantId, commentId, true),
+                      '숨겼어요',
+                    )
                   }
-                  onClear={() => change(comment, () => clearCommentReports(restaurantId, comment))}
+                  onClear={() =>
+                    change(
+                      comment,
+                      () => clearCommentReports(restaurantId, comment),
+                      '문제없음으로 처리했어요',
+                    )
+                  }
                 />
               )}
-              {!reply && !hiddenBy && !isOpen('edit') && (
-                <button
-                  type="button"
-                  onClick={() => setOpen({ kind: 'reply', commentId })}
-                  css={textButtonCss}
-                >
-                  답글
-                </button>
-              )}
+              {/* 휴대폰은 [답글]과 같은 줄 오른쪽에 버튼이 온다 */}
+              {isMobile
+                ? !isOpen('edit') && (
+                    <div
+                      css={css`
+                        display: flex;
+                        align-items: center;
+                        justify-content: flex-end;
+                        gap: 8px;
+                        padding-bottom: 6px;
+                      `}
+                    >
+                      {replyButton}
+                      <span
+                        css={css`
+                          display: flex;
+                          gap: 8px;
+                          margin-left: auto;
+                        `}
+                      >
+                        {actions}
+                      </span>
+                    </div>
+                  )
+                : replyButton}
             </>
           )}
         </div>
@@ -274,13 +350,51 @@ const AdminComments = ({
         댓글 {shown}
       </h2>
       {comments.map((comment) => renderComment(comment, false))}
-      <CommentForm
-        slot={slot}
-        label={`${RESTAURANT_WRITER}로 댓글 달기`}
-        maxLength={RESTAURANT_COMMENT_MAX}
-        submitText="식당 댓글 달기"
-        onSubmit={(content) => run(() => writeRestaurantComment(restaurantId, postId, content))}
-      />
+      {isMobile && comments.length === 0 && (
+        <p
+          css={css`
+            margin-top: 12px;
+            font-size: var(--font_size_14);
+            color: var(--color_05);
+          `}
+        >
+          아직 댓글이 없어요.
+        </p>
+      )}
+      <div ref={endRef} />
+      {isMobile ? (
+        <>
+          {/* 답글을 쓰거나 고치는 동안은 숨는다 */}
+          {!open && (
+            <div ref={barRef} style={{ bottom }} css={barCss}>
+              <CommentForm
+                slot={slot}
+                label={`${RESTAURANT_WRITER}로 댓글 달기`}
+                maxLength={RESTAURANT_COMMENT_MAX}
+                submitText="등록"
+                bar
+                onSubmit={async (content) => {
+                  const saved = await run(() =>
+                    writeRestaurantComment(restaurantId, postId, content),
+                  );
+                  if (saved) refetch().then(() => setWritten((n) => n + 1));
+                  return saved;
+                }}
+              />
+            </div>
+          )}
+          {/* 마지막 댓글이 칸과 키보드 위로 올라올 자리 */}
+          <Global styles={{ body: { paddingBottom: inset } }} />
+        </>
+      ) : (
+        <CommentForm
+          slot={slot}
+          label={`${RESTAURANT_WRITER}로 댓글 달기`}
+          maxLength={RESTAURANT_COMMENT_MAX}
+          submitText="식당 댓글 달기"
+          onSubmit={(content) => run(() => writeRestaurantComment(restaurantId, postId, content))}
+        />
+      )}
       {deleting && (
         <AdminDialog
           title="댓글을 삭제할까요?"
