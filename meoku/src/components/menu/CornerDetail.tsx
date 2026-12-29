@@ -1,7 +1,8 @@
 // SCR-MENU-0008 메뉴 상세. 시안 Proposal-detail, MobileP-detail 의 창 그대로 (REQ-0001 ~ REQ-0003)
+// 사진이 있으면 시안 Photo-detail, PhotoM-detail (사진 올리기 REQ-0005, REQ-0006)
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { CornerKey, fetchMenuHistory } from '../../api/communityApi';
 import { useMemberAction } from '../../hooks/useCommunity';
@@ -48,6 +49,10 @@ const dialogCss = css`
       font-weight: 400;
       color: var(--color_05);
     }
+  }
+  /* 클래스를 하나로 둔다. 사진이 있을 때만 다른 클래스를 만들면 이어서 열 때 아래 간격이 덮인다 */
+  &:has(> [data-photo]) {
+    padding-top: 0;
   }
 `;
 
@@ -114,6 +119,72 @@ const photoCss = css`
   }
 `;
 
+/* 사진은 창 폭을 꽉 채우고 맨 위에 붙는다. 불러오는 동안에도 4:3 회색 자리를 잡는다 */
+const photoFrameCss = css`
+  grid-row: 2;
+  && {
+    margin: 0;
+  }
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--color_02);
+`;
+
+const photoFailedCss = css`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
+  color: var(--color_05);
+`;
+
+/* 사진 위의 손잡이. 스크롤해도 늘 보이고, 밝고 어두운 사진 모두에서 보이게 그림자를 둔다 */
+const photoHandleCss = css`
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  grid-row: 1 / 8;
+  align-self: start;
+  width: 64px;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  &::after {
+    content: none;
+  }
+`;
+
+/* 사진 위의 X. 흰 동그라미 위에 그린다 */
+const photoCloseCss = css`
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+  svg {
+    position: relative;
+  }
+`;
+
 const sectionTitleCss = css`
   font-size: ${isMobile ? '13px' : 'var(--font_size_14)'};
   font-weight: var(--font_weight_bold);
@@ -167,6 +238,9 @@ const CornerDetail = ({
 }: CornerDetailProps) => {
   const { restaurant, notify } = useRestaurant();
   const mainId = useId();
+  const photoUrl = detail.menuDetailsImgUrl;
+  // 주소로 기억해, 창이 열린 채 사진이 바뀌면 다시 불러온다
+  const [failedUrl, setFailedUrl] = useState<string>();
   const items = detail.subBridgeList.flatMap(({ menuItemId, menuItemName }) => {
     const name = showName(menuItemName).trim();
     return name ? [{ id: menuItemId == null ? null : Number(menuItemId), name }] : [];
@@ -225,14 +299,42 @@ const CornerDetail = ({
         type="button"
         aria-label="닫기"
         onClick={onClose}
-        css={isMobile ? handleCss : closeCss}
+        css={
+          isMobile ? [handleCss, photoUrl && photoHandleCss] : [closeCss, photoUrl && photoCloseCss]
+        }
       >
-        {!isMobile && <img src="/icClose.svg" alt="" width={36} height={36} />}
+        {!isMobile &&
+          (photoUrl ? (
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path
+                d="M6 6 L14 14 M14 6 L6 14"
+                stroke="var(--color_06)"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            <img src="/icClose.svg" alt="" width={36} height={36} />
+          ))}
       </button>
-      <div css={photoCss}>
-        <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
-        <span>메뉴 사진 준비중</span>
-      </div>
+      {!photoUrl ? (
+        <div css={photoCss}>
+          <img src="/icMain.png" alt="" width={isMobile ? 40 : 46} height={isMobile ? 46 : 52} />
+          <span>메뉴 사진 준비중</span>
+        </div>
+      ) : photoUrl === failedUrl ? (
+        <div data-photo css={[photoFrameCss, photoFailedCss]}>
+          사진을 불러오지 못했어요
+        </div>
+      ) : (
+        <img
+          src={photoUrl}
+          alt={`${corner.cornerName} 코너 사진`}
+          data-photo
+          onError={() => setFailedUrl(photoUrl)}
+          css={photoFrameCss}
+        />
+      )}
       {main && (
         <section
           css={css`
