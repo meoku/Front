@@ -1,19 +1,23 @@
-// 코너 스티커 창 (메뉴 등록, 캔버스 6-1과 같음)
+// 코너 스티커 창 (메뉴 등록, 캔버스 6-1과 같음). StickerForm은 휴대폰의 아래 창에서도 쓴다
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useEffect, useId, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { NAME_MAX } from '../../utils/template';
 import { overText } from '../common/LimitText';
 import { ERROR } from './adminStyles';
+import CornerPopover from './CornerPopover';
 
 const STICKER_PRESETS = ['12월 특식', 'NEW', '인기'];
 const STICKER_SHAPES = ['원형', '별', '리본', '라운드'];
+// 휴대폰은 누르는 곳 48, 적는 칸 글자 16 (아이폰 확대 막기)
+const TOUCH = isMobile ? 48 : null;
 
 const Pill = styled.button<{ selected?: boolean }>`
-  height: 28px;
+  height: ${TOUCH ?? 28}px;
   padding: 0 10px;
   border: 1px solid ${(p) => (p.selected ? 'var(--color_06)' : 'var(--color_03)')};
-  border-radius: 14px;
+  border-radius: ${(TOUCH ?? 28) / 2}px;
   background: ${(p) => (p.selected ? 'var(--color_06)' : 'var(--background_color_02)')};
   color: ${(p) => (p.selected ? '#fff' : 'var(--color_06)')};
   font-size: 12px;
@@ -21,109 +25,25 @@ const Pill = styled.button<{ selected?: boolean }>`
   cursor: pointer;
 `;
 
-interface StickerPopoverProps {
+interface StickerFormProps {
   value: string | null;
-  title: string;
   onApply: (value: string | null) => void;
-  onClose: () => void;
 }
-/** 스티커 글자를 고르거나 적는다. 바깥을 누르거나 Esc로 닫힌다 */
-const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps) => {
+
+/** 모양, 문구, [스티커 빼기]·[적용]. 창의 틀은 부르는 쪽이 둔다 */
+export const StickerForm = ({ value, onApply }: StickerFormProps) => {
   const [draft, setDraft] = useState(value ?? '');
   const noteId = useId();
-  const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Element;
-      // 칩 자체 클릭은 칩의 토글이 처리한다
-      if (target.closest('[data-sticker-chip]')) return;
-      if (ref.current && !ref.current.contains(target)) onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [onClose]);
-
   const over = overText(draft.trim(), NAME_MAX);
   const isPreset = STICKER_PRESETS.includes(draft);
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label="스티커 설정"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      css={css`
-        position: absolute;
-        right: -12px;
-        top: calc(100% - 4px);
-        z-index: 5;
-        box-sizing: border-box;
-        width: 300px;
-        padding: 14px 16px 16px;
-        background: var(--background_color_02);
-        border: 1px solid var(--color_03);
-        border-radius: 15px;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
-        text-align: left;
-      `}
-    >
-      <div
-        css={css`
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        `}
-      >
-        <b
-          css={css`
-            font-size: 15px;
-            color: var(--color_06);
-          `}
-        >
-          스티커
-        </b>
-        <span
-          css={css`
-            flex: 1;
-            font-size: 12px;
-            color: var(--color_05);
-          `}
-        >
-          {title}
-        </span>
-        <button
-          type="button"
-          aria-label="닫기"
-          onClick={onClose}
-          css={css`
-            display: flex;
-            width: 28px;
-            height: 28px;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: none;
-            background: none;
-            cursor: pointer;
-          `}
-        >
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-            <path
-              d="M6 6 L14 14 M14 6 L6 14"
-              stroke="#333333"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      </div>
+    <>
       <p
         css={css`
           margin: 14px 0 6px;
@@ -206,7 +126,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
           align-items: center;
           gap: 6px;
           margin-top: 8px;
-          height: 32px;
+          height: ${TOUCH ?? 32}px;
           padding: 0 10px;
           border: 1px solid ${over ? ERROR : 'var(--color_03)'};
           border-radius: 8px;
@@ -227,7 +147,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
             border: none;
             background: none;
             font-family: inherit;
-            font-size: 13px;
+            font-size: ${isMobile ? 16 : 13}px;
             color: var(--color_06);
           `}
         />
@@ -266,7 +186,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
           type="button"
           onClick={() => onApply(null)}
           css={css`
-            height: 36px;
+            height: ${TOUCH ?? 36}px;
             padding: 0 12px;
             border: 1px solid var(--color_03);
             border-radius: 8px;
@@ -290,7 +210,7 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
               color: var(--color_05);
               cursor: default;
             }
-            height: 36px;
+            height: ${TOUCH ?? 36}px;
             padding: 0 20px;
             border: none;
             border-radius: 8px;
@@ -304,8 +224,26 @@ const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps)
           적용
         </button>
       </div>
-    </div>
+    </>
   );
 };
+
+interface StickerPopoverProps extends StickerFormProps {
+  title: string;
+  onClose: () => void;
+}
+
+/** 스티커 글자를 고르거나 적는다. 바깥을 누르거나 Esc로 닫힌다 */
+const StickerPopover = ({ value, title, onApply, onClose }: StickerPopoverProps) => (
+  <CornerPopover
+    heading="스티커"
+    label="스티커 설정"
+    title={title}
+    chip="[data-sticker-chip]"
+    onClose={onClose}
+  >
+    <StickerForm value={value} onApply={onApply} />
+  </CornerPopover>
+);
 
 export default StickerPopover;
