@@ -60,10 +60,6 @@ const dialogCss = css`
       color: var(--color_05);
     }
   }
-  /* 클래스를 하나로 둔다. 사진이 있을 때만 다른 클래스를 만들면 이어서 열 때 아래 간격이 덮인다 */
-  &:has(> [data-photo]) {
-    padding-top: 0;
-  }
   /* 사진 위에서는 줄의 바탕을 비우고, 밝고 어두운 사진 모두에서 손잡이가 보이게 그림자를 둔다 */
   &:has(> [data-photo]) > [data-sheet-bar] {
     background: none;

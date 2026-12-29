@@ -1,7 +1,16 @@
 // 공지 고치는 칸 (SCR-NOTICE-0005). 식당 안내(2-12 공지 탭)와 미리보기(2-10)가 같이 쓴다
 import { css } from '@emotion/react';
 import { ChevronLeft, MessageCircle, Plus } from 'lucide-react';
-import { lazy, ReactNode, Suspense, useEffect, useId, useRef, useState } from 'react';
+import {
+  lazy,
+  ReactNode,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { isMobile } from 'react-device-detect';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { usePopupBack } from '../../hooks/usePopupBack';
@@ -23,6 +32,7 @@ import {
   guideButtonCss,
   guideDangerCss,
   guideInputCss,
+  guideNoteCss,
 } from './guideStyles';
 
 // 편집기는 공지를 쓰는 화면에서만 받는다
@@ -79,8 +89,8 @@ const tallCss = css`
 
 /** 칸에 바로 붙는 안내 줄 */
 const noteCss = css`
+  ${guideNoteCss};
   margin: -8px 0;
-  padding: 0 14px;
 `;
 
 const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFieldsProps) => {
@@ -104,19 +114,33 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
     else onWriting?.(false);
   };
   usePopupBack(goList, split && writing);
+  // 뒤로 갈 때 브라우저가 자리를 덮어쓰지 않게 직접 되살린다 (이용자 의견과 같다)
+  useEffect(() => {
+    if (!split) return;
+    const before = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = before;
+    };
+  }, [split]);
   // 목록과 쓰기를 오가면 누른 버튼이 사라진다. 화면 읽기가 자리를 잃지 않게 초점을 옮긴다
   const wasWriting = useRef(writing);
   const deleted = useRef(false);
-  useEffect(() => {
+  const listY = useRef(0);
+  useLayoutEffect(() => {
     if (wasWriting.current === writing) return;
     wasWriting.current = writing;
     const viewed = deleted.current ? 'new' : editor.selected;
     deleted.current = false;
     // 새 공지를 쓸 때는 제목으로 간다 (open)
     if (writing && viewed === 'new') return;
-    document
-      .querySelector<HTMLElement>(writing ? '[data-notice-back]' : `[data-notice="${viewed}"]`)
-      ?.focus({ preventScroll: true });
+    const target = document.querySelector<HTMLElement>(
+      writing ? '[data-notice-back]' : `[data-notice="${viewed}"]`,
+    );
+    // 목록은 보던 자리로. 고정해서 줄이 옮겨 갔으면 그 줄이 보이는 데까지 넘긴다
+    if (!writing) window.scrollTo(0, listY.current);
+    target?.focus({ preventScroll: true });
+    if (!writing && viewed !== 'new') target?.scrollIntoView({ block: 'nearest' });
   }, [writing, editor.selected]);
   // 지우기에 성공해 그 공지가 없어지면 목록으로 간다. 실패하면 남는다
   const removing = useRef<number | null>(null);
@@ -148,6 +172,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
     if (editor.saving) return;
     if (listing) {
       // 목록에는 고치던 것이 없다. 있다면 버리지 않고 그대로 보인다
+      listY.current = window.scrollY;
       if (!editor.changed) open(target);
       onWriting?.(true);
       window.scrollTo(0, 0);
@@ -434,6 +459,8 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
               aria-disabled={editor.saving}
               onClick={() => pick(noticeId)}
               css={css`
+                /* 휴대폰: 위에 붙은 탭 줄에 가리지 않게 */
+                ${split && 'scroll-margin: 60px 0 16px;'}
                 box-sizing: border-box;
                 display: flex;
                 flex-direction: column;

@@ -16,6 +16,7 @@ import {
   guideDangerCss,
   guideInputCss,
   guideLabelCss,
+  guideNoteCss,
   guideRemoveCss,
 } from './guideStyles';
 
@@ -40,15 +41,16 @@ const lineCss = css`
 
 /** 칸에 바로 붙는 안내 줄. 왼쪽 시작은 칸 안 글자와 같다 */
 const noteCss = css`
+  ${guideNoteCss};
   margin: -4px 0;
-  padding: 0 14px;
 `;
 
 /** 표의 한 줄 아래. 잘못된 칸 바로 밑에 놓는다 */
 const rowNoteCss = css`
+  ${guideNoteCss};
   grid-row: 2;
   margin-top: -4px;
-  padding: 0 14px;
+  ${isMobile && `${NARROW} { padding: 0 6px; }`}
 `;
 
 /** 표의 칸: 휴대폰은 글이 길면 늘어난다 */

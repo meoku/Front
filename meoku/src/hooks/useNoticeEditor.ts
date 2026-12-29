@@ -171,7 +171,10 @@ export const useNoticeEditor = (restaurantId: number) => {
         notify(GONE);
         await refresh();
       }
-    } else notify(getErrorMessage(err, SAVE_FAILED));
+    } else
+      notify(
+        getErrorMessage(err, keepDraft ? SAVE_FAILED : '지우지 못했어요. 다시 시도해 주세요.'),
+      );
   };
 
   type Target = { noticeId: number; version: string } | 'new';

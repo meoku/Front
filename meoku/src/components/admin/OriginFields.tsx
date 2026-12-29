@@ -14,6 +14,7 @@ import {
   guideCheckCss,
   guideDangerCss,
   guideInputCss,
+  guideNoteCss,
 } from './guideStyles';
 
 interface OriginFieldsProps {
@@ -200,10 +201,11 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
                 id={`${id}-err-${i}-name`}
                 error={nameError.message}
                 css={css`
+                  ${guideNoteCss};
                   grid-row: 2;
                   grid-column: 2;
                   margin-top: -4px;
-                  padding: 0 14px;
+                  ${isMobile && `${NARROW} { padding: 0 6px; }`}
                 `}
               />
             )}
@@ -212,10 +214,11 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
                 id={`${id}-err-${i}-origin`}
                 error={originError.message}
                 css={css`
+                  ${guideNoteCss};
                   grid-row: 2;
                   grid-column: 3;
                   margin-top: -4px;
-                  padding: 0 14px;
+                  ${isMobile && `${NARROW} { padding: 0 6px; }`}
                 `}
               />
             )}
