@@ -465,32 +465,18 @@ const BriefingFields = ({
                 >
                   오른쪽 칸을 매주 한 칸씩 돌리기
                 </label>
-                <span
-                  css={
-                    // 스위치(40×20)의 누르는 곳을 48×48 로 넓힌다
-                    isMobile &&
-                    css`
-                      label::after {
-                        content: '';
-                        position: absolute;
-                        inset: -14px -4px;
-                      }
-                    `
-                  }
-                >
-                  <ToggleSwitch
-                    inputProps={{
-                      'data-guide-field': `b-${index}-rotate`,
-                      'aria-invalid': Boolean(rotateError),
-                      ...(rotateError ? { 'aria-describedby': errorId('rotate') } : {}),
-                    }}
-                    id={`${id}-rotate`}
-                    checked={sheet.rotateYn === 'Y'}
-                    // 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있다 (BR-NOTICE-0003)
-                    disabled={sheet.rotateYn === 'N' && filledRights < 2}
-                    onToggle={(on) => changeSheet({ rotateYn: on ? 'Y' : 'N' })}
-                  />
-                </span>
+                <ToggleSwitch
+                  inputProps={{
+                    'data-guide-field': `b-${index}-rotate`,
+                    'aria-invalid': Boolean(rotateError),
+                    ...(rotateError ? { 'aria-describedby': errorId('rotate') } : {}),
+                  }}
+                  id={`${id}-rotate`}
+                  checked={sheet.rotateYn === 'Y'}
+                  // 오른쪽이 채워진 줄이 2개 이상일 때만 켤 수 있다 (BR-NOTICE-0003)
+                  disabled={sheet.rotateYn === 'N' && filledRights < 2}
+                  onToggle={(on) => changeSheet({ rotateYn: on ? 'Y' : 'N' })}
+                />
               </div>
               <FieldNote id={errorId('rotate')} error={rotateError?.message} css={noteCss} />
             </>

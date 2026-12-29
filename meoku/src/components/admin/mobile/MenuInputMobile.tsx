@@ -398,12 +398,6 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                       margin-left: auto;
                       font-size: var(--font_size_14);
                       color: var(--color_05);
-                      /* 보이는 크기는 두고 누르는 곳만 48로 */
-                      & > label:last-child::after {
-                        content: '';
-                        position: absolute;
-                        inset: -14px -4px;
-                      }
                     `}
                   >
                     <label

@@ -1,6 +1,7 @@
 // ToggleSwitch.tsx
 import styled from '@emotion/styled';
 import { InputHTMLAttributes } from 'react';
+import { isMobile } from 'react-device-detect';
 
 interface ToggleSwitchProps {
   checked: boolean;
@@ -18,6 +19,8 @@ const SwitchContainer = styled.label`
   display: inline-block;
   width: 40px;
   height: 20px;
+  /* 휴대폰에서 누르는 곳은 48 */
+  ${isMobile && `&::after { content: ''; position: absolute; inset: -14px -4px; }`}
 `;
 
 const SwitchInput = styled.input`
