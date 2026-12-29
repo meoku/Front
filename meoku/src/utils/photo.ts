@@ -34,8 +34,11 @@ const isCut = (bytes: Uint8Array) => {
   return false;
 };
 
-/** 긴 변 1600의 JPG 로 줄인다. 위치 정보는 빠지고 방향은 바로 선다. 사진이 아니거나 못 열면 null */
-export const shrinkPhoto = async (file: Blob): Promise<Blob | null> => {
+/**
+ * 긴 변 1600의 JPG 로 줄인다. 위치 정보는 빠지고 방향은 바로 선다. 사진이 아니거나 못 열면 null.
+ * turns 는 오른쪽으로 90도씩 돌리는 횟수
+ */
+export const shrinkPhoto = async (file: Blob, turns = 0): Promise<Blob | null> => {
   const url = URL.createObjectURL(file);
   const canvas = document.createElement('canvas');
   try {
@@ -47,14 +50,19 @@ export const shrinkPhoto = async (file: Blob): Promise<Blob | null> => {
     image.src = url;
     await image.decode();
     const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const lying = turns % 2 === 1;
+    canvas.width = lying ? height : width;
+    canvas.height = lying ? width : height;
 
     const context = canvas.getContext('2d')!;
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((turns * Math.PI) / 2);
+    context.drawImage(image, -width / 2, -height / 2, width, height);
     return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
   } catch {
     return null;
