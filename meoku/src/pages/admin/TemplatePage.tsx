@@ -75,6 +75,7 @@ const TemplatePage = () => {
           title="저장하지 않은 내용이 있어요"
           description="이 화면을 나가면 고친 내용이 사라져요."
           confirmText="저장 안 하고 나가기"
+          closeOnBack={false}
           onCancel={blocker.reset}
           onConfirm={blocker.proceed}
         />

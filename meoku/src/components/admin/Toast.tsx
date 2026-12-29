@@ -14,11 +14,13 @@ interface ToastProps {
   hasAction?: boolean;
   /** 저절로 사라지지 않는다 */
   persist?: boolean;
+  /** 휴대폰 관리 화면에서도 원래 모양으로 */
+  plain?: boolean;
   /** 놓을 자리. 넘기지 않으면 머리 아래 가운데 */
   className?: string;
 }
 
-/** 휴대폰: 머리에 겹쳐 띄워 아래의 버튼을 가리지 않고, 긴 문장은 줄을 바꾼다 */
+/** 휴대폰 관리 화면: 머리에 겹쳐 띄워 아래의 버튼을 가리지 않고, 긴 문장은 줄을 바꾼다 */
 const mobileCss = css`
   z-index: 60;
   top: 8px;
@@ -55,8 +57,13 @@ const Toast = ({
   done = false,
   hasAction = false,
   persist = false,
+  plain = false,
 }: ToastProps) => {
   const [held, setHeld] = useState(false);
+  // 이용자 화면과, 휴대폰 머리가 없는 식당 목록은 원래 모양 그대로.
+  const { pathname } = window.location;
+  const mobileAdmin =
+    isMobile && !plain && pathname.startsWith('/admin') && pathname !== '/admin/restaurants';
 
   useEffect(() => {
     if (held || persist) return;
@@ -110,7 +117,7 @@ const Toast = ({
           text-decoration: none;
           cursor: pointer;
         }
-        ${isMobile && mobileCss};
+        ${mobileAdmin && mobileCss};
       `}
     >
       <span

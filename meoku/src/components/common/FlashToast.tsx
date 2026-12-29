@@ -9,7 +9,8 @@ const FlashToast = () => {
   if (flash && 'popup' in flash)
     return <NoticePopup key={flash.id} {...flash.popup} onClose={closeFlash} />;
   return flash ? (
-    <Toast key={flash.id} done onClose={closeFlash}>
+    // 로그아웃하면 주소가 바뀌기 전에 그려져, 이용자 화면에 관리 화면 모양으로 남는다
+    <Toast key={flash.id} plain done onClose={closeFlash}>
       {flash.text}
     </Toast>
   ) : null;

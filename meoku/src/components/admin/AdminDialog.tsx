@@ -1,5 +1,7 @@
 import { css } from '@emotion/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { TEMPLATE_NAME_MAX } from '../../utils/template';
 import { overText } from '../common/LimitText';
 import AdminButton from './AdminButton';
@@ -16,6 +18,8 @@ interface AdminDialogProps {
   initialName?: string;
   error?: string | null;
   pending?: boolean;
+  /** 화면을 떠나는 것을 막으며 띄우는 창은 false. 라우터가 방문 기록을 되돌리는 중이라 겹치면 꼬인다. 뒤로 가도 화면은 그대로다 */
+  closeOnBack?: boolean;
   onCancel: () => void;
   onConfirm: (name: string) => void;
 }
@@ -45,6 +49,12 @@ export const dialogTitleCss = css`
   overflow-wrap: anywhere;
 `;
 
+const buttonCss = isMobile
+  ? css`
+      height: 48px;
+    `
+  : undefined;
+
 /** 관리자 화면 확인 창. 포커스 가두기·Esc·닫은 뒤 포커스 되돌리기는 브라우저 dialog 가 한다. */
 const AdminDialog = ({
   title,
@@ -55,11 +65,16 @@ const AdminDialog = ({
   initialName,
   error,
   pending = false,
+  closeOnBack = true,
   onCancel,
   onConfirm,
 }: AdminDialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const cancel = () => {
+    if (!pending) onCancel();
+  };
+  usePopupBack(cancel, isMobile && closeOnBack);
   const [name, setName] = useState(initialName ?? '');
 
   // 이름을 받는 창은 템플릿 이름뿐이다
@@ -79,7 +94,7 @@ const AdminDialog = ({
       aria-describedby={description && `${id}-description`}
       onCancel={(e) => {
         e.preventDefault();
-        if (!pending) onCancel();
+        cancel();
       }}
       css={dialogCss}
     >
@@ -140,10 +155,16 @@ const AdminDialog = ({
             gap: var(--space_2);
           `}
         >
-          <AdminButton type="button" aria-disabled={pending} onClick={() => !pending && onCancel()}>
+          <AdminButton type="button" aria-disabled={pending} onClick={cancel} css={buttonCss}>
             {cancelText}
           </AdminButton>
-          <AdminButton type="submit" dark danger={danger} aria-disabled={pending || Boolean(over)}>
+          <AdminButton
+            type="submit"
+            dark
+            danger={danger}
+            aria-disabled={pending || Boolean(over)}
+            css={buttonCss}
+          >
             {confirmText}
           </AdminButton>
         </div>
