@@ -256,7 +256,6 @@ const CornerDetail = ({
       }
       onClose={onClose}
       describedBy={mainId}
-      closeButton
       css={dialogCss}
     >
       {!isMobile && (

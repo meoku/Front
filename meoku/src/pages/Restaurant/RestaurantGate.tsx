@@ -213,22 +213,6 @@ const RestaurantGate = () => {
         done={notice.done}
         hasAction={Boolean(notice.action)}
         onClose={() => setNotice(null)}
-        css={
-          isMobile &&
-          css`
-            /* 머리에 겹쳐 띄워 바로 아래의 [등록]을 가리지 않는다 */
-            z-index: 60;
-            top: 8px;
-            height: auto;
-            min-height: 56px;
-            width: max-content;
-            max-width: calc(100vw - 32px);
-            padding: 8px 20px;
-            font-size: var(--font_size_16);
-            white-space: normal;
-            word-break: keep-all;
-          `
-        }
       >
         {notice.text}
         {notice.action && (

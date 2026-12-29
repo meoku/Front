@@ -159,7 +159,7 @@ const AnswerForm = ({ restaurantId, writer, post, pending, onSave }: AnswerFormP
       {over && <FieldNote id={`${id}-over`} error={over} css={overNoteCss} />}
       {isMobile && (
         <>
-          <div css={bottomBarCss}>
+          <div data-bottom-bar css={bottomBarCss}>
             <button type="submit" data-primary aria-disabled={!ready}>
               저장
             </button>

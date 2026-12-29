@@ -15,7 +15,7 @@ interface ReportDialogProps {
 const ReportDialog = ({ pending, onCancel, onReport }: ReportDialogProps) => {
   const [reason, setReason] = useState<ReportReason | null>(null);
   return (
-    <CommunityDialog title="신고하는 이유를 골라 주세요" onClose={() => !pending && onCancel()}>
+    <CommunityDialog title="신고하는 이유를 골라 주세요" pending={pending} onClose={onCancel}>
       <div
         role="radiogroup"
         aria-label="신고 이유"
@@ -71,7 +71,7 @@ const ReportDialog = ({ pending, onCancel, onReport }: ReportDialogProps) => {
           </label>
         ))}
       </div>
-      <div css={dialogButtonsCss}>
+      <div data-bottom-bar css={dialogButtonsCss}>
         <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
           취소
         </button>

@@ -4,7 +4,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
 import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { addDays, addMonth, endLabel, lastEndDate, partsOf, ymd } from '../../utils/noticeEnd';
-import { guideButtonCss } from './guideStyles';
 import { EditorSheet } from './LinkPopover';
 
 const WEEK = ['월', '화', '수', '목', '금', '토', '일'];
@@ -427,21 +426,6 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
           >
             {calendar}
           </div>
-          <button
-            type="button"
-            onClick={shut}
-            css={[
-              guideButtonCss(),
-              css`
-                display: block;
-                width: 100%;
-                height: 48px;
-                margin-top: 16px;
-              `,
-            ]}
-          >
-            닫기
-          </button>
         </EditorSheet>
       )}
     </div>

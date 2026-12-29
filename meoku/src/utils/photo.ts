@@ -5,7 +5,7 @@ const MAX_SIDE = 1600;
 
 export const UNREADABLE_PHOTO = isMobile
   ? '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'
-  : '이 사진은 열 수 없어요. JPG로 바꿔 올려 주세요.';
+  : '이 사진은 열 수 없어요. JPG 사진을 골라 주세요.';
 
 /** 이름이 아니라 앞 12바이트로 가린다. 차례대로 JPG, PNG, WebP, HEIC */
 const PHOTO_HEAD =

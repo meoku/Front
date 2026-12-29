@@ -17,6 +17,7 @@ import Toast from '../Toast';
 import WeekPicker from '../WeekPicker';
 import CornerEditor from './CornerEditor';
 import { bottomBarCss, bottomNoteCss, bottomSpaceCss, contentCss } from './mobileStyles';
+import PhotoFailed from './PhotoFailed';
 import PhotoSlot from './PhotoSlot';
 
 const nameOf = (menuDate: string) => dayLabelOf(menuDate)[0];
@@ -26,7 +27,7 @@ const shortOf = (menuDate: string) => `${nameOf(menuDate)[0]} ${md(menuDate)}`;
 const hasMenu = (day: InputDay) =>
   day.corners.some(({ lines }) => lines.some((line) => line.trim()));
 
-const NO_CORNER = '코너가 없어요. PC에서 더해 주세요.';
+const NO_CORNER = '코너가 없어요. PC에서 추가해 주세요.';
 
 const emptyCss = css`
   margin: 0;
@@ -157,6 +158,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
     registered,
     editing,
     unsaved,
+    sending,
     registering,
     canRegister,
     updateDay,
@@ -202,6 +204,26 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
     rememberPlace(menuDate, cornerIndex);
     window.scrollTo(0, 0);
   };
+
+  // 등록이 막히면 문제가 있는 코너를 바로 연다. 못 올린 사진은 그날 화면에 안내와 버튼이 있다
+  const blocked = notice?.place;
+  const blockedCorner = week.days.find(({ menuDate }) => menuDate === blocked?.menuDate)?.corners[
+    blocked?.cornerIndex ?? -1
+  ];
+  const blockedPhoto =
+    blockedCorner && input.photos.stateOf(blockedCorner).state === 'failed'
+      ? blockedCorner.detail?.menuDetailsImgUrl
+      : null;
+  useEffect(() => {
+    if (blocked) goTo(blocked.menuDate, blockedPhoto ? null : blocked.cornerIndex);
+  }, [notice?.id]);
+  useEffect(() => {
+    // 그날 화면이 그려져 있을 때만 있다
+    if (blockedPhoto)
+      document
+        .querySelector(`[data-photo-failed="${blockedPhoto}"]`)
+        ?.scrollIntoView({ block: 'center' });
+  }, [notice?.id, place?.menuDate]);
 
   // 다른 사람이 먼저 고쳤다는 알림은 주 줄 아래에 있어, 내려가 있으면 올려 보인다
   useEffect(() => {
@@ -330,14 +352,15 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
               <div role="group" aria-label="요일" css={dayRowCss}>
                 {week.days.map(({ menuDate }) => {
                   const changed = changedDates.includes(menuDate);
+                  const noPhoto = input.photos.failedDates.includes(menuDate);
                   return (
                     <button
                       key={menuDate}
                       type="button"
                       aria-pressed={menuDate === day.menuDate}
                       aria-label={`${nameOf(menuDate)} ${md(menuDate)}${
-                        changed ? ', 등록 안 한 내용 있음' : ''
-                      }`}
+                        changed ? ', 작성 중' : ''
+                      }${noPhoto ? ', 사진 업로드 실패 있음' : ''}`}
                       onClick={() => {
                         rememberPlace(menuDate, null);
                         // 내려가 있으면 날 줄이 요일 줄 바로 아래에 오게 올린다
@@ -346,7 +369,11 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                     >
                       <span>{nameOf(menuDate)[0]}</span>
                       <span>{md(menuDate)}</span>
-                      {changed && <i />}
+                      {(changed || noPhoto) && (
+                        <i
+                          style={noPhoto ? { width: 10, height: 10, background: ERROR } : undefined}
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -545,6 +572,15 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                               )}
                             </button>
                             <PhotoSlot input={input} menuDate={day.menuDate} cornerIndex={index} />
+                            <PhotoFailed
+                              input={input}
+                              menuDate={day.menuDate}
+                              cornerIndex={index}
+                              css={css`
+                                grid-column: 1 / -1;
+                                margin-top: 12px;
+                              `}
+                            />
                           </section>
                         );
                       }),
@@ -557,8 +593,9 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
           {!day && saved.data && <p css={emptyCss}>{NO_CORNER}</p>}
         </>
       )}
-      <div css={bottomBarCss}>
-        {unsaved && savedAt !== null && (
+      <div data-bottom-bar css={bottomBarCss}>
+        {sending && <p css={bottomNoteCss}>사진을 다 올리면 등록할 수 있어요</p>}
+        {!sending && unsaved && savedAt !== null && (
           <p css={bottomNoteCss}>임시 저장됨 {new Date(savedAt).toTimeString().slice(0, 5)}</p>
         )}
         {showNext && (
@@ -569,7 +606,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
               goTo(nextDay.menuDate, first?.index ?? null);
             }}
           >
-            {nameOf(nextDay.menuDate)} 적기
+            {nameOf(nextDay.menuDate)} 메뉴 적기
           </button>
         )}
         <button
@@ -591,37 +628,16 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
         />
       )}
       {/* 충돌 알림은 주 줄 아래 상자에 있어 겹쳐 띄우지 않는다 */}
-      {/* 코너 적기는 알림을 스스로 띄운다. 가려진 채 시간을 세면 [되돌리기]가 먼저 사라진다 */}
+      {/* 코너 적기는 알림을 스스로 띄운다 */}
       {notice && !notice.persist && !editorOpen && (
-        <Toast
-          key={notice.id}
-          done={notice.done}
-          hasAction={Boolean(notice.place || notice.action)}
-          onClose={closeNotice}
-        >
+        <Toast key={notice.id} done={notice.done} onClose={closeNotice}>
           {notice.text}
-          {notice.action && (
-            <button type="button" onClick={notice.action.run}>
-              {notice.action.label}
-            </button>
-          )}
-          {notice.place && (
-            <button
-              type="button"
-              onClick={() => {
-                if (notice.place) goTo(notice.place.menuDate, notice.place.cornerIndex);
-                closeNotice();
-              }}
-            >
-              그 자리 보기
-            </button>
-          )}
         </Toast>
       )}
       {deletingDay && (
         <AdminDialog
           title={`${nameOf(deletingDay)} 식단을 삭제할까요?`}
-          description="등록한 식단도 지워져요."
+          description="이용자 화면에서도 바로 사라져요."
           confirmText="삭제"
           danger
           onCancel={() => setDeletingDay(null)}

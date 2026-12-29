@@ -140,11 +140,22 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     const card = document.querySelector(`[data-day="${menuDate}"]`);
     const target = card?.querySelector(`[data-corner="${cornerIndex}"]`) ?? card;
     target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    const inputs = [...(target?.querySelectorAll('input') ?? [])];
+    const wrong =
+      inputs.find(({ ariaInvalid }) => ariaInvalid === 'true') ??
+      inputs.find(({ value }) => !value.trim()) ??
+      inputs[0];
+    wrong?.focus({ preventScroll: true });
   };
+
+  // 등록이 막히면 문제가 있는 코너로 간다. [등록하기]를 누른 때뿐이라 적는 중에는 움직이지 않는다
+  useEffect(() => {
+    if (notice?.place) showPlace(notice.place);
+  }, [notice?.id]);
 
   const postMenuFile = async () => {
     if (!selectedFile) {
-      notify('파일이 선택되지 않았습니다.');
+      notify('파일을 먼저 골라 주세요.');
       return;
     }
     setRecognizing(true);
@@ -162,7 +173,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
       });
       setWeek(toInputWeek(days, mealNames));
     } catch {
-      notify('파일 업로드 실패');
+      notify('파일을 올리지 못했어요. 다시 시도해 주세요.');
     } finally {
       setRecognizing(false);
     }
@@ -261,7 +272,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
             onChange={(e) => e.target.files && setSelectedFile(e.target.files[0])}
           />
           <AdminButton type="button" small onClick={postMenuFile}>
-            사진 전송
+            파일 올리기
           </AdminButton>
         </div>
       )}
@@ -400,7 +411,6 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                           )}
                           <PhotoButton
                             label={`${name} 사진`}
-                            has={hasPhoto}
                             url={photo.url}
                             expanded={open?.kind === 'photo'}
                             onClick={() => {
@@ -508,7 +518,9 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                             label={`${name} 식단 삭제 확인`}
                             title={`${name} 식단을 삭제할까요?`}
                             description={
-                              isRegistered(day.menuDate) ? '등록한 식단도 지워져요.' : undefined
+                              isRegistered(day.menuDate)
+                                ? '이용자 화면에서도 바로 사라져요.'
+                                : undefined
                             }
                             confirmText="삭제"
                             top={44}
@@ -542,12 +554,9 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
             {
               target: () => document.querySelector('[data-coach="input-day"] [data-meal]'),
               place: 'right',
-              title: '이번 주만 다르면 카드에서 바로 고쳐요',
+              title: '이번 주만 다르면 여기서 바로 고쳐요',
               body: (
-                <p>
-                  코너, 메뉴 줄, 식사를 템플릿 화면과 똑같이 고칠 수 있어요. 여기서 고친 틀은 이번
-                  주에만 쓰이고 템플릿은 그대로예요.
-                </p>
+                <p>코너, 메뉴 줄, 식사를 바꿀 수 있어요. 이번 주만 바뀌고 템플릿은 그대로예요.</p>
               ),
             },
           ]}
@@ -558,7 +567,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
           key={notice.id}
           persist={notice.persist}
           done={notice.done}
-          hasAction={Boolean(notice.place || notice.action)}
+          hasAction={Boolean(notice.action)}
           onClose={closeNotice}
           // 도구 줄을 가리지 않게 그 아래에 뜬다
           css={css`
@@ -569,17 +578,6 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
           {notice.action && (
             <button type="button" onClick={notice.action.run}>
               {notice.action.label}
-            </button>
-          )}
-          {notice.place && (
-            <button
-              type="button"
-              onClick={() => {
-                if (notice.place) showPlace(notice.place);
-                closeNotice();
-              }}
-            >
-              그 자리 보기
             </button>
           )}
         </Toast>

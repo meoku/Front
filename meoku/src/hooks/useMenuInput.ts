@@ -42,7 +42,7 @@ interface MenuNotice {
   /** 저절로 사라지지 않는다 */
   persist?: boolean;
   action?: { label: string; run: () => void };
-  /** [그 자리 보기]가 갈 곳 */
+  /** 등록을 막은 코너. 화면이 바로 보여 준다 */
   place?: MenuPlace;
 }
 
@@ -141,7 +141,7 @@ const conflictTextOf = (menuDate: string) =>
 /** 임시 저장돼 있을 때 화면이나 주를 떠나는 확인 창의 말 */
 export const KEPT_TEXT = {
   title: '아직 등록하지 않았어요',
-  description: '적은 내용은 이 기기에 7일 동안 남아요.',
+  description: '적은 내용은 이 기기에 7일 동안 저장돼요.',
 };
 
 // 다른 주·다른 템플릿으로 갈 때는 화면을 통째로 다시 깔고, 하루를 지웠을 때는 그날만 다시 깐다
@@ -225,7 +225,6 @@ export const useMenuInput = ({
     setWeek: editWeek,
     savedDays: saved.data ?? [],
     notify: (next) => setToast({ id: Date.now(), ...next }),
-    closeNotice: () => setToast(null),
   });
 
   const draft = useMenuDraft({
@@ -387,7 +386,9 @@ export const useMenuInput = ({
       resetMode.current = { dates: savedDates };
       if (skipped) {
         const [, m, d] = skipped.menuDate.split('-').map(Number);
-        showConflict(`${m}월 ${d}일 식단은 다른 사람이 먼저 등록해서 저장하지 않았어요.`);
+        showConflict(
+          `${m}월 ${d}일 식단은 다른 사람이 먼저 등록했어요. 새로 불러온 뒤 다시 적어 주세요.`,
+        );
       } else {
         setConflict(null);
       }
@@ -395,7 +396,7 @@ export const useMenuInput = ({
       reusable.refetch();
       await saved.refetch();
       // 로딩이 걷힐 때 함께 알린다
-      if (!skipped) setToast({ id: Date.now(), text: '저장 완료됐습니다', done: true });
+      if (!skipped) setToast({ id: Date.now(), text: '저장했어요', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {
@@ -440,13 +441,16 @@ export const useMenuInput = ({
       resetMode.current = { dates: [menuDate] };
       await saved.refetch();
       setResetTick((tick) => tick + 1);
-      setToast({ id: Date.now(), text: '삭제 완료됐습니다', done: true });
+      setToast({ id: Date.now(), text: '삭제했어요', done: true });
     } catch (err) {
       setFailed(true);
       if (getErrorStatus(err) === 409) {
         showConflict(conflictTextOf(menuDate));
       } else {
-        setToast({ id: Date.now(), text: getErrorMessage(err, '메뉴 삭제에 실패했습니다.') });
+        setToast({
+          id: Date.now(),
+          text: getErrorMessage(err, '식단을 삭제하지 못했어요. 다시 시도해 주세요.'),
+        });
       }
     } finally {
       setIsLoading(false);
@@ -474,7 +478,7 @@ export const useMenuInput = ({
       if (removed.length > 0) await saved.refetch();
       setConflict(null);
       setFailed(false);
-      setToast({ id: Date.now(), text: '초기화 완료됐습니다', done: true });
+      setToast({ id: Date.now(), text: '초기화했어요', done: true });
     } catch (err) {
       // 이미 지운 날만 빈칸으로 바꾸고 나머지 날은 화면에 그대로 둔다
       if (removed.length > 0) {
@@ -531,7 +535,7 @@ export const useMenuInput = ({
           title: editing ? '수정할까요?' : '등록할까요?',
           description:
             !editing && changedDates.some(isRegistered)
-              ? '등록한 날을 고친 내용도 저장돼요.'
+              ? '이미 등록한 날도 고친 대로 바뀌어요.'
               : undefined,
           confirmText: editing ? '수정하기' : '등록하기',
           onCancel: closeDialog,
@@ -543,7 +547,7 @@ export const useMenuInput = ({
           title: `${getWeekOfMonth(weekDate)} 식단을 초기화할까요?`,
           description: registered
             ? `등록한 ${saved.data?.length}일치 식단이 지워지고 빈칸으로 돌아가요. 이용자 화면에서도 바로 사라지고, 되돌릴 수 없어요.`
-            : '적은 내용이 지워지고 템플릿 빈칸으로 돌아가요.',
+            : '적은 내용이 모두 지워져요.',
           confirmText: '초기화',
           danger: true,
           onCancel: closeDialog,
@@ -570,11 +574,11 @@ export const useMenuInput = ({
           ...(kept
             ? { ...KEPT_TEXT, confirmText: '이동하기' }
             : {
-                title: '저장하지 않은 내용이 있어요',
-                description: '다른 주로 넘어가면 이번 주에 입력한 내용이 사라져요.',
+                title: '등록하지 않은 내용이 있어요',
+                description: '다른 주로 넘어가면 이번 주에 적은 내용이 사라져요.',
                 confirmText: '버리고 이동',
               }),
-          cancelText: '이번 주에 남기',
+          cancelText: '계속 적기',
           onCancel: () => {
             setOpenDialog(null);
             setDate(weekDate);
@@ -585,7 +589,7 @@ export const useMenuInput = ({
         return {
           kind: open.kind,
           title: '템플릿을 바꿀까요?',
-          description: '이번 주에 입력한 내용이 지워져요.',
+          description: '이번 주에 적은 내용이 지워져요.',
           confirmText: '바꾸기',
           onCancel: closeDialog,
           onConfirm: () => applyTemplate(open.templateId),
@@ -627,6 +631,8 @@ export const useMenuInput = ({
     unsaved,
     isLoading,
     registering: posting.current && isLoading,
+    /** 올리는 중인 사진이 있어 등록할 수 없다 */
+    sending,
     // 무엇이든 바뀌면 켜진다. 처음 깔린 그대로면 꺼진다
     canRegister: !isLoading && !sending && (unsaved || failed),
     canReset: !isLoading && (registered || unsaved),

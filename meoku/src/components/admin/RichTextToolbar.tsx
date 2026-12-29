@@ -38,7 +38,6 @@ import { isMobile } from 'react-device-detect';
 import { flushSync } from 'react-dom';
 import { ListKind } from '../../utils/richText';
 import { TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
-import { guideButtonCss } from './guideStyles';
 import LinkPopover, { $selectedLink, EditorSheet } from './LinkPopover';
 
 const SIZES = [
@@ -150,16 +149,6 @@ const Group = ({ children }: { children: ReactNode }) => (
     {children}
   </span>
 );
-
-const sheetCloseCss = [
-  guideButtonCss(),
-  css`
-    display: block;
-    width: 100%;
-    height: 48px;
-    margin-top: 16px;
-  `,
-];
 
 const keepSelection = (e: { preventDefault: () => void }) => e.preventDefault();
 
@@ -291,9 +280,6 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
           >
             {items}
           </div>
-          <button type="button" onClick={() => closeSheet()} css={sheetCloseCss}>
-            닫기
-          </button>
         </EditorSheet>
       )}
       {open && !isMobile && (

@@ -321,6 +321,7 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
           )}
           <button
             ref={buttonRef}
+            data-bottom-bar
             type="button"
             aria-label="먹구 메뉴"
             aria-expanded={menuOpen}

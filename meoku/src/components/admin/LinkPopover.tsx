@@ -157,7 +157,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
     if (!isMobile) onClose();
     editor.focus();
   };
-  /** 휴대폰의 [닫기]·바깥·뒤로 가기: 고른 자리로 돌아간다 */
+  /** 휴대폰의 X·바깥·뒤로 가기: 고른 자리로 돌아간다 */
   const cancel = () => finish(() => {});
 
   const $link = () => {
@@ -339,11 +339,6 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
             ]}
           >
             링크 빼기
-          </button>
-        )}
-        {isMobile && (
-          <button type="button" onClick={cancel} css={guideButtonCss()}>
-            닫기
           </button>
         )}
       </div>

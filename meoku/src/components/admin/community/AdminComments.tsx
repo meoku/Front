@@ -368,7 +368,7 @@ const AdminComments = ({
         <>
           {/* 답글을 쓰거나 고치는 동안은 숨는다 */}
           {!open && (
-            <div ref={barRef} style={{ bottom }} css={barCss}>
+            <div data-bottom-bar ref={barRef} style={{ bottom }} css={barCss}>
               <CommentForm
                 slot={slot}
                 label={`${RESTAURANT_WRITER}로 댓글 달기`}

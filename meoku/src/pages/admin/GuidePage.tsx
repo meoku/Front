@@ -275,7 +275,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
         />
       )}
       {isMobile && tab !== 'preview' && (tab !== 'notice' || writing) && (
-        <div css={bottomBarCss}>
+        <div data-bottom-bar css={bottomBarCss}>
           <button
             type="button"
             data-primary
