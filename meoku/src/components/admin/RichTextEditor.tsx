@@ -34,6 +34,7 @@ import {
   PASTE_COMMAND,
 } from 'lexical';
 import { useEffect } from 'react';
+import { isMobile } from 'react-device-detect';
 import {
   Color,
   formatRichText,
@@ -219,6 +220,7 @@ const RichTextEditor = ({
           height: ${height}px;
           padding: 0;
           line-height: 1.6;
+          ${isMobile && 'font-size: var(--font_size_16);'}
           &:has([contenteditable]:focus-visible) {
             outline: 2px solid ${invalid ? ERROR : 'var(--color_06)'};
             outline-offset: 1px;

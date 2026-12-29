@@ -2,7 +2,10 @@
 import { css } from '@emotion/react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { addDays, addMonth, endLabel, lastEndDate, partsOf, ymd } from '../../utils/noticeEnd';
+import { guideButtonCss } from './guideStyles';
+import { EditorSheet } from './LinkPopover';
 
 const WEEK = ['월', '화', '수', '목', '금', '토', '일'];
 const MOVES: Record<string, number> = {
@@ -116,6 +119,34 @@ const dayCss = css`
   }
 `;
 
+// 휴대폰의 창: 누르는 곳 48. 폭 320 에서는 일곱 칸이 48 이 못 돼 높이만 48 이다
+const touchQuickCss = css`
+  height: 48px;
+  border-radius: 24px;
+  font-size: var(--font_size_14);
+`;
+const touchArrowCss = css`
+  width: 48px;
+  height: 48px;
+`;
+const touchDayCss = css`
+  width: 100%;
+  font-size: var(--font_size_16);
+  > span {
+    width: 40px;
+    height: 40px;
+    line-height: 38px;
+  }
+`;
+/** 폭이 좁으면 날짜 칸만 창의 여백(20)을 8까지 쓴다 */
+const wideDaysCss = css`
+  @media (max-width: 375px) {
+    margin-right: -12px;
+    margin-left: -12px;
+  }
+`;
+const columnsCss = isMobile ? 'repeat(7, minmax(0, 1fr))' : 'repeat(7, 36px)';
+
 interface EndDatePickerProps {
   value: string;
   today: string;
@@ -185,6 +216,118 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
   ];
   const Arrow = open ? ChevronUp : ChevronDown;
 
+  const calendar = (
+    <>
+      <div
+        css={css`
+          display: flex;
+          gap: 6px;
+        `}
+      >
+        {quick.map(([name, date]) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={date === value}
+            onClick={() => pick(date)}
+            css={[quickCss, isMobile && touchQuickCss]}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        css={css`
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          height: ${isMobile ? 48 : 32}px;
+          margin: 12px 0 4px;
+          font-size: var(--font_size_16);
+          font-weight: var(--font_weight_bold);
+          color: var(--color_06);
+        `}
+      >
+        <button
+          type="button"
+          aria-label="이전 달"
+          aria-disabled={!canPrev}
+          onClick={() => canPrev && setCursor(clamp(ymd(year, month - 1, 1)))}
+          css={[arrowCss, isMobile && touchArrowCss]}
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+        <span aria-live="polite">
+          {year}년 {month}월
+        </span>
+        <button
+          type="button"
+          aria-label="다음 달"
+          aria-disabled={!canNext}
+          onClick={() => canNext && setCursor(ymd(year, month + 1, 1))}
+          css={[arrowCss, isMobile && touchArrowCss]}
+        >
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        aria-hidden="true"
+        css={[
+          css`
+            display: grid;
+            grid-template-columns: ${columnsCss};
+            height: 20px;
+            font-size: var(--font_size_12);
+            font-weight: var(--font_weight_regular);
+            line-height: 20px;
+            text-align: center;
+            color: var(--color_05);
+          `,
+          isMobile && wideDaysCss,
+        ]}
+      >
+        {WEEK.map((name) => (
+          <span key={name}>{name}</span>
+        ))}
+      </div>
+      {/* 높이 180을 그 달의 줄 수로 나눈다: 달을 넘겨도 상자가 그대로고 아래가 비지 않는다 */}
+      <div
+        onKeyDown={onDayKey}
+        css={[
+          css`
+            display: grid;
+            grid-template-columns: ${columnsCss};
+            grid-auto-rows: 1fr;
+            height: ${isMobile ? 288 : 180}px;
+          `,
+          isMobile && wideDaysCss,
+        ]}
+      >
+        {Array.from({ length: days }, (_, i) => {
+          const date = ymd(year, month, i + 1);
+          return (
+            <button
+              key={date}
+              type="button"
+              data-date={date}
+              aria-label={`${month}월 ${i + 1}일 ${WEEK[(lead + i) % 7]}요일`}
+              aria-current={date === today ? 'date' : undefined}
+              aria-pressed={date === value}
+              disabled={date < today || date > last}
+              // Tab 은 한 번만 멈추고 날 사이는 화살표로 옮긴다
+              tabIndex={date === cursor ? 0 : -1}
+              onClick={() => pick(date)}
+              css={[dayCss, isMobile && touchDayCss]}
+              style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
+            >
+              <span>{i + 1}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
     <div
       ref={boxRef}
@@ -197,7 +340,9 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
       }}
       // Tab 으로 지나가면 닫는다. 가려진 줄로 초점이 가지 않게 한다
       onBlur={(e) => {
-        if (e.relatedTarget && !boxRef.current?.contains(e.relatedTarget)) setCursor(null);
+        // 휴대폰의 창은 닫힐 때 초점을 앞 칸으로 돌려준다. 여닫기는 창이 맡는다
+        if (!isMobile && e.relatedTarget && !boxRef.current?.contains(e.relatedTarget))
+          setCursor(null);
       }}
       css={css`
         position: relative;
@@ -235,12 +380,20 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
             background: var(--color_02);
           }
           ${focusCss};
+          ${isMobile &&
+          `
+            width: 148px;
+            height: 48px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: var(--font_size_14);
+          `}
         `}
       >
         {endLabel(value, today)}
         <Arrow size={14} color="var(--color_05)" aria-hidden="true" />
       </button>
-      {open && (
+      {open && !isMobile && (
         <div
           role="dialog"
           aria-label="공지 종료일 고르기"
@@ -261,108 +414,35 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
           `}
         >
-          <div
-            css={css`
-              display: flex;
-              gap: 6px;
-            `}
-          >
-            {quick.map(([name, date]) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={date === value}
-                onClick={() => pick(date)}
-                css={quickCss}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <div
-            css={css`
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              height: 32px;
-              margin: 12px 0 4px;
-              font-size: var(--font_size_16);
-              font-weight: var(--font_weight_bold);
-              color: var(--color_06);
-            `}
-          >
-            <button
-              type="button"
-              aria-label="이전 달"
-              aria-disabled={!canPrev}
-              onClick={() => canPrev && setCursor(clamp(ymd(year, month - 1, 1)))}
-              css={arrowCss}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <span aria-live="polite">
-              {year}년 {month}월
-            </span>
-            <button
-              type="button"
-              aria-label="다음 달"
-              aria-disabled={!canNext}
-              onClick={() => canNext && setCursor(ymd(year, month + 1, 1))}
-              css={arrowCss}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <div
-            aria-hidden="true"
-            css={css`
-              display: grid;
-              grid-template-columns: repeat(7, 36px);
-              height: 20px;
-              font-size: var(--font_size_12);
-              font-weight: var(--font_weight_regular);
-              line-height: 20px;
-              text-align: center;
-              color: var(--color_05);
-            `}
-          >
-            {WEEK.map((name) => (
-              <span key={name}>{name}</span>
-            ))}
-          </div>
-          {/* 높이 180을 그 달의 줄 수로 나눈다: 달을 넘겨도 상자가 그대로고 아래가 비지 않는다 */}
-          <div
-            onKeyDown={onDayKey}
-            css={css`
-              display: grid;
-              grid-template-columns: repeat(7, 36px);
-              grid-auto-rows: 1fr;
-              height: 180px;
-            `}
-          >
-            {Array.from({ length: days }, (_, i) => {
-              const date = ymd(year, month, i + 1);
-              return (
-                <button
-                  key={date}
-                  type="button"
-                  data-date={date}
-                  aria-label={`${month}월 ${i + 1}일 ${WEEK[(lead + i) % 7]}요일`}
-                  aria-current={date === today ? 'date' : undefined}
-                  aria-pressed={date === value}
-                  disabled={date < today || date > last}
-                  // Tab 은 한 번만 멈추고 날 사이는 화살표로 옮긴다
-                  tabIndex={date === cursor ? 0 : -1}
-                  onClick={() => pick(date)}
-                  css={dayCss}
-                  style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-                >
-                  <span>{i + 1}</span>
-                </button>
-              );
-            })}
-          </div>
+          {calendar}
         </div>
+      )}
+      {open && isMobile && (
+        <EditorSheet title="공지 종료일" onClose={shut}>
+          <div
+            css={css`
+              margin-top: 16px;
+              font-weight: var(--font_weight_regular);
+            `}
+          >
+            {calendar}
+          </div>
+          <button
+            type="button"
+            onClick={shut}
+            css={[
+              guideButtonCss(),
+              css`
+                display: block;
+                width: 100%;
+                height: 48px;
+                margin-top: 16px;
+              `,
+            ]}
+          >
+            닫기
+          </button>
+        </EditorSheet>
       )}
     </div>
   );

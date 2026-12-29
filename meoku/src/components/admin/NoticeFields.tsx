@@ -1,8 +1,10 @@
 // 공지 고치는 칸 (SCR-NOTICE-0005). 식당 안내(2-12 공지 탭)와 미리보기(2-10)가 같이 쓴다
 import { css } from '@emotion/react';
-import { MessageCircle, Plus } from 'lucide-react';
+import { ChevronLeft, MessageCircle, Plus } from 'lucide-react';
 import { lazy, ReactNode, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
+import { usePopupBack } from '../../hooks/usePopupBack';
 import { dotDate } from '../../utils/briefing';
 import { formatDate } from '../../utils/dateUtils';
 import { isEnded } from '../../utils/noticeEnd';
@@ -15,7 +17,13 @@ import AdminDialog from './AdminDialog';
 import BubbleField from './BubbleField';
 import EndDatePicker from './EndDatePicker';
 import GuideCard from './GuideCard';
-import { focusGuideField, guideAddCss, guideDangerCss, guideInputCss } from './guideStyles';
+import {
+  focusGuideField,
+  guideAddCss,
+  guideButtonCss,
+  guideDangerCss,
+  guideInputCss,
+} from './guideStyles';
 
 // 편집기는 공지를 쓰는 화면에서만 받는다
 const RichTextEditor = lazy(() =>
@@ -28,6 +36,9 @@ interface NoticeFieldsProps {
   editor: NoticeEditor;
   /** 미리보기: 좁은 목록, 내용 아래에 [취소]·[저장하기] */
   footer?: ReactNode;
+  /** 휴대폰: onWriting 을 넘기면 목록과 쓰기를 나눠 그린다 */
+  writing?: boolean;
+  onWriting?: (writing: boolean) => void;
 }
 
 const columnCss = css`
@@ -61,23 +72,69 @@ const lineCss = css`
   }
 `;
 
+/** 휴대폰에서는 누르는 곳이 48 이상이다 */
+const tallCss = css`
+  height: 48px;
+`;
+
 /** 칸에 바로 붙는 안내 줄 */
 const noteCss = css`
   margin: -8px 0;
   padding: 0 14px;
 `;
 
-const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
+const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFieldsProps) => {
   const id = useId();
   const panel = Boolean(footer);
-  const contentHeight = panel ? 180 : 296;
-  const [pending, setPending] = useState<number | 'new' | null>(null);
+  const split = Boolean(onWriting);
+  const listing = split && !writing;
+  const contentHeight = panel ? 180 : split ? 240 : 296;
+  const [pending, setPending] = useState<number | 'new' | 'list' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   // 새 공지 줄은 맨 위에 생긴다. 목록을 내린 채 눌러도 보이게 한다
   useEffect(() => {
     if (editor.selected === 'new') listRef.current?.scrollTo({ top: 0 });
   }, [editor.selected]);
+  // [목록]과 뒤로 가기는 같다
+  const goList = () => {
+    // 저장 중이거나 화면을 나갈지 묻는 창(뒤로 가기를 받지 않는다)이 떠 있으면 아무것도 열지 않는다
+    if (editor.saving || document.querySelector('dialog[open]')) return;
+    if (editor.changed) setPending('list');
+    else onWriting?.(false);
+  };
+  usePopupBack(goList, split && writing);
+  // 목록과 쓰기를 오가면 누른 버튼이 사라진다. 화면 읽기가 자리를 잃지 않게 초점을 옮긴다
+  const wasWriting = useRef(writing);
+  const deleted = useRef(false);
+  useEffect(() => {
+    if (wasWriting.current === writing) return;
+    wasWriting.current = writing;
+    const viewed = deleted.current ? 'new' : editor.selected;
+    deleted.current = false;
+    // 새 공지를 쓸 때는 제목으로 간다 (open)
+    if (writing && viewed === 'new') return;
+    document
+      .querySelector<HTMLElement>(writing ? '[data-notice-back]' : `[data-notice="${viewed}"]`)
+      ?.focus({ preventScroll: true });
+  }, [writing, editor.selected]);
+  // 지우기에 성공해 그 공지가 없어지면 목록으로 간다. 실패하면 남는다
+  const removing = useRef<number | null>(null);
+  useEffect(() => {
+    if (removing.current === null) return;
+    if (!editor.list.some((notice) => notice.noticeId === removing.current)) onWriting?.(false);
+    else if (editor.saving) return;
+    else deleted.current = false;
+    removing.current = null;
+  }, [editor.list, editor.saving, onWriting]);
+  // 휴대폰은 저장이 되면 목록으로 간다. 저장 버튼은 밖에 있어 완료 알림으로 안다.
+  // 보낸 글이 목록에 들어와 고친 것이 없어진 뒤에 옮긴다. 실패하면 쓰는 화면에 남는다
+  const seenToast = useRef(editor.toast?.id);
+  useEffect(() => {
+    if (!editor.toast?.done || editor.toast.id === seenToast.current || editor.changed) return;
+    seenToast.current = editor.toast.id;
+    onWriting?.(false);
+  }, [editor.toast, editor.changed, onWriting]);
   const errorOf = (field: string) => editor.errors.find((e) => e.field === field);
 
   // 새 공지를 누르면 바로 제목을 쓰게 한다
@@ -89,6 +146,13 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   // 저장·지우기 중에는 다른 글로 옮기지 않는다 (응답이 다른 글에 덮이지 않게)
   const pick = (target: number | 'new') => {
     if (editor.saving) return;
+    if (listing) {
+      // 목록에는 고치던 것이 없다. 있다면 버리지 않고 그대로 보인다
+      if (!editor.changed) open(target);
+      onWriting?.(true);
+      window.scrollTo(0, 0);
+      return;
+    }
     if (target === editor.selected) {
       if (target === 'new') focusGuideField('n-title');
       return;
@@ -106,7 +170,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
       type="button"
       aria-disabled={editor.saving}
       onClick={() => !editor.saving && setDeleting(true)}
-      css={guideDangerCss}
+      css={[guideDangerCss, split && tallCss]}
     >
       이 공지 지우기
     </button>
@@ -121,7 +185,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
     bubble: boolean;
     ended: boolean;
   }[] = [
-    ...(editor.selected === 'new'
+    ...(editor.selected === 'new' && !listing
       ? [
           {
             noticeId: 'new' as const,
@@ -152,10 +216,13 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
   // 공지가 이용자에게 어떻게 보일지 정하는 묶음
   const settings = (
     <div
-      css={css`
-        flex: 0 1000 410px;
-        min-width: 340px;
-      `}
+      css={
+        !split &&
+        css`
+          flex: 0 1000 410px;
+          min-width: 340px;
+        `
+      }
     >
       <div
         css={css`
@@ -163,10 +230,19 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
-          gap: 28px;
-          padding: 16px 14px;
+          gap: ${split ? 4 : 28}px;
+          padding: ${split ? '8px 14px' : '16px 14px'};
           border: var(--border_default);
           border-radius: 10px;
+          ${split &&
+          css`
+            > div:not([id]) {
+              height: 48px;
+              label[for] {
+                line-height: 48px;
+              }
+            }
+          `}
         `}
       >
         <div css={lineCss}>
@@ -184,11 +260,15 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         <div
           id={`${id}-end`}
           aria-live="polite"
-          css={css`
-            position: absolute;
-            top: 46px;
-            left: 14px;
-          `}
+          css={
+            // 휴대폰은 안내가 두 줄이 될 수 있어 제자리에 둔다
+            !split &&
+            css`
+              position: absolute;
+              top: 46px;
+              left: 14px;
+            `
+          }
         >
           {(endError || isEnded(draft.endDate, editor.today)) && (
             <FieldNote
@@ -196,6 +276,12 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
               hint="이용자에게 안 보여요. 종료일을 바꾸면 다시 올라가요."
               css={css`
                 padding: 0;
+                ${split &&
+                `
+                  height: auto;
+                  white-space: normal;
+                  word-break: keep-all;
+                `}
               `}
             />
           )}
@@ -248,6 +334,11 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           css`
             font-weight: var(--font_weight_bold);
           `,
+          isMobile &&
+            css`
+              height: 48px;
+              font-size: var(--font_size_16);
+            `,
         ]}
       />
       <FieldNote
@@ -286,7 +377,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         hint={`${editor.contentText.length.toLocaleString()}/${NOTICE_MAX.content.toLocaleString()}자`}
         css={noteCss}
       />
-      {panel && settings}
+      {(panel || split) && settings}
       <div
         css={css`
           display: flex;
@@ -312,6 +403,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
     <>
       <button
         type="button"
+        data-notice="new"
         aria-disabled={editor.saving}
         onClick={() => pick('new')}
         css={[
@@ -319,6 +411,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           css`
             width: 100%;
           `,
+          split && tallCss,
         ]}
       >
         <Plus size={16} strokeWidth={2} aria-hidden="true" />새 공지
@@ -328,7 +421,7 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         ref={listRef}
         aria-label="공지 목록"
         css={css`
-          max-height: ${panel ? 192 : 320}px;
+          max-height: ${panel ? '192px' : split ? 'none' : '320px'};
           overflow-y: auto;
         `}
       >
@@ -336,7 +429,8 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           <li key={noticeId}>
             <button
               type="button"
-              aria-current={noticeId === editor.selected || undefined}
+              data-notice={noticeId}
+              aria-current={(!listing && noticeId === editor.selected) || undefined}
               aria-disabled={editor.saving}
               onClick={() => pick(noticeId)}
               css={css`
@@ -417,7 +511,37 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           gap: 20px;
         `}
       >
-        {panel ? (
+        {split ? (
+          <div css={[columnCss, formWidthCss]}>
+            {listing ? (
+              <GuideCard title="올린 공지">{list}</GuideCard>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-notice-back
+                  aria-disabled={editor.saving}
+                  onClick={goList}
+                  css={[
+                    guideButtonCss(),
+                    css`
+                      display: flex;
+                      align-self: flex-start;
+                      align-items: center;
+                      gap: 6px;
+                      height: 48px;
+                      padding: 0 16px 0 12px;
+                    `,
+                  ]}
+                >
+                  <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
+                  목록
+                </button>
+                <GuideCard title="공지 쓰기">{form}</GuideCard>
+              </>
+            )}
+          </div>
+        ) : panel ? (
           <>
             <div css={[columnCss, listWidthCss]}>{list}</div>
             <div css={[columnCss, formWidthCss]}>{form}</div>
@@ -461,14 +585,19 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
         <AdminDialog
           title="저장하지 않은 내용이 있어요"
           description={
-            pending === 'new'
-              ? '새 공지를 쓰면 고친 내용이 사라져요.'
-              : '다른 공지를 고르면 고친 내용이 사라져요.'
+            pending === 'list'
+              ? '목록으로 가면 고친 내용이 사라져요.'
+              : pending === 'new'
+                ? '새 공지를 쓰면 고친 내용이 사라져요.'
+                : '다른 공지를 고르면 고친 내용이 사라져요.'
           }
           confirmText="저장 안 하고 이동"
           onCancel={() => setPending(null)}
           onConfirm={() => {
-            open(pending);
+            if (pending === 'list') {
+              editor.reset();
+              onWriting?.(false);
+            } else open(pending);
             setPending(null);
           }}
         />
@@ -486,6 +615,10 @@ const NoticeFields = ({ editor, footer }: NoticeFieldsProps) => {
           onCancel={() => setDeleting(false)}
           onConfirm={() => {
             setDeleting(false);
+            if (split) {
+              removing.current = editor.current?.noticeId ?? null;
+              deleted.current = true;
+            }
             editor.remove();
           }}
         />

@@ -15,8 +15,12 @@ import {
   PointType,
   RangeSelection,
 } from 'lexical';
-import { KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isMobile } from 'react-device-detect';
+import { flushSync } from 'react-dom';
+import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { isLinkUrl, MAX_LINK_URL, MAX_LINKS } from '../../utils/richText';
+import CommunityDialog from '../community/CommunityDialog';
 import { ERROR } from './adminStyles';
 import { guideButtonCss, guideInputCss } from './guideStyles';
 
@@ -42,6 +46,34 @@ export const $selectedLink = ({ anchor, focus }: RangeSelection) => {
   };
   const link = $linkOf(anchor);
   return link?.is($linkOf(focus)) ? link : null;
+};
+
+interface EditorSheetProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** 휴대폰: 아래에서 올라오는 창. 키보드 바로 위에 놓는다 */
+export const EditorSheet = ({ title, onClose, children }: EditorSheetProps) => {
+  const { height, covered } = useVisualViewport();
+  useLayoutEffect(() => {
+    if (document.activeElement instanceof HTMLInputElement)
+      document.activeElement.scrollIntoView({ block: 'nearest' });
+  }, [height]);
+  return (
+    <CommunityDialog
+      title={title}
+      onClose={onClose}
+      css={css`
+        max-height: ${height * 0.92}px;
+        margin-bottom: ${covered}px;
+        overscroll-behavior: contain;
+      `}
+    >
+      {children}
+    </CommunityDialog>
+  );
 };
 
 const LinkPopover = ({ onClose }: { onClose: () => void }) => {
@@ -82,6 +114,15 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
 
   useLayoutEffect(() => {
     const box = boxRef.current!;
+    // 칸에 적는 동안 고른 글자가 풀려 보이지 않게 한다. 지원하지 않는 브라우저에서는 표시만 없다
+    highlights?.set(HIGHLIGHT, new window.Highlight!(range));
+    const focusFirst = () =>
+      (target.text ? urlRef.current : box.querySelector('input'))?.focus({ preventScroll: true });
+    // 휴대폰의 창은 놓는 자리와 바깥 누르기를 창이 맡는다
+    if (isMobile) {
+      focusFirst();
+      return () => void highlights?.delete(HIGHLIGHT);
+    }
     const editorBox = box.offsetParent!.getBoundingClientRect();
     let place = range.getBoundingClientRect();
     // 빈 줄의 커서는 크기가 없어 줄의 자리를 쓴다
@@ -90,9 +131,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
     const bottom = Math.min(place.bottom, editorBox.bottom);
     const below = bottom + 6 + box.offsetHeight <= window.innerHeight;
     box.style.top = `${(below ? bottom + 6 : place.top - 6 - box.offsetHeight) - editorBox.top}px`;
-    // 칸에 적는 동안 고른 글자가 풀려 보이지 않게 한다. 지원하지 않는 브라우저에서는 표시만 없다
-    highlights?.set(HIGHLIGHT, new window.Highlight!(range));
-    (target.text ? urlRef.current : box.querySelector('input'))?.focus({ preventScroll: true });
+    focusFirst();
 
     const onDown = (e: PointerEvent) =>
       !box.contains(e.target as Node) &&
@@ -109,13 +148,17 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => setError(''), [url]);
 
   const finish = (change: () => void) => {
+    // 휴대폰의 창은 먼저 닫아야 글 칸에 초점이 간다
+    if (isMobile) flushSync(onClose);
     editor.update(() => {
       $setSelection(target.selection?.clone() ?? null);
       change();
     });
-    onClose();
+    if (!isMobile) onClose();
     editor.focus();
   };
+  /** 휴대폰의 [닫기]·바깥·뒤로 가기: 고른 자리로 돌아간다 */
+  const cancel = () => finish(() => {});
 
   const $link = () => {
     const node = target.linkKey ? $getNodeByKey(target.linkKey) : null;
@@ -211,38 +254,49 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
         css={[
           guideInputCss(isUrl && Boolean(error)),
           css`
-            height: 40px;
-            font-size: var(--font_size_14);
+            height: ${isMobile ? 48 : 40}px;
+            font-size: ${isMobile ? 16 : 14}px;
           `,
         ]}
       />
     </label>
   );
 
-  return (
+  const box = (
     <div
       ref={boxRef}
-      role="dialog"
-      aria-label="링크"
+      role={isMobile ? undefined : 'dialog'}
+      aria-label={isMobile ? undefined : '링크'}
       onKeyDown={onKeyDown}
-      css={css`
-        position: absolute;
-        z-index: 2;
-        left: 14px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        width: 320px;
-        padding: 12px;
-        border: 1px solid var(--color_03);
-        border-radius: 10px;
-        background: var(--background_color_02);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-        font-size: var(--font_size_14);
-        line-height: 20px;
-        color: var(--color_05);
-      `}
+      css={[
+        css`
+          position: absolute;
+          z-index: 2;
+          left: 14px;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          width: 320px;
+          padding: 12px;
+          border: 1px solid var(--color_03);
+          border-radius: 10px;
+          background: var(--background_color_02);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+          font-size: var(--font_size_14);
+          line-height: 20px;
+          color: var(--color_05);
+        `,
+        isMobile &&
+          css`
+            position: static;
+            width: auto;
+            margin-top: 16px;
+            padding: 0;
+            border: 0;
+            box-shadow: none;
+          `,
+      ]}
     >
       {field('글자', text, setText)}
       {field('주소', url, setUrl, true)}
@@ -263,8 +317,9 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
           display: flex;
           justify-content: space-between;
           flex-direction: row-reverse;
+          gap: 8px;
           button {
-            height: 40px;
+            height: ${isMobile ? 48 : 40}px;
             padding: 0 14px;
           }
         `}
@@ -273,12 +328,34 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
           {target.linkKey ? '고치기' : '넣기'}
         </button>
         {target.linkKey && (
-          <button type="button" onClick={unlink} css={guideButtonCss()}>
+          <button
+            type="button"
+            onClick={unlink}
+            css={[
+              guideButtonCss(),
+              css`
+                margin-right: auto;
+              `,
+            ]}
+          >
             링크 빼기
+          </button>
+        )}
+        {isMobile && (
+          <button type="button" onClick={cancel} css={guideButtonCss()}>
+            닫기
           </button>
         )}
       </div>
     </div>
+  );
+
+  return isMobile ? (
+    <EditorSheet title="링크" onClose={cancel}>
+      {box}
+    </EditorSheet>
+  ) : (
+    box
   );
 };
 
