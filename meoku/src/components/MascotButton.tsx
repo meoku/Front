@@ -8,12 +8,7 @@ import { PublicNotice, PublicRestaurant } from '../api/publicApi';
 import meokuFloatingButton from '../assets/meoku_floating_button.png';
 import { useNotices } from '../hooks/useNotices';
 import { usePopupBack } from '../hooks/usePopupBack';
-import {
-  BUBBLE_TEXT_WIDTH,
-  isBubbleClosed,
-  isSameBubble,
-  rememberBubbleClosed,
-} from '../utils/bubble';
+import { BUBBLE_WIDTH, isBubbleClosed, isSameBubble, rememberBubbleClosed } from '../utils/bubble';
 import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { restaurantTabs } from '../utils/restaurantTabs';
 import ServicePrepareModal from './modal/ServicePrepareModal';
@@ -24,8 +19,6 @@ import NoticeSheet from './notice/NoticeSheet';
 
 const SIZE = isMobile ? 48 : 56;
 const BOTTOM = isMobile ? 20 : 50;
-/** 왼쪽 12 + 확성기 20 + 8 + 글 + X 자리 36 */
-const BUBBLE_WIDTH = 76 + BUBBLE_TEXT_WIDTH;
 const MENU_WIDTH = 180;
 
 /** PC 는 본문(1200) 오른쪽 바깥, 창이 좁으면 오른쪽 끝에서 20 안쪽 */
@@ -116,8 +109,10 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
   // 글꼴이 늦게 오거나 화면을 돌리면 말풍선 높이가 그린 뒤에 바뀐다
   useEffect(() => {
     if (!bubbleButton) return;
-    const observer = new ResizeObserver(() => setBubbleHeight(bubbleButton.offsetHeight));
-    observer.observe(bubbleButton);
+    const observer = new ResizeObserver(() =>
+      setBubbleHeight(bubbleButton.parentElement!.offsetHeight),
+    );
+    observer.observe(bubbleButton.parentElement!);
     return () => observer.disconnect();
   }, [bubbleButton]);
 
@@ -240,76 +235,105 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
                 }
               `}
             >
-              <button
-                type="button"
-                ref={setBubbleButton}
-                data-bubble-open
-                aria-haspopup="dialog"
-                onClick={() => {
-                  closeBubble();
-                  notices.openList(bubble.noticeId);
-                }}
+              <div
                 css={css`
-                  position: relative;
-                  left: ${leftOf(BUBBLE_WIDTH)};
-                  box-sizing: border-box;
-                  display: block;
-                  width: ${BUBBLE_WIDTH}px;
-                  /* 가로로 든 휴대폰처럼 낮은 화면에서 위로 넘치지 않는다 */
-                  max-height: calc(100vh - ${BOTTOM + SIZE + 32}px);
-                  overflow: hidden;
-                  pointer-events: auto;
-                  padding: 14px 36px 14px 40px;
-                  border: 0;
-                  border-radius: 12px;
-                  background: var(--bubble);
-                  font-family: inherit;
-                  color: var(--color_06);
-                  cursor: pointer;
-                  &:focus-visible {
-                    outline: 2px solid var(--color_06);
-                    outline-offset: 2px;
-                  }
-                  > svg {
-                    position: absolute;
-                    top: 14.5px;
-                    left: 12px;
-                    width: 20px;
-                    height: 20px;
-                  }
-                `}
-              >
-                <BellIcon />
-                <span css={srOnlyCss}>공지: </span>
-                <BubbleText {...bubble} />
-              </button>
-              <button
-                type="button"
-                aria-label="말풍선 닫기"
-                onClick={closeBubble}
-                css={css`
-                  position: absolute;
-                  top: 2px;
-                  left: calc(${leftOf(BUBBLE_WIDTH)} + ${BUBBLE_WIDTH - 40}px);
-                  pointer-events: auto;
                   display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  width: 44px;
-                  height: 44px;
-                  padding: 0;
-                  border: 0;
-                  background: none;
-                  color: var(--color_05);
-                  cursor: pointer;
-                  &:focus-visible {
-                    outline: 2px solid var(--color_06);
-                    outline-offset: -6px;
+                  justify-content: ${isMobile ? 'flex-end' : 'flex-start'};
+                  margin: 0 20px;
+                  /* PC: 먹구의 왼쪽 끝에서 시작하고, 자리가 모자라면 그만큼 왼쪽으로 온다 */
+                  &::before {
+                    content: '';
+                    flex: 0 1 ${isMobile ? '0px' : 'calc(50% + 610px)'};
                   }
                 `}
               >
-                <X size={14} strokeWidth={2} aria-hidden="true" />
-              </button>
+                <div
+                  css={css`
+                    position: relative;
+                    flex: none;
+                    max-width: min(${BUBBLE_WIDTH}px, 100%);
+                  `}
+                >
+                  {/* 낮은 화면에서는 위로 넘치지 않고 안에서 넘겨 본다. X는 늘 제자리에 있다 */}
+                  <div
+                    css={css`
+                      max-height: calc(100vh - ${BOTTOM + SIZE + 32}px);
+                      max-height: calc(100dvh - ${BOTTOM + SIZE + 32}px);
+                      overflow-y: auto;
+                      overscroll-behavior: contain;
+                      border-radius: 12px;
+                      background: var(--bubble);
+                      pointer-events: auto;
+                    `}
+                  >
+                    <button
+                      type="button"
+                      ref={setBubbleButton}
+                      data-bubble-open
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        closeBubble();
+                        notices.openList(bubble.noticeId);
+                      }}
+                      css={css`
+                        position: relative;
+                        box-sizing: border-box;
+                        display: block;
+                        width: 100%;
+                        padding: 14px 40px;
+                        border: 0;
+                        border-radius: 12px;
+                        background: none;
+                        font-family: inherit;
+                        color: var(--color_06);
+                        cursor: pointer;
+                        &:focus-visible {
+                          outline: 2px solid var(--color_06);
+                          outline-offset: -2px;
+                        }
+                        > svg {
+                          position: absolute;
+                          top: 14.5px;
+                          left: 12px;
+                          width: 20px;
+                          height: 20px;
+                        }
+                      `}
+                    >
+                      <BellIcon />
+                      <span css={srOnlyCss}>공지: </span>
+                      <BubbleText {...bubble} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="말풍선 닫기"
+                    onClick={closeBubble}
+                    css={css`
+                      position: absolute;
+                      top: 2px;
+                      right: 0;
+                      pointer-events: auto;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      width: 44px;
+                      height: 44px;
+                      padding: 0;
+                      border: 0;
+                      background: none;
+                      color: var(--color_05);
+                      cursor: pointer;
+                      &:focus-visible {
+                        outline: 2px solid var(--color_06);
+                        outline-offset: -6px;
+                      }
+                    `}
+                  >
+                    <X size={14} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
               {/* 꼬리는 말풍선이 화면 안으로 밀려도 늘 먹구의 가운데를 가리킨다 */}
               <span
                 aria-hidden="true"

@@ -2,7 +2,7 @@
 import { css } from '@emotion/react';
 import { isMobile } from 'react-device-detect';
 import meokuFloatingButton from '../../assets/meoku_floating_button.png';
-import { BUBBLE_LINES, BUBBLE_MAX, BUBBLE_TEXT_WIDTH, bubbleProblem } from '../../utils/bubble';
+import { BUBBLE_LINES, BUBBLE_MAX, BUBBLE_WIDTH, bubbleProblem } from '../../utils/bubble';
 import { FieldNote } from '../common/LimitText';
 import BubbleText from '../notice/BubbleText';
 import { BellIcon } from '../notice/NoticeBell';
@@ -70,8 +70,7 @@ const BubbleField = ({ title, content, other, replaces, endless, reserve }: Bubb
           css={css`
             position: relative;
             box-sizing: border-box;
-            width: ${76 + BUBBLE_TEXT_WIDTH}px;
-            max-width: 100%;
+            max-width: min(${BUBBLE_WIDTH}px, 100%);
             min-height: 70px;
             padding: 13px 35px 13px 39px;
             border: var(--border_default);
@@ -90,8 +89,9 @@ const BubbleField = ({ title, content, other, replaces, endless, reserve }: Bubb
           {/* 긴 글을 붙여 넣어도 화면을 다 차지하지 않는다 */}
           <div
             css={css`
-              max-height: 273px;
-              overflow: hidden;
+              /* 20줄까지는 다 보이고, 더 길면 안에서 넘겨 본다 */
+              max-height: 462px;
+              overflow-y: auto;
             `}
           >
             <BubbleText title={title.trim() || '제목'} content={content.trim() || '내용'} />

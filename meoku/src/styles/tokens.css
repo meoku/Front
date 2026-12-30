@@ -23,15 +23,23 @@
   --color_04: #999999; /* 비활성 텍스트 */
   --color_05: #666666; /* 본문 텍스트 */
   --color_06: #333333; /* 강조 텍스트 */
-  --text_purple: #7a2fa0; /* 공지에서 고르는 글자색 */
-  --text_green: #187a2f; /* 공지에서 고르는 글자색 */
+  /* 공지에서 고르는 글자색. 빨강은 color_01_text. 회색 바탕(#f5f5f5)에서도 4.5:1 을 넘는다 */
+  --text_orange: #b05500;
+  --text_brown: #6b3f1d;
+  --text_green: #187a2f;
+  --text_teal: #007a87;
+  --text_blue: #1f5fe0;
+  --text_purple: #7a2fa0;
+  --text_pink: #c9177e;
+  --text_gray: #707070;
   --text_link: #1a56b0; /* 글 속 링크 */
   --background_color_01: #f8f8f8; /* 페이지 배경 */
   --background_color_02: #ffffff; /* 카드 / 헤더 배경 */
 
   /* ---------- Typography ---------- */
-  --font_family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
-    Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
+  --font_family:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto,
+    'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
 
   --font_weight_regular: 400;

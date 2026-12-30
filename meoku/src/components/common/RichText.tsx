@@ -1,14 +1,31 @@
 // 서식 있는 글을 그린다. HTML 로 해석하지 않으므로 태그는 글자로 보인다
 import { css } from '@emotion/react';
 import { CSSProperties, Fragment, ReactNode } from 'react';
-import { Color, parseRichText, Run, Size, splitLinks } from '../../utils/richText';
+import {
+  Color,
+  isCustomColor,
+  NamedColor,
+  parseRichText,
+  Run,
+  Size,
+  splitLinks,
+} from '../../utils/richText';
 
 /** 편집기도 같은 모양을 쓴다 */
-export const TEXT_COLOR: Record<Color, string> = {
-  orange: 'var(--color_01_text)',
-  purple: 'var(--text_purple)',
+export const TEXT_COLOR: Record<NamedColor, string> = {
+  red: 'var(--color_01_text)',
+  orange: 'var(--text_orange)',
+  brown: 'var(--text_brown)',
   green: 'var(--text_green)',
+  teal: 'var(--text_teal)',
+  blue: 'var(--text_blue)',
+  purple: 'var(--text_purple)',
+  pink: 'var(--text_pink)',
+  gray: 'var(--text_gray)',
 };
+/** 저장된 색을 그릴 값. 모르는 값은 그리지 않는다 */
+export const colorCss = (color?: Color) =>
+  color && (isCustomColor(color) ? color : TEXT_COLOR[color as NamedColor]);
 export const TEXT_SIZE: Record<Size, string> = { large: '18px', huge: '22px' };
 export const linkCss = css`
   color: var(--text_link);
@@ -23,7 +40,7 @@ export const listCss = css`
 const runStyle = ({ bold, underline, color, size }: Run): CSSProperties => ({
   fontWeight: bold ? 'var(--font_weight_bold)' : undefined,
   textDecoration: underline ? 'underline' : undefined,
-  color: color && TEXT_COLOR[color],
+  color: colorCss(color),
   fontSize: size && TEXT_SIZE[size],
 });
 

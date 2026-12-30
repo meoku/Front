@@ -36,8 +36,8 @@ import {
 import { useEffect } from 'react';
 import { isMobile } from 'react-device-detect';
 import {
-  Color,
   formatRichText,
+  isCustomColor,
   isLinkUrl,
   Line,
   ListKind,
@@ -45,9 +45,10 @@ import {
   Run,
   Size,
 } from '../../utils/richText';
-import { linkCss, listCss, TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
+import { colorCss, linkCss, listCss, TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
 import { ERROR } from './adminStyles';
 import { guideInputCss } from './guideStyles';
+import { $markPicked, registerCaretLook } from './richTextCaret';
 import RichTextToolbar from './RichTextToolbar';
 
 const $toTexts = (runs: Run[]) => {
@@ -58,7 +59,7 @@ const $toTexts = (runs: Run[]) => {
     if (bold) node.toggleFormat('bold');
     if (underline) node.toggleFormat('underline');
     const styles = [
-      color && `color: ${TEXT_COLOR[color]};`,
+      color && `color: ${colorCss(color)};`,
       size && `font-size: ${TEXT_SIZE[size]};`,
     ];
     node.setStyle(styles.filter(Boolean).join(' '));
@@ -120,7 +121,9 @@ const $toValue = () => {
           text: node.getTextContent(),
           bold: node.hasFormat('bold'),
           underline: node.hasFormat('underline'),
-          color: keyOf<Color>(TEXT_COLOR, style.color),
+          color: isCustomColor(style.color ?? '')
+            ? (style.color as `#${string}`)
+            : keyOf(TEXT_COLOR, style.color),
           size: keyOf<Size>(TEXT_SIZE, style['font-size']),
           url,
         });
@@ -144,10 +147,18 @@ const InputRules = () => {
   useEffect(
     () =>
       mergeRegister(
+        registerCaretLook(editor),
         // 저장하지 않는 서식은 단축키로도 켜지지 않는다
         editor.registerCommand(
           FORMAT_TEXT_COMMAND,
-          (format) => format !== 'bold' && format !== 'underline',
+          (format) => {
+            const selection = $getSelection();
+            if ((format === 'bold' || format === 'underline') && $isRangeSelection(selection)) {
+              selection.formatText(format);
+              $markPicked();
+            }
+            return true;
+          },
           COMMAND_PRIORITY_HIGH,
         ),
         // 다른 곳에서 가져온 글은 글자만 받는다
@@ -176,6 +187,7 @@ interface RichTextEditorProps {
   onChange: (value: string) => void;
   label: string;
   placeholder: string;
+  /** 처음 높이. PC 는 글이 길면 늘어난다 */
   height: number;
   invalid: boolean;
   describedBy: string;
@@ -217,7 +229,8 @@ const RichTextEditor = ({
           position: relative;
           display: flex;
           flex-direction: column;
-          height: ${height}px;
+          height: auto;
+          min-height: ${height}px;
           padding: 0;
           line-height: 1.6;
           ${isMobile && 'font-size: var(--font_size_16);'}
@@ -262,8 +275,8 @@ const RichTextEditor = ({
       <div
         css={css`
           position: relative;
+          display: flex;
           flex: 1;
-          min-height: 0;
         `}
       >
         <RichTextPlugin
@@ -291,7 +304,10 @@ const RichTextEditor = ({
               }
               css={css`
                 box-sizing: border-box;
-                height: 100%;
+                flex: 1;
+                min-width: 0;
+                /* PC 는 글이 길면 20줄쯤까지 늘어난다. 휴대폰은 쓰는 줄이 아래 [저장하기]에 가리지 않게 그대로 둔다 */
+                max-height: ${isMobile ? height - 59 : 520}px;
                 padding: 12px 14px;
                 overflow-y: auto;
                 outline: none;
@@ -308,6 +324,8 @@ const RichTextEditor = ({
     <ListPlugin />
     <OnChangePlugin
       ignoreSelectionChange
+      // 색깔판을 움직인 것은 되돌리기만 합친다. 글은 마지막 색으로 나가야 한다
+      ignoreHistoryMergeTagChange={false}
       onChange={(state) => state.read(() => onChange($toValue()))}
     />
   </LexicalComposer>

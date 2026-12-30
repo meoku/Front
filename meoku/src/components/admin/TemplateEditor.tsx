@@ -523,6 +523,7 @@ const TemplateEditor = ({
                           border: 0;
                           background: none;
                           font: inherit;
+                          color: inherit;
                         `}
                         listCss={css`
                           left: 50%;
