@@ -57,6 +57,16 @@ export const buttonCss = css`
   }
 `;
 
+/** 받는 동안의 [더보기]. disabled 는 초점을 잃어 aria-disabled 를 쓰고 같은 모양을 낸다 */
+export const busyButtonCss = css`
+  &[aria-disabled='true'] {
+    border-color: var(--color_02);
+    background: var(--color_02);
+    color: var(--color_05);
+    cursor: default;
+  }
+`;
+
 export const primaryButtonCss = css`
   &:not(:disabled),
   &:not(:disabled):hover {

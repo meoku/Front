@@ -19,6 +19,7 @@ import {
 } from '../../api/communityAdminApi';
 import { useComments, useMemberAction } from '../../hooks/useCommunity';
 import { useManagedRestaurant } from '../../hooks/useManagedRestaurant';
+import { useMoreFocus } from '../../hooks/useMore';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import { hiddenNotice, postTime, RESTAURANT_WRITER, writerName } from '../../utils/postText';
@@ -32,6 +33,7 @@ import MoreMenu from './MoreMenu';
 import ReportDialog from './ReportDialog';
 import RestaurantWriter from './RestaurantWriter';
 import {
+  busyButtonCss,
   buttonCss,
   commentCss,
   commentTextCss,
@@ -84,6 +86,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     if (written && endRef.current) show(endRef.current);
   }, [written]);
   const comments = data?.pages.flatMap(({ items }) => items) ?? [];
+  const keepFocus = useMoreFocus('[data-thread]', Boolean(hasNextPage));
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'post', postId] });
@@ -218,7 +221,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     const isOpen = (kind: 'reply' | 'edit') =>
       open?.kind === kind && open.commentId === comment.commentId;
     return (
-      <div key={comment.commentId}>
+      <div key={comment.commentId} data-thread>
         <div
           css={[
             commentCss(reply),
@@ -393,9 +396,13 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
         >
           <button
             type="button"
-            disabled={isFetchingNextPage}
-            onClick={() => fetchNextPage()}
-            css={buttonCss}
+            aria-disabled={isFetchingNextPage}
+            onClick={() => {
+              if (isFetchingNextPage) return;
+              keepFocus();
+              fetchNextPage();
+            }}
+            css={[buttonCss, busyButtonCss]}
           >
             {isFetchNextPageError ? '다시 시도' : '댓글 더보기'}
           </button>

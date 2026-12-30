@@ -21,6 +21,7 @@ import {
 } from '../../components/community/communityStyles';
 import LikeButton from '../../components/community/LikeButton';
 import { useLike } from '../../hooks/useLike';
+import { useMoreFocus } from '../../hooks/useMore';
 import { failOffline } from '../../hooks/useCommunity';
 import { likedMenusKey, showMenuLike } from '../../hooks/useMenuLikes';
 import { MyAccount } from '../../type/restaurant';
@@ -105,6 +106,7 @@ const MenuRow = ({ menu, today, onToggle }: { menu: Row; today: string; onToggle
   const { menuItemName, likeCount, liked, nextDate, nextMeal, lastDate } = menu;
   return (
     <li
+      data-like
       css={[
         rowCss,
         !liked &&
@@ -180,6 +182,7 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
   const mine = me.myRestaurant?.publicYn === 'Y' ? me.myRestaurant : null;
   const isMine = (row: Row) => row.addressCode === mine?.addressCode;
   const rows = data?.filter(isMine) ?? [];
+  const keepFocus = useMoreFocus('[data-like]', rows.length > shown);
   const count = rows.filter(({ liked }) => liked).length;
   const oldRows = data?.filter((row) => !isMine(row)) ?? [];
   const oldShops = [...new Set(oldRows.map(({ addressCode }) => addressCode))].map(
@@ -298,7 +301,10 @@ const Likes = ({ me, onLeave }: { me: MyAccount; onLeave: () => void }) => {
           {rows.length > shown && (
             <button
               type="button"
-              onClick={() => setShown(shown + PAGE_SIZE)}
+              onClick={() => {
+                keepFocus();
+                setShown(shown + PAGE_SIZE);
+              }}
               css={[
                 buttonCss,
                 css`

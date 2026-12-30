@@ -2,11 +2,12 @@
 import { css } from '@emotion/react';
 import { Heart, MessageSquare } from 'lucide-react';
 import { isMobile } from 'react-device-detect';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Post } from '../../api/communityApi';
 import CommunityLayout from '../../components/community/CommunityLayout';
 import SortButtons from '../../components/community/SortButtons';
 import {
+  busyButtonCss,
   buttonCss,
   emptyCss,
   panelCss,
@@ -18,10 +19,10 @@ import {
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import { isNotFound, useMemberAction, usePosts } from '../../hooks/useCommunity';
+import { useMoreFocus } from '../../hooks/useMore';
+import { joinPosts } from '../../utils/list';
 import { postDay, writerName } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
-
-const PAGE_SIZE = 20;
 
 const rowCss = css`
   box-sizing: border-box;
@@ -80,7 +81,7 @@ const countCss = css`
 `;
 
 const PostRow = ({ post, to }: { post: Post; to: string }) => (
-  <Link to={to} state={{ fromList: true }} css={rowCss}>
+  <Link to={to} state={{ fromList: true }} data-post css={rowCss}>
     <span
       css={css`
         display: flex;
@@ -138,16 +139,6 @@ const PostRow = ({ post, to }: { post: Post; to: string }) => (
 );
 
 const BoardList = ({ popular }: { popular: boolean }) => {
-  // 인기순은 한 번에 받아 나눠 보인다. 보인 수는 방문 기록에 두어 글을 보고 돌아와도 보던 자리가 있다
-  const location = useLocation();
-  const navigate = useNavigate();
-  const count: number = location.state?.count ?? PAGE_SIZE;
-  const showMore = () =>
-    navigate(location, {
-      replace: true,
-      preventScrollReset: true,
-      state: { count: count + PAGE_SIZE },
-    });
   const { addressCode } = useRestaurant().restaurant;
   const {
     data,
@@ -156,10 +147,11 @@ const BoardList = ({ popular }: { popular: boolean }) => {
     isPlaceholderData,
     refetch,
     hasNextPage,
-    fetchNextPage,
+    fetchMore,
     isFetchingNextPage,
     isFetchNextPageError,
   } = usePosts(addressCode, 'BOARD', popular);
+  const keepFocus = useMoreFocus('[data-post]', Boolean(hasNextPage));
 
   if (isPending) return <Loading clickThrough />;
   if (!data) {
@@ -168,9 +160,8 @@ const BoardList = ({ popular }: { popular: boolean }) => {
     return <ErrorNotice onRetry={() => refetch()} />;
   }
 
-  const all = data.pages.flatMap(({ items }) => items);
-  const posts = popular || isPlaceholderData ? all.slice(0, count) : all;
-  const hasMore = popular ? all.length > count : hasNextPage;
+  // 새 순서를 기다리는 동안은 옛 목록의 첫 쪽만 둔다
+  const posts = joinPosts(isPlaceholderData ? data.pages.slice(0, 1) : data.pages);
   return (
     <>
       <div css={panelCss}>
@@ -186,7 +177,7 @@ const BoardList = ({ popular }: { popular: boolean }) => {
           ))
         )}
       </div>
-      {hasMore && (
+      {hasNextPage && (
         <div
           css={css`
             display: flex;
@@ -194,23 +185,24 @@ const BoardList = ({ popular }: { popular: boolean }) => {
             margin-top: 16px;
           `}
         >
-          {isFetchNextPageError ? (
-            <ErrorNotice onRetry={() => fetchNextPage()} />
-          ) : (
-            <button
-              type="button"
-              disabled={isFetchingNextPage}
-              onClick={() => (popular ? showMore() : fetchNextPage())}
-              css={[
-                buttonCss,
-                css`
-                  width: ${isMobile ? '100%' : '200px'};
-                `,
-              ]}
-            >
-              더보기
-            </button>
-          )}
+          <button
+            type="button"
+            aria-disabled={isFetchingNextPage}
+            onClick={() => {
+              if (isFetchingNextPage) return;
+              keepFocus();
+              fetchMore();
+            }}
+            css={[
+              buttonCss,
+              busyButtonCss,
+              css`
+                width: ${isMobile ? '100%' : '200px'};
+              `,
+            ]}
+          >
+            {isFetchNextPageError ? '다시 시도' : '더보기'}
+          </button>
         </div>
       )}
       {(isFetchingNextPage || isPlaceholderData) && <Loading clickThrough />}

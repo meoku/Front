@@ -53,8 +53,8 @@ export interface PublicNotice {
   content: string;
   /** Y 면 목록 맨 위에 고정 */
   pinnedYn: 'Y' | 'N';
-  /** 먹구 말풍선에 보일 말. 한 식당에 한 공지만 있다 */
-  bubbleText?: string;
+  /** Y 면 먹구 말풍선으로도 알린다. 한 식당에 한 공지만 있다 */
+  bubbleYn: 'Y' | 'N';
   /** 이날까지 보인다 '2026-12-31'. 없으면 계속 게시 */
   endDate?: string;
   /** '2026-12-25' */

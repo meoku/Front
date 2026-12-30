@@ -122,7 +122,7 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
   }, [bubbleButton]);
 
   const hidden = isWriting(pathname) || typing;
-  const bubble = notices.notices.find(({ bubbleText }) => bubbleText);
+  const bubble = notices.notices.find(({ bubbleYn }) => bubbleYn === 'Y');
   const showBubble =
     bubble !== undefined &&
     !(closed && isSameBubble(bubble, closed) && !isEnded(closed.endDate, seoulToday())) &&

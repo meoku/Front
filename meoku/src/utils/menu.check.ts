@@ -16,6 +16,7 @@ import {
   toUploadPayload,
 } from './menuWeek';
 import { bubbleProblem } from './bubble';
+import { joinPosts, shownCount } from './list';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
@@ -399,6 +400,26 @@ const checks: Record<string, () => void> = {
     const savedAt = new Date(2026, 8, 30, 14, 20).getTime();
     const now = new Date(2026, 9, 1, 9, 0).getTime();
     assert.equal(resumeText(MON, savedAt, now), '10월 1주, 어제 14:20까지 적었어요.');
+  },
+
+  '여러 쪽을 이을 때 겹친 글은 앞의 것만': () => {
+    const pages = [
+      {
+        items: [
+          { postId: 2, n: 1 },
+          { postId: 1, n: 1 },
+        ],
+      },
+      { items: [{ postId: 2, n: 2 }] },
+    ];
+    assert.deepEqual(joinPosts(pages), pages[0].items);
+  },
+
+  '고른 것까지 보이고 보인 수는 줄지 않는다': () => {
+    assert.equal(shownCount(20, -1), 20);
+    assert.equal(shownCount(20, 19), 20);
+    assert.equal(shownCount(20, 20), 21);
+    assert.equal(shownCount(40, 3), 40);
   },
 
   '말풍선은 80자, 5줄까지': () => {

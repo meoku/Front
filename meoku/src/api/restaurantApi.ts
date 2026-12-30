@@ -114,9 +114,8 @@ export const saveGuide = async (
 };
 
 /** 공지에서 관리자가 적는 것 */
-export interface NoticeDraft extends Pick<PublicNotice, 'title' | 'content' | 'pinnedYn'> {
-  /** 빈 글이면 말풍선을 내린다 */
-  bubbleText: string;
+export interface NoticeDraft
+  extends Pick<PublicNotice, 'title' | 'content' | 'pinnedYn' | 'bubbleYn'> {
   /** 빈 글이면 계속 게시 */
   endDate: string;
 }
