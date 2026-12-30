@@ -14,6 +14,7 @@ import {
   writeRestaurantComment,
 } from '../../../api/communityAdminApi';
 import { useBottomBar } from '../../../hooks/useBottomBar';
+import { useMoreFocus, useShown } from '../../../hooks/useMore';
 import { failOffline } from '../../../hooks/useCommunity';
 import { getErrorMessage } from '../../../utils/apiError';
 import { postTime, RESTAURANT_WRITER, writerName } from '../../../utils/postText';
@@ -31,6 +32,7 @@ import {
 } from '../../community/communityStyles';
 import AdminButton from '../AdminButton';
 import AdminDialog from '../AdminDialog';
+import AdminMore from '../AdminMore';
 import ReportStrip from './ReportStrip';
 
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
@@ -98,6 +100,19 @@ const AdminComments = ({
     if (written && endRef.current) show(endRef.current);
   }, [written]);
 
+  // 첫 댓글 20개씩. 신고로 연 댓글이 밖이면 거기까지
+  const {
+    shown: visible,
+    showMore,
+    showTo,
+  } = useShown(
+    comments?.findIndex(
+      (c) => c.commentId === focusId || c.replies.some((r) => r.commentId === focusId),
+    ),
+  );
+  const hasMore = (comments?.length ?? 0) > visible;
+  const keepFocus = useMoreFocus('[id^="comment-"]', hasMore);
+
   /** 저장하고 다시 불러온다. 결과는 화면에 바로 보이므로 실패만 알린다 */
   const run = async (task: () => Promise<void>, failed = SAVE_FAILED) => {
     if (pending) return false;
@@ -118,6 +133,17 @@ const AdminComments = ({
   };
 
   const close = () => setOpen(null);
+
+  /** 새 첫 댓글은 맨 끝에 달리므로 거기까지 보인다 */
+  const writeTop = async (content: string) => {
+    const saved = await run(() => writeRestaurantComment(restaurantId, postId, content));
+    if (saved)
+      refetch().then(({ data }) => {
+        showTo((data?.length ?? 0) - 1);
+        setWritten((n) => n + 1);
+      });
+    return saved;
+  };
 
   const loaded = comments !== undefined;
   useEffect(() => {
@@ -351,7 +377,16 @@ const AdminComments = ({
       >
         댓글 {shown}
       </h2>
-      {comments.map((comment) => renderComment(comment, false))}
+      {comments.slice(0, visible).map((comment) => renderComment(comment, false))}
+      {hasMore && (
+        <AdminMore
+          label="댓글 더보기"
+          onClick={() => {
+            keepFocus();
+            showMore();
+          }}
+        />
+      )}
       {isMobile && comments.length === 0 && (
         <p
           css={css`
@@ -375,13 +410,7 @@ const AdminComments = ({
                 maxLength={RESTAURANT_COMMENT_MAX}
                 submitText="등록"
                 bar
-                onSubmit={async (content) => {
-                  const saved = await run(() =>
-                    writeRestaurantComment(restaurantId, postId, content),
-                  );
-                  if (saved) refetch().then(() => setWritten((n) => n + 1));
-                  return saved;
-                }}
+                onSubmit={writeTop}
               />
             </div>
           )}
@@ -394,7 +423,7 @@ const AdminComments = ({
           label={`${RESTAURANT_WRITER}로 댓글 달기`}
           maxLength={RESTAURANT_COMMENT_MAX}
           submitText="식당 댓글 달기"
-          onSubmit={(content) => run(() => writeRestaurantComment(restaurantId, postId, content))}
+          onSubmit={writeTop}
         />
       )}
       {deleting && (

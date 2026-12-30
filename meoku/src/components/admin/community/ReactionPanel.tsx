@@ -16,6 +16,8 @@ import ErrorNotice from '../../common/ErrorNotice';
 import Loading from '../../common/Loading';
 import { emptyCss } from '../../community/communityStyles';
 import { panelCss } from '../adminStyles';
+import AdminMore from '../AdminMore';
+import { useMoreFocus, useShown } from '../../../hooks/useMore';
 
 const headCss = css`
   display: flex;
@@ -197,6 +199,9 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
     queryFn: () => fetchMenuReactions(restaurantId),
     ...failOffline,
   });
+  const { shown, showMore } = useShown();
+  const hasMore = (menus.data?.length ?? 0) > shown;
+  const keepFocus = useMoreFocus('[data-menu-like]', hasMore);
   const move = (days: number) =>
     setDate((prev) => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + days));
   const days = [...new Set(corners.data?.map(({ menuDate }) => menuDate))];
@@ -306,29 +311,39 @@ const ReactionPanel = ({ restaurantId }: { restaurantId: number }) => {
               </tr>
             </thead>
             <tbody>
-              {menus.data.map(({ menuItemId, menuItemName, likeCount, servedCount, lastDate }) => (
-                <tr key={menuItemId}>
-                  <td
-                    css={css`
-                      font-size: var(--font_size_16);
-                      color: var(--color_06);
-                    `}
-                  >
-                    {menuItemName}
-                  </td>
-                  <td css={strongCss}>{likeCount}명</td>
-                  <td>{servedCount}번</td>
-                  {/* 휴대폰은 지난해 날짜의 연도를 윗줄에 */}
-                  <td>
-                    {lastDate &&
-                      (isMobile
-                        ? dayText(lastDate).replace(/^(\d{4})\./, '$1 ')
-                        : dayText(lastDate))}
-                  </td>
-                </tr>
-              ))}
+              {menus.data
+                .slice(0, shown)
+                .map(({ menuItemId, menuItemName, likeCount, servedCount, lastDate }) => (
+                  <tr key={menuItemId} data-menu-like>
+                    <td
+                      css={css`
+                        font-size: var(--font_size_16);
+                        color: var(--color_06);
+                      `}
+                    >
+                      {menuItemName}
+                    </td>
+                    <td css={strongCss}>{likeCount}명</td>
+                    <td>{servedCount}번</td>
+                    {/* 휴대폰은 지난해 날짜의 연도를 윗줄에 */}
+                    <td>
+                      {lastDate &&
+                        (isMobile
+                          ? dayText(lastDate).replace(/^(\d{4})\./, '$1 ')
+                          : dayText(lastDate))}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
+        )}
+        {hasMore && (
+          <AdminMore
+            onClick={() => {
+              keepFocus();
+              showMore();
+            }}
+          />
         )}
       </Card>
     </main>

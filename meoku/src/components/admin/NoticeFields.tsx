@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import { isMobile } from 'react-device-detect';
+import { useMoreFocus, useShown } from '../../hooks/useMore';
 import { NOTICE_MAX, NoticeEditor } from '../../hooks/useNoticeEditor';
 import { usePopupBack } from '../../hooks/usePopupBack';
 import { BUBBLE_LINES, BUBBLE_MAX, bubbleProblem } from '../../utils/bubble';
@@ -24,6 +25,7 @@ import Loading from '../common/Loading';
 import ToggleSwitch from '../common/ToggleSwitch';
 import { noticeDateCss, PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
+import AdminMore from './AdminMore';
 import BubbleField from './BubbleField';
 import EndDatePicker from './EndDatePicker';
 import GuideCard from './GuideCard';
@@ -187,6 +189,13 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
     else open(target);
   };
 
+  // 올린 공지는 20개씩. 고른 것이 밖이면 거기까지
+  const { shown, showMore } = useShown(
+    editor.list.findIndex(({ noticeId }) => noticeId === editor.selected),
+  );
+  const hasMore = editor.list.length > shown;
+  const keepFocus = useMoreFocus('[data-notice]', hasMore);
+
   if (editor.query.isError && !editor.query.data)
     return <ErrorNotice onRetry={() => editor.query.refetch()} />;
   if (editor.selected === null) return <Loading />;
@@ -223,7 +232,8 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
           },
         ]
       : []),
-    ...editor.list.map(({ noticeId, title, createdDate, pinnedYn, bubbleText, endDate }) => {
+    ...editor.list.slice(0, shown).map((notice) => {
+      const { noticeId, title, createdDate, pinnedYn, bubbleYn, endDate } = notice;
       const ended = isEnded(endDate, editor.today);
       return {
         noticeId,
@@ -231,7 +241,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
         date: dotDate(createdDate),
         // 핀과 말풍선 그림은 지금 이용자에게 보이는 공지에만 붙는다
         pinned: pinnedYn === 'Y' && !ended,
-        bubble: Boolean(bubbleText) && !ended,
+        bubble: bubbleYn === 'Y' && !ended,
         ended,
       };
     }),
@@ -530,6 +540,16 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
             </button>
           </li>
         ))}
+        {hasMore && (
+          <li>
+            <AdminMore
+              onClick={() => {
+                keepFocus();
+                showMore();
+              }}
+            />
+          </li>
+        )}
       </ul>
     </>
   );
@@ -638,7 +658,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
         <AdminDialog
           title="이 공지를 삭제할까요?"
           description={
-            editor.current?.bubbleText && !isEnded(editor.current.endDate, editor.today)
+            editor.current?.bubbleYn === 'Y' && !isEnded(editor.current.endDate, editor.today)
               ? '삭제하면 되살릴 수 없어요. 먹구 말풍선도 같이 내려가요.'
               : '삭제하면 되살릴 수 없어요.'
           }

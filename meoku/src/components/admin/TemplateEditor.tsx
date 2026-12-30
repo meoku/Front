@@ -1,6 +1,6 @@
 import { css } from '@emotion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
@@ -29,6 +29,7 @@ import {
   toDraft,
   validateTemplate,
 } from '../../utils/template';
+import SelectBox from '../common/SelectBox';
 import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
 import Coach, { CoachStep, useCoach } from './Coach';
@@ -500,50 +501,39 @@ const TemplateEditor = ({
                   onRemoveMeal={(mealId) => changeDraft(removeMealEverywhere(draft, mealId))}
                   head={
                     <>
-                      <label
-                        css={css`
-                          position: relative;
-                          display: flex;
-                          align-items: center;
+                      <SelectBox
+                        label={`${label} 바꾸기`}
+                        options={DAY_NAMES.map((name, i) => ({
+                          value: i + 1,
+                          label: name,
+                          disabled:
+                            i + 1 !== day.dayOfWeek && days.some((d) => d.dayOfWeek === i + 1),
+                        }))}
+                        value={day.dayOfWeek}
+                        onChange={(dayOfWeek) =>
+                          changeDays(
+                            days.map((other) => (other === day ? { ...day, dayOfWeek } : other)),
+                          )
+                        }
+                        chevronSize={14}
+                        buttonCss={css`
                           gap: 4px;
-                          margin: 0 auto;
-                          cursor: pointer;
+                          min-height: 24px;
+                          padding: 0;
+                          border: 0;
+                          background: none;
+                          font: inherit;
                         `}
-                      >
-                        {label}
-                        <ChevronDown size={14} aria-hidden="true" />
-                        <select
-                          aria-label={`${label} 바꾸기`}
-                          value={day.dayOfWeek}
-                          onChange={(e) =>
-                            changeDays(
-                              days.map((other) =>
-                                other === day
-                                  ? { ...day, dayOfWeek: Number(e.target.value) }
-                                  : other,
-                              ),
-                            )
-                          }
-                          css={css`
-                            position: absolute;
-                            inset: 0;
-                            opacity: 0;
-                            cursor: pointer;
-                          `}
-                        >
-                          {DAY_NAMES.map((name, i) => (
-                            <option
-                              key={name}
-                              value={i + 1}
-                              disabled={
-                                i + 1 !== day.dayOfWeek && days.some((d) => d.dayOfWeek === i + 1)
-                              }
-                            >
-                              {name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                        listCss={css`
+                          left: 50%;
+                          width: 104px;
+                          min-width: 0;
+                          transform: translateX(-50%);
+                        `}
+                        css={css`
+                          margin: 0 auto;
+                        `}
+                      />
                       <button
                         type="button"
                         disabled={days.length <= 1}

@@ -18,6 +18,7 @@ import SuggestionDialog from '../../components/community/SuggestionDialog';
 import SuggestionTypeSelect from '../../components/community/SuggestionTypeSelect';
 import {
   answerCss,
+  busyButtonCss,
   buttonCss,
   emptyCss,
   metaCss,
@@ -39,6 +40,8 @@ import {
   usePosts,
 } from '../../hooks/useCommunity';
 import { useDraft } from '../../hooks/useDraft';
+import { useMoreFocus } from '../../hooks/useMore';
+import { joinPosts } from '../../utils/list';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
 import {
   ANSWER_STATUS,
@@ -50,8 +53,6 @@ import {
   writerName,
 } from '../../utils/postText';
 import { useRestaurant } from '../Restaurant/RestaurantGate';
-
-const PAGE_SIZE = 20;
 
 interface ReasonProps {
   text: string;
@@ -142,12 +143,11 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     isPlaceholderData,
     refetch,
     hasNextPage,
-    fetchNextPage,
+    fetchMore,
     isFetchingNextPage,
     isFetchNextPageError,
   } = usePosts(addressCode, 'SUGGESTION', !recent, type);
-  // 인기순은 한 번에 받아 나눠 보인다
-  const [count, setCount] = useState(PAGE_SIZE);
+  const keepFocus = useMoreFocus('li[id^="suggestion-"]', Boolean(hasNextPage));
   // 순서와 상관없이 맨 위에 두는 제안: 방금 쓴 것, 주소로 열었는데 첫 목록에 없는 것
   const [topId, setTopId] = useState<number>();
   const top = usePost(addressCode, topId ?? NaN);
@@ -166,10 +166,12 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
     if (memberId) onWriting(Boolean(editing || writing));
   }, [memberId, editing, writing, onWriting]);
 
-  const others = data?.pages
-    .flatMap(({ items }) => items)
-    .filter(({ postId }) => topMissing || postId !== top.data?.postId);
-  const listed = recent && !isPlaceholderData ? others : others?.slice(0, count);
+  // 새 순서를 기다리는 동안은 옛 목록의 첫 쪽만 둔다
+  const listed =
+    data &&
+    joinPosts(isPlaceholderData ? data.pages.slice(0, 1) : data.pages).filter(
+      ({ postId }) => topMissing || postId !== top.data?.postId,
+    );
 
   const arrivedAt = useRef(openedId);
   useEffect(() => {
@@ -335,13 +337,12 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
 
   const renderList = () => {
     if (isPending) return <Loading clickThrough />;
-    if (!listed || !others) {
+    if (!listed) {
       // 보는 사이에 식당이 메뉴 제안을 껐다
       if (isNotFound(error)) return <Navigate to={`/restaurants/${addressCode}`} replace />;
       return <ErrorNotice onRetry={() => refetch()} />;
     }
     const shown = top.data && !topMissing ? [top.data, ...listed] : listed;
-    const hasMore = recent ? hasNextPage : others.length > count;
     return (
       <>
         {topMissing && (
@@ -372,7 +373,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             </ul>
           )}
         </div>
-        {hasMore && (
+        {hasNextPage && (
           <div
             css={css`
               display: flex;
@@ -380,23 +381,24 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
               margin-top: 16px;
             `}
           >
-            {isFetchNextPageError ? (
-              <ErrorNotice onRetry={() => fetchNextPage()} />
-            ) : (
-              <button
-                type="button"
-                disabled={isFetchingNextPage}
-                onClick={() => (recent ? fetchNextPage() : setCount(count + PAGE_SIZE))}
-                css={[
-                  buttonCss,
-                  css`
-                    width: ${isMobile ? '100%' : '200px'};
-                  `,
-                ]}
-              >
-                더보기
-              </button>
-            )}
+            <button
+              type="button"
+              aria-disabled={isFetchingNextPage}
+              onClick={() => {
+                if (isFetchingNextPage) return;
+                keepFocus();
+                fetchMore();
+              }}
+              css={[
+                buttonCss,
+                busyButtonCss,
+                css`
+                  width: ${isMobile ? '100%' : '200px'};
+                `,
+              ]}
+            >
+              {isFetchNextPageError ? '다시 시도' : '더보기'}
+            </button>
           </div>
         )}
         {(isFetchingNextPage || isPlaceholderData) && <Loading clickThrough />}
@@ -422,7 +424,6 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
             onChange={(next) => {
               // 맨 위에 따로 둔 제안이 다른 종류의 목록에 남지 않게 한다
               setTopId(undefined);
-              setCount(PAGE_SIZE);
               show(undefined, { ofType: next ?? null });
             }}
             css={css`
@@ -452,7 +453,6 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
           onSaved={async (saved) => {
             // 고른 종류가 아니면 전체로 바꿔 방금 쓰거나 고친 것이 보이게 한다
             const otherType = type !== undefined && saved.suggestionType !== type;
-            if (otherType) setCount(PAGE_SIZE);
             if (!editing || otherType) {
               setTopId(saved.postId);
               show(undefined, { ofType: otherType ? null : type });

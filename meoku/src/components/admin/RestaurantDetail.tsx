@@ -13,6 +13,7 @@ import {
 } from '../../api/adminApi';
 import { fetchCommunitySettings } from '../../api/communityAdminApi';
 import { isManagerId, useAvailability } from '../../hooks/useAvailability';
+import { failOffline } from '../../hooks/useCommunity';
 import { myAccountQuery } from '../../hooks/useMyAccount';
 import { getErrorMessage } from '../../utils/apiError';
 import { objectJosa } from '../../utils/josa';
@@ -133,6 +134,7 @@ const Accounts = ({ restaurantId, onSecret }: AccountsProps) => {
   const managers = useQuery({
     queryKey: ['restaurantManagers', restaurantId],
     queryFn: () => fetchManagers(restaurantId),
+    ...failOffline,
   });
   const [managerId, setManagerId] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +192,7 @@ const Accounts = ({ restaurantId, onSecret }: AccountsProps) => {
 
   return (
     <Section title={managers.data ? `관리자 계정 ${managers.data.length}개` : '관리자 계정'}>
-      {managers.isError ? (
+      {managers.isError && !managers.data ? (
         <ErrorNotice onRetry={() => managers.refetch()} />
       ) : !managers.data ? (
         <p role="status" css={rowCss}>

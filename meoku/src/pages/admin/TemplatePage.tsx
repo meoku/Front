@@ -26,6 +26,7 @@ const TemplateContentArea = ({ onUnsavedChange }: TemplateContentAreaProps) => {
     queryFn: () => fetchTemplates(restaurantId as number),
     enabled: restaurantId !== undefined,
     // 편집 중에 다시 조회하지 않고, 화면에 새로 들어올 때는 항상 서버 내용으로 시작한다
+    networkMode: 'always', // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     gcTime: 0,

@@ -26,6 +26,10 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
   return (
     <div
       ref={areaRef}
+      // Tab 으로 나가면 닫는다. 초점이 갈 곳이 없는 때(사파리의 누르기)는 두어 항목이 눌리게 한다
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) setOpen(false);
+      }}
       onKeyDown={(e) => {
         if (!open || e.key !== 'Escape') return;
         setOpen(false);
@@ -67,6 +71,8 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
       </button>
       {open && (
         <div
+          // 사파리는 버튼을 눌러도 초점을 주지 않는다. 누르는 사이에 초점이 옮겨 메뉴가 닫히지 않게 한다
+          onMouseDown={(e) => e.preventDefault()}
           css={css`
             position: absolute;
             z-index: 21;

@@ -54,6 +54,8 @@ export interface Post {
 export interface PostPage {
   items: Post[];
   hasMore: boolean;
+  /** 인기순에 더 있을 때만. 다음 요청의 after */
+  next?: string | null;
 }
 
 /** 회원은 내 글 표시가 있는 회원용 주소로, 아니면 로그인 없이 보는 주소로 조회한다 */
@@ -62,17 +64,21 @@ const postsPath = (addressCode: string, member: boolean) =>
     ? `/community/${encodeURIComponent(addressCode)}/posts`
     : `/public/restaurants/${encodeURIComponent(addressCode)}/posts`;
 
-/** 최신순 20개씩. before 는 앞서 받은 마지막 글 번호. popular 면 좋아요가 많은 100개를 한 번에 */
+/** 20개씩. cursor 는 최신순이면 앞서 받은 마지막 글 번호(before), 인기순이면 서버가 준 next(after) */
 export const fetchPosts = async (
   addressCode: string,
   member: boolean,
   kind: PostKind,
   popular: boolean,
   suggestionType?: SuggestionType,
-  before?: number,
+  cursor?: number | string,
 ): Promise<PostPage> => {
   const response = await axiosInstance.get<PostPage>(postsPath(addressCode, member), {
-    params: { kind, suggestionType, before, sort: popular ? 'popular' : undefined },
+    params: {
+      kind,
+      suggestionType,
+      ...(popular ? { sort: 'popular', after: cursor } : { before: cursor }),
+    },
   });
   return response.data;
 };
@@ -145,7 +151,7 @@ export interface CommentPage {
   hasMore: boolean;
 }
 
-/** 오래된 순, 첫 단 50개씩. after 는 앞서 받은 마지막 첫 단 댓글 번호 */
+/** 오래된 순, 첫 단 20개씩. after 는 앞서 받은 마지막 첫 단 댓글 번호 */
 export const fetchComments = async (
   addressCode: string,
   member: boolean,

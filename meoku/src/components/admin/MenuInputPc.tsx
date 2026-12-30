@@ -102,6 +102,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     fitting?.cornerIndex ?? -1
   ];
   const fileRef = useRef<HTMLInputElement>(null);
+  const menuFileRef = useRef<HTMLInputElement>(null);
   const filePlace = useRef<{ menuDate: string; cornerIndex: number } | null>(null);
 
   // 코너 밖에 파일을 놓아도 브라우저가 그 파일을 열지 않게 한다
@@ -290,10 +291,29 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
           `}
         >
           <input
+            ref={menuFileRef}
             type="file"
             accept="*.pdf image/*"
+            hidden
             onChange={(e) => e.target.files && setSelectedFile(e.target.files[0])}
           />
+          <AdminButton type="button" small onClick={() => menuFileRef.current?.click()}>
+            파일 선택
+          </AdminButton>
+          {selectedFile && (
+            <span
+              css={css`
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: var(--font_size_14);
+                color: var(--color_05);
+              `}
+            >
+              {selectedFile.name}
+            </span>
+          )}
           <AdminButton type="button" small onClick={postMenuFile}>
             파일 올리기
           </AdminButton>
@@ -327,6 +347,8 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
               box-sizing: border-box;
               /* 오른쪽 20: 카드 다섯 장이 1368 안에 들어가 가로 스크롤이 안 생긴다 */
               padding: 28px 20px 40px 40px;
+              /* 닫을 때까지 남는 알림(top 152, 두 줄까지)이 날 카드 머리를 가리지 않게 비운다 */
+              ${notice?.persist && 'padding-top: 84px;'}
             `}
           >
             {week.days.map((day, index) => {

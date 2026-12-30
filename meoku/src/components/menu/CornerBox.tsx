@@ -47,7 +47,6 @@ export const CornerOpenButton = ({ inset, ...corner }: CornerProps & { inset: st
         border-radius: ${isMobile ? 'var(--radius_mobile)' : '12px'};
         background: none;
         cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
         @media (hover: hover) {
           &:hover {
             border-color: var(--color_03);

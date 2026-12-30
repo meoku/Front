@@ -10,6 +10,19 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* 누르는 순간의 하늘색 번쩍임을 없앤다 */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 창과 목록 안의 스크롤바. 페이지 전체(html)의 폭은 건드리지 않는다 */
+:where(body *) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color_03) transparent;
+}
+
+/* 따로 정한 모양이 없는 버튼·링크의 초점 선. :where 라 컴포넌트가 정한 모양이 이긴다 */
+:where(button, a):where(:focus-visible) {
+  outline: 2px solid var(--color_06);
 }
 
 /* 짧은 화면에도 스크롤바 칸을 둬 화면을 옮길 때 좌우로 밀리지 않는다. 창이 열려 스크롤을 잠가도 자리는 남는다 */

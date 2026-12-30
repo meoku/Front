@@ -12,13 +12,13 @@ import {
 import { focusGuideField } from '../components/admin/guideStyles';
 import { overText } from '../components/common/LimitText';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
-import { BUBBLE_ON, bubbleProblem } from '../utils/bubble';
+import { bubbleProblem } from '../utils/bubble';
 import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { plainText } from '../utils/richText';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
 
-interface NoticeForm extends Omit<NoticeDraft, 'bubbleText'> {
+interface NoticeForm extends Omit<NoticeDraft, 'bubbleYn'> {
   bubbleOn: boolean;
 }
 
@@ -34,7 +34,7 @@ const draftOf = (notice: AdminNotice): NoticeForm => ({
   content: notice.content,
   pinnedYn: notice.pinnedYn,
   endDate: notice.endDate ?? '',
-  bubbleOn: Boolean(notice.bubbleText),
+  bubbleOn: notice.bubbleYn === 'Y',
 });
 /** 서버와 같은 순서: 이용자에게 보이는 고정이 먼저, 나머지는 최신순 */
 const byPinned = (a: AdminNotice, b: AdminNotice) => {
@@ -84,7 +84,7 @@ export const useNoticeEditor = (restaurantId: number) => {
     draft.bubbleOn !== base.bubbleOn;
   /** 지금 떠 있는 다른 공지의 말풍선. 이 공지에서 켜고 저장하면 내려간다 */
   const otherBubble = list.find(
-    (n) => n.bubbleText && !isEnded(n.endDate, today) && n.noticeId !== current?.noticeId,
+    (n) => n.bubbleYn === 'Y' && !isEnded(n.endDate, today) && n.noticeId !== current?.noticeId,
   );
 
   /** 고른 글로 칸을 다시 깐다. 없으면 맨 위 글, 0개면 새 공지 */
@@ -174,9 +174,9 @@ export const useNoticeEditor = (restaurantId: number) => {
     // 보낸 대상(번호 또는 새 공지)을 기준으로 처리한다
     onSuccess: (saved, { target, sent }) => {
       const others = latestList().filter((n) => n.noticeId !== saved.noticeId);
-      // 말풍선이 옮겨 오면 앞 공지의 문구와 version 도 바뀐다. 문구는 바로 비우고 version 은 새로 받는다
-      const moved = Boolean(saved.bubbleText) && others.some((n) => n.bubbleText);
-      const rest = moved ? others.map((n) => ({ ...n, bubbleText: undefined })) : others;
+      // 말풍선이 옮겨 오면 앞 공지의 말풍선 칸과 version 도 바뀐다. 말풍선은 바로 끄고 version 은 새로 받는다
+      const moved = saved.bubbleYn === 'Y' && others.some((n) => n.bubbleYn === 'Y');
+      const rest = moved ? others.map((n) => ({ ...n, bubbleYn: 'N' as const })) : others;
       setList([...rest, saved].sort(byPinned));
       if (moved) query.refetch();
       const stillHere =
@@ -221,7 +221,7 @@ export const useNoticeEditor = (restaurantId: number) => {
         target,
         body: {
           ...fields,
-          bubbleText: bubbleOn ? BUBBLE_ON : '',
+          bubbleYn: bubbleOn ? 'Y' : 'N',
           title: draft.title.trim(),
           // 목록을 끝내며 남은 빈 항목은 뺀다
           content: draft.content.trim().replace(/(\n(- ?|\uFDDA))+$/, ''),

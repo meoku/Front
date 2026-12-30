@@ -1,6 +1,6 @@
 // 이용자 게시판과 메뉴 제안 조회. 식당과 보는 사람마다 따로 담는다
 import { InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   fetchComments,
   fetchPost,
@@ -54,21 +54,26 @@ export const usePosts = (
   type?: SuggestionType,
 ) => {
   const { ready, member, viewer } = useViewer();
+  // 보는 사람은 맨 뒤에 둔다. usePostLike 가 마지막 값으로 고른다
+  const queryKey = [
+    'community',
+    addressCode,
+    'posts',
+    kind,
+    popular ? 'popular' : 'recent',
+    type ?? 'all',
+    viewer,
+  ];
+  const shownKey = useRef('');
+  shownKey.current = queryKey.join();
   const query = useInfiniteQuery({
-    // 보는 사람은 맨 뒤에 둔다. usePostLike 가 마지막 값으로 고른다
-    queryKey: [
-      'community',
-      addressCode,
-      'posts',
-      kind,
-      popular ? 'popular' : 'recent',
-      type ?? 'all',
-      viewer,
-    ],
+    queryKey,
     queryFn: ({ pageParam }) => fetchPosts(addressCode, member, kind, popular, type, pageParam),
-    initialPageParam: undefined as number | undefined,
-    getNextPageParam: ({ items, hasMore }) =>
-      hasMore ? items[items.length - 1]?.postId : undefined,
+    initialPageParam: undefined as number | string | undefined,
+    getNextPageParam: ({ items, hasMore, next }) => {
+      if (!hasMore) return undefined;
+      return popular ? (next ?? undefined) : items[items.length - 1]?.postId;
+    },
     // 순서나 종류를 바꾸면 새 목록이 올 때까지 보던 것을 둔다. 다른 사람이 보던 것은 쓰지 않는다
     placeholderData: (shown, before) =>
       before?.queryKey[1] === addressCode &&
@@ -81,7 +86,17 @@ export const usePosts = (
     ...failOffline,
   });
   useRecheckRestaurant(addressCode, query.error);
-  return query;
+  /** [더보기]. 좋아요(useLike)가 받던 다음 쪽을 멈추면 새 쪽 없이 끝나므로 다시 받는다 */
+  const fetchMore = async () => {
+    const size = query.data?.pages.length;
+    for (let tries = 0; tries < 5; tries += 1) {
+      const result = await query.fetchNextPage({ cancelRefetch: false });
+      // 그사이 순서나 종류를 바꿨으면 그만둔다. 결과는 지금 보는 목록의 것이다
+      if (shownKey.current !== queryKey.join()) return;
+      if (result.isError || !result.hasNextPage || result.data?.pages.length !== size) return;
+    }
+  };
+  return { ...query, fetchMore };
 };
 
 export const usePost = (addressCode: string, postId: number) => {

@@ -2,10 +2,12 @@
 import { css } from '@emotion/react';
 import { ChevronDown } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
+import { useMoreFocus, useShown } from '../../hooks/useMore';
 import { NoticesState } from '../../hooks/useNotices';
 import { dotDate } from '../../utils/briefing';
 import { isNewNotice } from '../../utils/noticeSeen';
 import RichText from '../common/RichText';
+import { buttonCss } from '../community/communityStyles';
 import { NewChip, noticeDateCss, NoticeStatus, pinnedCss, PinMark } from './NoticeBell';
 
 /** 글자 그대로, 줄바꿈 유지, 긴 단어도 화면을 넘지 않는다 */
@@ -25,13 +27,23 @@ interface NoticeListProps {
 const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) => {
   const [openId, setOpenId] = useState(initialOpen);
 
-  // 고른 글이 보이게 내린다
+  // 20개씩. 말풍선이나 최근 공지에서 연 글이 밖이면 그 글까지
+  const { shown, showMore } = useShown(
+    notices.notices.findIndex(({ noticeId }) => noticeId === initialOpen),
+  );
+  const hasMore = notices.notices.length > shown;
+  const keepFocus = useMoreFocus('[data-notice-row] > button', hasMore);
+
+  // 고른 글이 보이게 내린다. 창은 이 목록보다 늦게 열리므로 열린 뒤에 옮긴다
   useLayoutEffect(() => {
     setOpenId(initialOpen);
-    if (initialOpen !== undefined)
+    if (initialOpen === undefined) return;
+    const frame = requestAnimationFrame(() =>
       document
         .querySelector(`[data-notice-row="${initialOpen}"]`)
-        ?.scrollIntoView({ block: 'nearest' });
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+    return () => cancelAnimationFrame(frame);
   }, [initialOpen]);
 
   const rows = notices.notices.map(
@@ -178,7 +190,26 @@ const NoticeList = ({ notices, initialOpen, mobile = false }: NoticeListProps) =
   return (
     <>
       <NoticeStatus notices={notices} />
-      <ul>{rows}</ul>
+      <ul>{rows.slice(0, shown)}</ul>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => {
+            keepFocus();
+            showMore();
+          }}
+          css={[
+            buttonCss,
+            css`
+              display: flex;
+              width: ${mobile ? 'calc(100% - 40px)' : '200px'};
+              margin: 16px auto;
+            `,
+          ]}
+        >
+          더보기
+        </button>
+      )}
     </>
   );
 };

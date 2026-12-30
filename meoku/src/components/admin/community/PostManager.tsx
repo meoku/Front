@@ -38,6 +38,8 @@ import AdminButton from '../AdminButton';
 import Toast from '../Toast';
 import { dotCss, panelCss, toolbarCss, toolTabCss } from '../adminStyles';
 import AdminComments from './AdminComments';
+import AdminMore from '../AdminMore';
+import { useMoreFocus, useShown } from '../../../hooks/useMore';
 import AnswerForm from './AnswerForm';
 import CommunityIntro, { CommunityGuide } from './CommunityIntro';
 import CommunitySwitch from './CommunitySwitch';
@@ -580,6 +582,17 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   /** 휴대폰에서 눌러 연 줄. 주소로 바로 연 것은 없다 */
   const openedRow = useRef<string | null>(null);
 
+  // 신고는 다 받아 두고 20개씩. 고른 것이 밖이면 거기까지
+  const { shown: reportsShown, showMore: showMoreReports } = useShown(
+    pickedReport ? reports?.findIndex((report) => isSame(report, pickedReport)) : -1,
+  );
+  const moreReports = (reports?.length ?? 0) > reportsShown;
+  const keepReportFocus = useMoreFocus('section[aria-label="처리할 신고"] > button', moreReports);
+  const keepPostFocus = useMoreFocus(
+    'section[aria-label="글 목록"] > button, section[aria-label="제안 목록"] > button',
+    Boolean(hasNextPage),
+  );
+
   const reportList = !reports ? (
     reportsFailed ? (
       <ErrorNotice onRetry={() => refetchReports()} />
@@ -589,7 +602,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   ) : (
     <section aria-label="처리할 신고" css={listCss}>
       {reports.length === 0 && <p css={emptyCss}>처리할 신고가 없어요</p>}
-      {reports.map((report) => (
+      {reports.slice(0, reportsShown).map((report) => (
         <ReportItem
           key={`${report.postId}-${report.commentId}`}
           report={report}
@@ -602,6 +615,14 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           }}
         />
       ))}
+      {moreReports && (
+        <AdminMore
+          onClick={() => {
+            keepReportFocus();
+            showMoreReports();
+          }}
+        />
+      )}
     </section>
   );
 
@@ -631,27 +652,14 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
         />
       ))}
       {hasNextPage && (
-        <div
-          css={css`
-            display: flex;
-            justify-content: center;
-            padding: 12px;
-          `}
-        >
-          <AdminButton
-            type="button"
-            aria-disabled={isFetchingNextPage}
-            onClick={() => !isFetchingNextPage && fetchNextPage()}
-            css={
-              isMobile &&
-              css`
-                height: 48px;
-              `
-            }
-          >
-            {isFetchNextPageError ? '다시 시도' : '더보기'}
-          </AdminButton>
-        </div>
+        <AdminMore
+          busy={isFetchingNextPage}
+          label={isFetchNextPageError ? '다시 시도' : '더보기'}
+          onClick={() => {
+            keepPostFocus();
+            fetchNextPage();
+          }}
+        />
       )}
       {isFetchingNextPage && <Loading clickThrough />}
     </section>
@@ -682,6 +690,10 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   // 종류를 골라 0개인 것은 제안이 아예 없는 것이 아니다
   const empty = isPostTab(tab) && !listType && posts?.length === 0;
   const typeShown = tab === 'suggestion' && (on || !empty);
+  // 다 지워졌으면 고른 글도 비운다. 남기면 새 글이 올 때 지운 글이 열린다
+  useEffect(() => {
+    if (!isMobile && empty) setPicked((prev) => ({ ...prev, [kind]: undefined }));
+  }, [empty, kind]);
   const tabs: { key: Tab; label: string }[] = [
     { key: 'suggestion', label: '메뉴 제안' },
     { key: 'board', label: '이용자 게시판' },

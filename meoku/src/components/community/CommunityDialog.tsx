@@ -61,7 +61,6 @@ export const closeCss = css`
   border-radius: 50%;
   background: var(--background_color_02);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   &:focus-visible {
     outline: 2px solid var(--color_06);
     outline-offset: -2px;

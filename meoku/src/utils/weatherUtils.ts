@@ -40,7 +40,7 @@ export const uvLabel = (uvIndex: number) => {
   if (uvIndex < 3) return '좋음';
   if (uvIndex < 6) return '보통';
   if (uvIndex < 8) return '나쁨';
-  if (uvIndex < 10) return '매우 나쁨';
+  if (uvIndex < 11) return '매우 나쁨';
   return '위험';
 };
 
