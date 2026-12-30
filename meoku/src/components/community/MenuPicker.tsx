@@ -49,8 +49,6 @@ const resultsCss = css`
   box-sizing: border-box;
   height: 156px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color_03) transparent;
   border: var(--border_default);
   border-radius: 10px;
   background: var(--background_color_02);

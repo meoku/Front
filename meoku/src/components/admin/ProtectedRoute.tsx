@@ -31,13 +31,14 @@ const ForceLogin = () => {
 };
 
 const AccountCheck = ({ children, adminOnly }: ProtectedRouteProps) => {
-  const { data: me, error, refetch } = useMyAccount();
+  const { data: me, error, fetchStatus, refetch } = useMyAccount();
   const { pathname } = useLocation();
 
   if (INVALID_LOGIN.includes(getErrorStatus(error) ?? 0)) return <ForceLogin />;
   if (!me) {
     // 누구인지 알기 전에도 머리는 보여 화면이 하얗게 비지 않게 한다
-    if (!error) {
+    // 끊긴 채면 조회가 멈춰 로딩만 돈다. 이어지면 저절로 읽는다
+    if (!error && fetchStatus !== 'paused') {
       return (
         <>
           <AdminHeader />

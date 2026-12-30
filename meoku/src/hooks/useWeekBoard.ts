@@ -9,6 +9,7 @@ import { boardColumns, weekMeals } from '../utils/boardColumns';
 import { formatDate } from '../utils/dateUtils';
 import { weekDates } from '../utils/menuWeek';
 import { defaultMenuData } from '../utils/defaultMenuData';
+import { failOffline } from './useCommunity';
 
 /**
  * 이용자 식단표 한 주: 식단 조회 + 열(요일) + 행(식사). PC·모바일 공용.
@@ -34,6 +35,7 @@ export const useWeekBoard = (
     queryKey: ['restaurantMenus', restaurantId, monday],
     queryFn: () => fetchRestaurantMenus(restaurantId as number, monday),
     enabled: restaurantId !== undefined,
+    ...failOffline,
   });
   const query = restaurantId === undefined ? publicQuery : adminQuery;
   const menus = (query.data ?? []) as (firstMenu & { menuDate?: string })[];

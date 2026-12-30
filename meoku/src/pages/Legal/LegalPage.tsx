@@ -2,8 +2,9 @@
 import { css } from '@emotion/react';
 import { useState } from 'react';
 import AuthLayout from '../../components/auth/AuthLayout';
-import { titleCss, viewCss } from '../../components/auth/authStyles';
+import { MOBILE, titleCss, viewCss } from '../../components/auth/authStyles';
 import LegalSections from '../../components/auth/LegalSections';
+import SelectBox from '../../components/common/SelectBox';
 import { LegalDocument } from '../../legal/types';
 
 const LegalPage = ({ document: { title, versions } }: { document: LegalDocument }) => {
@@ -38,18 +39,27 @@ const LegalPage = ({ document: { title, versions } }: { document: LegalDocument 
       >
         <span>시행일 {effectiveDate}</span>
         {versions.length > 1 && (
-          <select
-            aria-label="이전 글 보기"
+          <SelectBox
+            label="이전 글 보기"
+            options={versions.map((version, i) => ({
+              value: i,
+              label: i === 0 ? '지금 글' : version.effectiveDate,
+            }))}
             value={index}
-            onChange={(e) => setIndex(Number(e.target.value))}
-            css={viewCss}
-          >
-            {versions.map((version, i) => (
-              <option key={version.effectiveDate} value={i}>
-                {i === 0 ? '지금 글' : version.effectiveDate}
-              </option>
-            ))}
-          </select>
+            onChange={setIndex}
+            buttonCss={css`
+              ${viewCss};
+              gap: 8px;
+              font-size: var(--font_size_16);
+              ${MOBILE} {
+                height: 44px;
+              }
+            `}
+            listCss={css`
+              left: auto;
+              right: 0;
+            `}
+          />
         )}
       </div>
       <LegalSections sections={sections} />

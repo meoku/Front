@@ -16,6 +16,7 @@ import {
   toUploadPayload,
 } from './menuWeek';
 import { bubbleProblem } from './bubble';
+import { draftToOpen } from './commentDraft';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
 import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
@@ -401,6 +402,23 @@ const checks: Record<string, () => void> = {
     assert.equal(resumeText(MON, savedAt, now), '10월 1주, 어제 14:20까지 적었어요.');
   },
 
+  '적던 답글·고치기 칸만 다시 열고, 지워진 댓글은 열지 않는다': () => {
+    const comment = (commentId: number, gone = false) => ({
+      ...{ parentId: null, nickname: null, restaurant: false, content: '', createdDate: null },
+      ...{ edited: false, mine: true, reported: false, hidden: null, replies: [] },
+      commentId,
+      gone,
+    });
+    const open = (saved: Record<string, string>) =>
+      draftToOpen([comment(1, true), comment(2)], {
+        canReply: true,
+        isMine: ({ mine }) => mine,
+        draft: (suffix) => saved[suffix] ?? null,
+      });
+    assert.deepEqual(open({ 'reply:2': '답' }), { kind: 'reply', commentId: 2 });
+    assert.deepEqual(open({ 'edit:2': '고침' }), { kind: 'edit', commentId: 2 });
+    assert.equal(open({ 'reply:1': '답', 'reply:2': ' ' }), null);
+  },
   '말풍선은 80자, 5줄까지': () => {
     assert.equal(bubbleProblem('가'.repeat(80)), undefined);
     assert.match(bubbleProblem('가'.repeat(81))!, /80자/);

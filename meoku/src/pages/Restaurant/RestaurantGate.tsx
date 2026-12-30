@@ -24,13 +24,14 @@ import {
 import { useHasSession } from '../../api/session';
 import { fetchMyAccount } from '../../api/userApi';
 import RestaurantPicker from '../../components/auth/RestaurantPicker';
+import LoginPrompt from '../../components/community/LoginPrompt';
 import ErrorNotice from '../../components/common/ErrorNotice';
 import Loading from '../../components/common/Loading';
 import MascotButton from '../../components/MascotButton';
 import LoadingPage from '../../components/common/LoadingPage';
 import Toast from '../../components/admin/Toast';
 import { homePathOf, isAdmin, myAccountQuery } from '../../hooks/useMyAccount';
-import { getErrorMessage, getFieldError } from '../../utils/apiError';
+import { getErrorMessage, getErrorStatus, getFieldError } from '../../utils/apiError';
 import RestaurantSearchPage from './RestaurantSearchPage';
 
 /** 볼 수 없게 된 식당이면 기억을 지운다. 그사이 다른 식당을 기억했으면 그대로 둔다 */
@@ -143,6 +144,8 @@ const RestaurantGate = () => {
     onCancel?: () => void;
   } | null>(null);
   const [savingPick, setSavingPick] = useState(false);
+  /** 고르는 사이 로그인이 풀렸다. 로그인하지 않고 닫으면 onCancel 로 그만둔다 */
+  const [expired, setExpired] = useState<{ onCancel?: () => void } | null>(null);
   const savingRef = useRef(false);
   const shownPath = useRef(pathname);
   useEffect(() => {
@@ -197,6 +200,10 @@ const RestaurantGate = () => {
       } catch (err) {
         if (left()) return;
         setPicking(null);
+        if (getErrorStatus(err) === 401) {
+          setExpired({ onCancel: picking?.onCancel }); // 로그인하면 이어서 하게 하던 화면에 둔다
+          return;
+        }
         picking?.onCancel?.();
         notify(
           getFieldError(err)?.message ??
@@ -242,6 +249,14 @@ const RestaurantGate = () => {
               if (savingRef.current) return;
               setPicking(null);
               picking.onCancel?.();
+            }}
+          />
+        )}
+        {expired && (
+          <LoginPrompt
+            onClose={() => {
+              setExpired(null);
+              expired.onCancel?.();
             }}
           />
         )}
