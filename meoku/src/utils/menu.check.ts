@@ -16,6 +16,8 @@ import {
   toUploadPayload,
 } from './menuWeek';
 import { bubbleProblem } from './bubble';
+import { formatRichText, parseRichText, plainText } from './richText';
+import { isVisibleColor } from './textColor';
 import { joinPosts, shownCount } from './list';
 import { draftToOpen } from './commentDraft';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
@@ -440,14 +442,42 @@ const checks: Record<string, () => void> = {
     assert.deepEqual(open({ 'edit:2': '고침' }), { kind: 'edit', commentId: 2 });
     assert.equal(open({ 'reply:1': '답', 'reply:2': ' ' }), null);
   },
-  '말풍선은 80자, 5줄까지': () => {
-    assert.equal(bubbleProblem('가'.repeat(80)), undefined);
-    assert.match(bubbleProblem('가'.repeat(81))!, /80자/);
-    assert.equal(bubbleProblem('1\n2\n3\n4\n5\n'), undefined);
-    assert.match(bubbleProblem('1\n2\n3\n4\n5\n6')!, /5줄/);
+  '말풍선은 500자, 20줄까지': () => {
+    assert.equal(bubbleProblem('가'.repeat(500)), undefined);
+    assert.match(bubbleProblem('가'.repeat(501))!, /500자/);
+    assert.equal(bubbleProblem('줄\n'.repeat(20)), undefined);
+    assert.match(bubbleProblem('줄\n'.repeat(20) + '끝')!, /20줄/);
     // 굵게, 목록 표시와 링크 주소는 세지 않는다
-    const link = `\uFDD7https://a.test/${'x'.repeat(100)}\uFDD8${'가'.repeat(76)}\uFDD9`;
+    const link = `\uFDD7https://a.test/${'x'.repeat(100)}\uFDD8${'가'.repeat(490)}\uFDD9`;
     assert.equal(bubbleProblem(`- \uFDD0굵게\uFDD0 ${link}`), undefined);
+  },
+  '직접 고른 색도 저장했다 그대로 읽는다. 옛 색은 그대로다': () => {
+    const runs = [
+      { text: '가', color: '#000000' as const },
+      { text: '나', color: '#ffffff' as const, bold: true },
+      { text: '다', color: 'teal' as const },
+      { text: '라', color: '#1a2b3c' as const, url: 'https://a.test' },
+      { text: '마' },
+    ];
+    const saved = formatRichText([{ runs }]);
+    const read = parseRichText(saved)[0].runs;
+    assert.deepEqual(
+      read.map(({ text, color }) => [text, color]),
+      runs.map(({ text, color }) => [text, color]),
+    );
+    assert.equal(formatRichText(parseRichText(saved)), saved);
+    assert.equal(plainText(saved), '가나다라마');
+    assert.equal(parseRichText('\uFDD1옛 색\uFDD1')[0].runs[0].color, 'red');
+    // 모양이 다르면 색으로 읽지 않는다
+    assert.equal(parseRichText('\uFDE1\uFDE2가')[0].runs[0].color, undefined);
+  },
+  '흰색처럼 안 보이는 색만 막는다': () => {
+    ['#ffffff', '#ffff00', '#ffe0e0'].forEach((color) =>
+      assert.equal(isVisibleColor(color), false),
+    );
+    ['#ff9800', '#03a9f4', '#ff0000', '#000000'].forEach((color) =>
+      assert.equal(isVisibleColor(color), true),
+    );
   },
 };
 

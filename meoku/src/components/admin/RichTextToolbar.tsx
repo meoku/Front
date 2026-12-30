@@ -7,8 +7,13 @@ import {
   REMOVE_LIST_COMMAND,
 } from '@lexical/list';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $getSelectionStyleValueForProperty, $patchStyleText } from '@lexical/selection';
 import {
+  $getSelectionStyleValueForProperty,
+  $patchStyleText,
+  getStyleObjectFromCSS,
+} from '@lexical/selection';
+import {
+  $getRoot,
   $getSelection,
   $isRangeSelection,
   $setSelection,
@@ -17,6 +22,7 @@ import {
   CAN_UNDO_COMMAND,
   COMMAND_PRIORITY_LOW,
   FORMAT_TEXT_COMMAND,
+  HISTORY_MERGE_TAG,
   mergeRegister,
   REDO_COMMAND,
   UNDO_COMMAND,
@@ -37,20 +43,27 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { flushSync } from 'react-dom';
 import { ListKind } from '../../utils/richText';
-import { TEXT_COLOR, TEXT_SIZE } from '../common/RichText';
+import { TEXT_SIZE } from '../common/RichText';
+import ColorPanel, { colorName } from './ColorPanel';
 import LinkPopover, { $selectedLink, EditorSheet } from './LinkPopover';
+import { $markPicked } from './richTextCaret';
 
 const SIZES = [
   { name: '보통', value: '' },
   { name: '크게', value: TEXT_SIZE.large },
   { name: '아주 크게', value: TEXT_SIZE.huge },
 ];
-const COLORS = [
-  { name: '기본', value: '' },
-  { name: '주황', value: TEXT_COLOR.orange },
-  { name: '보라', value: TEXT_COLOR.purple },
-  { name: '초록', value: TEXT_COLOR.green },
-];
+
+/** 고른 글자에 여러 가지가 섞여 있다 */
+const MIXED = 'mixed';
+
+type StyleName = 'color' | 'font-size';
+const $setStyle = (name: StyleName, value: string) => {
+  const selection = $getSelection();
+  if (!selection) return;
+  $patchStyleText(selection, { [name]: value || null });
+  $markPicked();
+};
 
 const toolCss = css`
   position: relative;
@@ -154,16 +167,15 @@ const keepSelection = (e: { preventDefault: () => void }) => e.preventDefault();
 
 interface PickerProps {
   name: string;
-  options: { name: string; value: string }[];
+  /** 지금 고른 것의 이름 */
+  valueName?: string;
   value: string;
-  onPick: (value: string) => void;
+  style: StyleName;
   width: number;
   children: ReactNode;
-  /** 고를 것을 그 모양대로 보인다 */
-  preview: 'color' | 'fontSize';
 }
 
-const Picker = ({ name, options, value, onPick, width, children, preview }: PickerProps) => {
+const Picker = ({ name, valueName, value, style, width, children }: PickerProps) => {
   const [editor] = useLexicalComposerContext();
   const [open, setOpen] = useState(false);
   // 휴대폰: 창을 열 때의 글에서 고른 자리와, 그때 글 칸에 있었는지
@@ -176,6 +188,27 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
       };
     setOpen(!open);
   };
+  // 아직 안 들어간 칸이면 커서를 먼저 넣는다. 커서가 없으면 서식이 켜지지 않는다
+  const onPick = (picked: string) =>
+    editor.focus(() => editor.update(() => $setStyle(style, picked)));
+  /** 색깔판을 움직이는 동안. 되돌리기는 한 번이다 */
+  const trying = useRef(false);
+  const blocked = useRef(false);
+  const onTry = (picked: string) => {
+    const tag = trying.current ? HISTORY_MERGE_TAG : undefined;
+    trying.current = true;
+    editor.update(
+      () => {
+        if (!$getSelection()) $getRoot().selectEnd();
+        $setStyle(style, picked);
+      },
+      { discrete: true, tag },
+    );
+  };
+  useEffect(() => {
+    trying.current = false;
+    blocked.current = false;
+  }, [open]);
   /** 창을 닫은 뒤에야 글 칸에 초점이 간다. 고른 자리를 되돌리고 적용한다 */
   const closeSheet = (picked?: string) => {
     flushSync(() => setOpen(false));
@@ -190,8 +223,11 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open || isMobile) return;
-    const onDown = (e: PointerEvent) =>
-      !rootRef.current?.contains(e.target as Node) && setOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (rootRef.current?.contains(e.target as Node)) return;
+      if (blocked.current) blocked.current = false;
+      else setOpen(false);
+    };
     // 초점은 글 칸에 남아 있어 문서에서 먼저 받는다. 막지 않으면 미리보기의 고치는 칸까지 닫힌다
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -208,17 +244,18 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
     };
   }, [open]);
 
-  const items = options.map((option) => (
+  const pick = (picked: string) => {
+    if (isMobile) return closeSheet(picked);
+    setOpen(false);
+    onPick(picked);
+  };
+  const sizes = SIZES.map((option) => (
     <button
       key={option.name}
       type="button"
       aria-pressed={option.value === value}
       onMouseDown={keepSelection}
-      onClick={() => {
-        if (isMobile) return closeSheet(option.value);
-        setOpen(false);
-        onPick(option.value);
-      }}
+      onClick={() => pick(option.value)}
       css={[
         toolCss,
         css`
@@ -237,13 +274,27 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
           `,
       ]}
     >
-      <span style={{ [preview]: option.value || undefined }}>
-        {preview === 'color' && <b>가&nbsp;&nbsp;</b>}
-        {option.name}
-      </span>
+      <span style={{ fontSize: option.value || undefined }}>{option.name}</span>
       {option.value === value && <Check size={18} strokeWidth={2} aria-hidden="true" />}
     </button>
   ));
+  const items =
+    style === 'color' ? (
+      <ColorPanel
+        value={value}
+        onPick={pick}
+        onTry={onTry}
+        onBlock={(on) => {
+          blocked.current = on;
+        }}
+        onTried={() => {
+          trying.current = false;
+          if (!blocked.current) setOpen(false);
+        }}
+      />
+    ) : (
+      sizes
+    );
 
   return (
     <span
@@ -260,7 +311,7 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`${name}: ${options.find((option) => option.value === value)?.name}`}
+        aria-label={`${name}: ${valueName}`}
         aria-expanded={open}
         onMouseDown={keepSelection}
         onClick={toggle}
@@ -288,9 +339,9 @@ const Picker = ({ name, options, value, onPick, width, children, preview }: Pick
             position: absolute;
             z-index: 3;
             top: 38px;
-            left: 0;
+            /* 색 창은 편집기 밖으로 나가지 않게 왼쪽으로 편다 */
+            ${style === 'color' ? 'right: 0;' : 'left: 0; width: 140px;'}
             box-sizing: border-box;
-            width: 140px;
             padding: 4px;
             border: 1px solid var(--color_03);
             border-radius: 10px;
@@ -327,6 +378,14 @@ const RichTextToolbar = () => {
             () => {
               const selection = $getSelection();
               if (!$isRangeSelection(selection)) return;
+              // 커서만 있으면 옆 글자가 아니라 다음에 쓸 글자의 서식을 보인다
+              const styleOf = (name: string) => {
+                if (selection.isCollapsed())
+                  return getStyleObjectFromCSS(selection.style)[name] ?? '';
+                // 섞였으면 빈 값, 서식이 없으면 'none' 이 온다
+                const found = $getSelectionStyleValueForProperty(selection, name, 'none');
+                return found === 'none' ? '' : found || MIXED;
+              };
               const anchor = selection.anchor.getNode();
               const block = anchor.getTopLevelElement();
               const listType = $isListNode(block) ? block.getListType() : undefined;
@@ -334,8 +393,8 @@ const RichTextToolbar = () => {
                 bold: selection.hasFormat('bold'),
                 underline: selection.hasFormat('underline'),
                 link: Boolean($selectedLink(selection)),
-                color: $getSelectionStyleValueForProperty(selection, 'color'),
-                size: $getSelectionStyleValueForProperty(selection, 'font-size'),
+                color: styleOf('color'),
+                size: styleOf('font-size'),
                 list: listType === 'check' ? undefined : listType,
               });
             },
@@ -364,20 +423,19 @@ const RichTextToolbar = () => {
 
   // 아직 안 들어간 칸이면 커서를 먼저 넣는다. 커서가 없으면 서식이 켜지지 않는다
   const run = (action: () => void) => editor.focus(action);
-  const setStyle = (property: string, value: string) =>
+  const toggleList = (kind: ListKind) =>
     run(() =>
       editor.update(() => {
-        const selection = $getSelection();
-        if (selection) $patchStyleText(selection, { [property]: value || null });
+        // 켜 둔 굵게·색이 목록으로 바뀐 줄에도 남는다
+        $markPicked();
+        if (on.list === kind) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
+        else if (kind === 'bullet')
+          editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
+        else editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined);
       }),
     );
-  const toggleList = (kind: ListKind) =>
-    run(() => {
-      if (on.list === kind) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
-      else if (kind === 'bullet') editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
-      else editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined);
-    });
 
+  const sizeName = SIZES.find(({ value }) => value === on.size)?.name ?? '여러 크기';
   const tool = (
     name: string,
     Icon: LucideIcon,
@@ -448,21 +506,14 @@ const RichTextToolbar = () => {
             shortcut: 'Ctrl+Y',
           })}
         </Group>
-        <Picker
-          name="글자 크기"
-          options={SIZES}
-          value={on.size}
-          onPick={(value) => setStyle('font-size', value)}
-          width={96}
-          preview="fontSize"
-        >
+        <Picker name="글자 크기" valueName={sizeName} value={on.size} style="font-size" width={96}>
           <span
             css={css`
               width: 62px;
               text-align: left;
             `}
           >
-            {SIZES.find(({ value }) => value === on.size)?.name}
+            {sizeName}
           </span>
         </Picker>
         <Group>
@@ -483,11 +534,10 @@ const RichTextToolbar = () => {
           )}
           <Picker
             name="글자색"
-            options={COLORS}
+            valueName={on.color === MIXED ? '여러 색' : colorName(on.color)}
             value={on.color}
-            onPick={(value) => setStyle('color', value)}
+            style="color"
             width={44}
-            preview="color"
           >
             <span
               aria-hidden="true"
@@ -496,7 +546,7 @@ const RichTextToolbar = () => {
                 border-bottom: 3px solid;
                 font-weight: var(--font_weight_bold);
               `}
-              style={{ borderColor: on.color || 'var(--color_06)' }}
+              style={{ borderColor: on.color && on.color !== MIXED ? on.color : 'var(--color_06)' }}
             >
               가
             </span>

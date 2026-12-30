@@ -14,7 +14,7 @@ import { overText } from '../components/common/LimitText';
 import { getErrorMessage, getErrorStatus } from '../utils/apiError';
 import { bubbleProblem } from '../utils/bubble';
 import { isEnded, seoulToday } from '../utils/noticeEnd';
-import { plainText } from '../utils/richText';
+import { formatRichText, parseRichText, plainText } from '../utils/richText';
 
 export const NOTICE_MAX = { title: 40, content: 1000 };
 
@@ -31,7 +31,8 @@ const EMPTY: NoticeForm = {
 };
 const draftOf = (notice: AdminNotice): NoticeForm => ({
   title: notice.title,
-  content: notice.content,
+  // 편집기가 내보내는 모양으로 맞춘다. 옛 공지를 열기만 해도 고친 것으로 보이지 않는다
+  content: formatRichText(parseRichText(notice.content)),
   pinnedYn: notice.pinnedYn,
   endDate: notice.endDate ?? '',
   bubbleOn: notice.bubbleYn === 'Y',

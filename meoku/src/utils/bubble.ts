@@ -3,10 +3,10 @@ import { PublicNotice } from '../api/publicApi';
 import { isEnded, seoulToday } from './noticeEnd';
 import { plainText } from './richText';
 
-export const BUBBLE_MAX = 80;
-export const BUBBLE_LINES = 5;
-/** 말풍선의 글 자리 */
-export const BUBBLE_TEXT_WIDTH = 200;
+export const BUBBLE_MAX = 500;
+export const BUBBLE_LINES = 20;
+/** 말풍선의 가장 넓은 폭. 글이 짧으면 줄고, 좁은 화면에서는 화면에 맞춘다 */
+export const BUBBLE_WIDTH = 420;
 
 /** 말풍선으로 알리기에 길면 안내 문장 */
 export const bubbleProblem = (content: string) => {
