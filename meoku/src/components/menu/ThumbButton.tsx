@@ -155,7 +155,6 @@ const ThumbButton = ({
         size ? thumbOnlyCss(narrow) : bigCss,
         css`
           cursor: ${onToggle ? 'pointer' : 'default'};
-          -webkit-tap-highlight-color: transparent;
           &:focus-visible {
             outline: 2px solid var(--color_06);
             outline-offset: 2px;

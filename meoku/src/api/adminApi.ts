@@ -30,6 +30,9 @@ export const fetchAdminRestaurants = async (): Promise<AdminRestaurant[]> => {
 export const adminRestaurantsQuery = {
   queryKey: ['adminRestaurants'],
   queryFn: fetchAdminRestaurants,
+  // 머리와 화면이 같이 보므로 여기서 정한다. 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
+  networkMode: 'always' as const,
+  refetchOnReconnect: true, // 위 값을 정하면 기본이 꺼짐이 된다
 };
 
 /** 중복 확인 결과. 저장할 때 서버가 한 번 더 확인한다 */

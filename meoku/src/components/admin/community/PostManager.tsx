@@ -690,6 +690,10 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
   // 종류를 골라 0개인 것은 제안이 아예 없는 것이 아니다
   const empty = isPostTab(tab) && !listType && posts?.length === 0;
   const typeShown = tab === 'suggestion' && (on || !empty);
+  // 다 지워졌으면 고른 글도 비운다. 남기면 새 글이 올 때 지운 글이 열린다
+  useEffect(() => {
+    if (!isMobile && empty) setPicked((prev) => ({ ...prev, [kind]: undefined }));
+  }, [empty, kind]);
   const tabs: { key: Tab; label: string }[] = [
     { key: 'suggestion', label: '메뉴 제안' },
     { key: 'board', label: '이용자 게시판' },

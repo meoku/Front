@@ -125,6 +125,7 @@ const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
   const { data, error, refetch } = useQuery({
     queryKey: ['restaurantTemplates', restaurantId],
     queryFn: () => fetchTemplates(restaurantId as number),
+    networkMode: 'always', // 끊긴 동안 로딩만 도는 대신 바로 [다시 시도]를 보인다
     enabled: restaurantId !== undefined,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

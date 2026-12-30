@@ -65,7 +65,7 @@ const RestaurantStep = () => {
           `,
         ]}
       >
-        {submitting ? '가입하는 중...' : '가입하기'}
+        {submitting ? '가입하는 중...' : filling ? '불러오는 중...' : '가입하기'}
       </button>
       {failed && <Toast onClose={closeFailed}>{failed}</Toast>}
     </form>

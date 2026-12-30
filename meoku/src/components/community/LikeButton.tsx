@@ -34,7 +34,6 @@ const likeCss = css`
 
 const pressCss = css`
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   &:focus-visible {
     outline: 2px solid var(--color_06);
     outline-offset: 2px;

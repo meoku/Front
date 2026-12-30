@@ -43,8 +43,8 @@ export const useCornerDetail = ({
   // 돌아온 주소는 한 번만 쓴다. 남겨 두면 창을 닫고 새로고침해도 또 열린다
   useEffect(() => {
     if (!search) return;
-    if (corner && !week.includes(corner.menuDate)) {
-      setDate(toDate(corner.menuDate));
+    if (corner) {
+      if (!week.includes(corner.menuDate)) setDate(toDate(corner.menuDate));
       setSelectedIso(corner.menuDate);
     }
     navigate(pathname, { replace: true });

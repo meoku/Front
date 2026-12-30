@@ -18,10 +18,12 @@ import {
   writeRestaurantComment,
 } from '../../api/communityAdminApi';
 import { useComments, useMemberAction } from '../../hooks/useCommunity';
+import { savedDraft } from '../../hooks/useDraft';
 import { useManagedRestaurant } from '../../hooks/useManagedRestaurant';
 import { useMoreFocus } from '../../hooks/useMore';
 import { useRestaurant } from '../../pages/Restaurant/RestaurantGate';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
+import { draftToOpen } from '../../utils/commentDraft';
 import { hiddenNotice, postTime, RESTAURANT_WRITER, writerName } from '../../utils/postText';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import ErrorNotice from '../common/ErrorNotice';
@@ -45,7 +47,8 @@ import {
 } from './communityStyles';
 
 /** 쓰는 칸은 한 번에 하나만 연다 */
-type Open = { kind: 'reply' | 'edit'; commentId: number } | null;
+/** restored: 적던 글이 있어 저절로 연 칸. 초점을 주지 않는다 */
+type Open = { kind: 'reply' | 'edit'; commentId: number; restored?: boolean } | null;
 
 interface CommentSectionProps {
   postId: number;
@@ -73,6 +76,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     isFetchingNextPage,
     isFetchNextPageError,
     isPending,
+    isFetching,
   } = useComments(addressCode, postId);
   const [open, setOpen] = useState<Open>(null);
   const [deleting, setDeleting] = useState<Comment | null>(null);
@@ -87,6 +91,22 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
   }, [written]);
   const comments = data?.pages.flatMap(({ items }) => items) ?? [];
   const keepFocus = useMoreFocus('[data-thread]', Boolean(hasNextPage));
+
+  const slot = `${manager?.managerId ?? memberId}:${addressCode}:${postId}:comment`;
+  // 다녀왔을 때 적던 답글·고치기 칸을 한 번만 다시 연다. 지워진 댓글은 새로 읽은 뒤에 가린다
+  const restored = useRef(false);
+  useEffect(() => {
+    if (open) restored.current = true;
+    if (restored.current || isFetching || (!manager && !memberId)) return;
+    const found = draftToOpen(comments, {
+      canReply: Boolean(manager || (writer && canTry)),
+      isMine: (comment) => (manager ? comment.restaurant : comment.mine),
+      draft: (suffix) => savedDraft(`${slot}:${suffix}`),
+    });
+    if (!found) return;
+    restored.current = true;
+    setOpen({ ...found, restored: true });
+  }, [open, data, isFetching, slot, writer, canTry]);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['community', addressCode, 'post', postId] });
@@ -172,7 +192,6 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
     setReporting(null);
   };
 
-  const slot = `${manager?.managerId ?? memberId}:${addressCode}:${postId}:comment`;
   // 비로그인이거나 내 식당을 다시 골라야 하는 회원: 누르면 안내가 뜬다
   const writeBox =
     writer || manager ? (
@@ -286,7 +305,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                   initial={comment.content ?? ''}
                   maxLength={manager && RESTAURANT_COMMENT_MAX}
                   submitText="수정"
-                  autoFocus
+                  autoFocus={!open?.restored}
                   onCancel={() => setOpen(null)}
                   onSubmit={async (content) => {
                     const saved = await run(
@@ -330,7 +349,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
               label={manager ? `${name}님에게 ${RESTAURANT_WRITER}로 답글` : `${name}님에게 답글`}
               maxLength={manager && RESTAURANT_COMMENT_MAX}
               submitText="등록"
-              autoFocus
+              autoFocus={!open?.restored}
               onCancel={() => setOpen(null)}
               onSubmit={(content) => write(content, comment.commentId)}
             />

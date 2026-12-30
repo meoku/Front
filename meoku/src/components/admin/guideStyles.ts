@@ -1,5 +1,6 @@
 // 식당 안내의 칸 모양 (캔버스 2-7~2-12 `nt-*`·`gd-*`·`pn-*`)
 import { css } from '@emotion/react';
+import { checkboxCss } from '../auth/Checkbox';
 import { isMobile } from 'react-device-detect';
 import { dangerCss, ERROR } from './adminStyles';
 
@@ -73,7 +74,7 @@ export const guideButtonCss = (primary = false) => css`
 
 export const guideDangerCss = [guideButtonCss(), dangerCss];
 
-/** 줄 앞 체크박스: 그림 24, 둘러싼 label 44×44 가 누르는 곳이다 */
+/** 줄 앞 체크박스: 모양은 가입 화면과 같고, 둘러싼 label 44×44 가 누르는 곳이다 */
 export const guideCheckCss = css`
   display: flex;
   align-items: center;
@@ -81,13 +82,7 @@ export const guideCheckCss = css`
   width: 44px;
   height: 44px;
   cursor: pointer;
-  input {
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    accent-color: var(--color_01);
-    cursor: inherit;
-  }
+  ${checkboxCss};
 `;
 
 /** 칸 옆 ×: 44×44 */

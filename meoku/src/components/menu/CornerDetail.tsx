@@ -91,7 +91,6 @@ const closeCss = css`
   border: 0;
   background: none;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   &:focus-visible {
     outline: 2px solid var(--color_06);
   }
@@ -128,7 +127,6 @@ const photoFrameCss = css`
   background: none;
   font-family: inherit;
   cursor: zoom-in;
-  -webkit-tap-highlight-color: transparent;
   &:disabled {
     cursor: default;
   }

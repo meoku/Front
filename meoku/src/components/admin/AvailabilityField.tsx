@@ -120,6 +120,10 @@ const AvailabilityField = ({
               css={css`
                 display: flex;
                 visibility: ${failed ? 'hidden' : 'visible'};
+                /* [다시 확인]보다 좁은 버튼도 채워 오른쪽 끝을 맞춘다 */
+                & > * {
+                  flex: 1;
+                }
               `}
             >
               {button}

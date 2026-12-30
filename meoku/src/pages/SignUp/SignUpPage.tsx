@@ -18,9 +18,21 @@ import { EMPTY, SignUpContext, SignUpErrors, SignUpValues } from './signUpContex
 
 const EXPIRED = '시간이 지나 다시 확인해야 해요.';
 
+/** 한 칸 뒤로. StrictMode 가 effect 를 두 번 불러도 한 번만 간다 */
+const GoBack = () => {
+  const navigate = useNavigate();
+  const gone = useRef(false);
+  useEffect(() => {
+    if (gone.current) return;
+    gone.current = true;
+    navigate(-1);
+  }, []);
+  return <LoadingPage />;
+};
+
 const SignUpPage = () => {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const onSocial = pathname === '/signup/social';
   const onLast = pathname === '/signup/restaurant';
   const queryClient = useQueryClient();
@@ -113,6 +125,8 @@ const SignUpPage = () => {
       values.password === values.passwordConfirm);
   if (onSocial && !social) return <Navigate to="/signup" replace />;
   if (onLast && !(accountReady && profileReady) && !errors.email) {
+    // 앱 안에서 왔으면 앞 기록이 가입 첫 화면이다. 바꿔 넣으면 첫 화면이 두 번 남는다
+    if (key !== 'default') return <GoBack />;
     return <Navigate to={social ? '/signup/social' : '/signup'} replace />;
   }
 
