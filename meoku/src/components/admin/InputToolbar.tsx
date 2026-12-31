@@ -1,4 +1,4 @@
-// 메뉴 등록 도구 줄 (design-spec.md 6절): 주 이동 · 템플릿 고르기 · [이 주 초기화] · [안내 다시 보기][미리보기][등록하기]. 높이 68
+// 메뉴 등록 도구 줄 (design-spec.md 6절): 주 이동 · 템플릿 고르기 · [이 주 초기화][안내 다시 보기][미리보기][등록하기]. 높이 68
 import { css } from '@emotion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReactNode } from 'react';
@@ -110,15 +110,6 @@ const InputToolbar = ({
       >
         {template}
       </span>
-      <AdminButton
-        type="button"
-        tabIndex={locked ? -1 : undefined}
-        aria-disabled={!canReset}
-        onClick={() => canReset && onReset?.()}
-        css={[toolButtonCss, canReset && dangerCss]}
-      >
-        이 주 초기화
-      </AdminButton>
       <span
         css={css`
           display: flex;
@@ -138,6 +129,22 @@ const InputToolbar = ({
             임시 저장됨 {new Date(savedAt).toTimeString().slice(0, 5)}
           </span>
         )}
+        {/* 잘못 누르지 않게 주 이동·템플릿에서 멀리, 옆 버튼과도 32 띄운다 */}
+        <AdminButton
+          type="button"
+          tabIndex={locked ? -1 : undefined}
+          aria-disabled={!canReset}
+          onClick={() => canReset && onReset?.()}
+          css={[
+            toolButtonCss,
+            canReset && dangerCss,
+            css`
+              margin-right: 24px;
+            `,
+          ]}
+        >
+          이 주 초기화
+        </AdminButton>
         <AdminButton
           type="button"
           tabIndex={locked ? -1 : undefined}

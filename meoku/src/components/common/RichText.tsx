@@ -70,11 +70,15 @@ interface RichTextProps {
   value: string;
   /** 글자 크기를 하나로 하고 링크를 걸지 않는다. 버튼 안(먹구 말풍선)에 쓴다 */
   compact?: boolean;
+  /** 빈 줄을 건너뛴다. 접은 먹구 말풍선에 쓴다 */
+  skipBlank?: boolean;
 }
 
 /** 줄바꿈을 지키는 상자(white-space: pre-wrap) 안에 쓴다 */
-const RichText = ({ value, compact }: RichTextProps) => {
-  const lines = parseRichText(value);
+const RichText = ({ value, compact, skipBlank }: RichTextProps) => {
+  const lines = parseRichText(value).filter(
+    ({ runs }) => !skipBlank || runs.some(({ text }) => text.trim()),
+  );
   const blocks: ReactNode[] = [];
   for (let i = 0; i < lines.length; ) {
     const from = i;

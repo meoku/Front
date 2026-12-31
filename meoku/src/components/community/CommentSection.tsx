@@ -271,7 +271,7 @@ const CommentSection = ({ postId, count, readOnly, onExpired }: CommentSectionPr
                                 setOpen({ kind: 'edit', commentId: comment.commentId }),
                             },
                           ]),
-                      { label: '삭제', onClick: () => setDeleting(comment) },
+                      { label: '삭제', danger: true, onClick: () => setDeleting(comment) },
                     ]}
                   />
                 )}

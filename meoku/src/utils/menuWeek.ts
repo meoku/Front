@@ -12,6 +12,7 @@ import {
   fillMissingMeals,
   MENU_NAME_MAX,
   NAME_MAX,
+  RemovedLine,
 } from './template';
 
 /** date 가 속한 주의 월~일 'YYYY-MM-DD' 7개 */
@@ -319,7 +320,11 @@ export const toUploadPayload = (
   return { payload, error: null };
 };
 
-export type InputCorner = DraftCorner & { detail?: adminMenuDetails };
+export type InputCorner = DraftCorner & {
+  detail?: adminMenuDetails;
+  /** 마지막으로 지운 줄. 코너를 옮기거나 이름을 바꿔도 [되돌리기]가 이 코너를 찾는다 */
+  removed?: RemovedLine;
+};
 
 /** 코너의 스티커·사진을 바꾼 결과. 새 코너는 저장된 칸(detail)이 없어 빈 칸부터 만든다 */
 export const patchDetail = (

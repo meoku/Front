@@ -335,6 +335,7 @@ const LinkPopover = ({ onClose }: { onClose: () => void }) => {
               guideButtonCss(),
               css`
                 margin-right: auto;
+                color: ${ERROR};
               `,
             ]}
           >

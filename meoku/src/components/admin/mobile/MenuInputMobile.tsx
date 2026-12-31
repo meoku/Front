@@ -465,6 +465,7 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                         squareButtonCss,
                         css`
                           margin-left: 16px;
+                          color: ${ERROR};
                         `,
                       ]}
                     >

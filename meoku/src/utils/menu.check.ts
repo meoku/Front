@@ -22,7 +22,7 @@ import { joinPosts, shownCount } from './list';
 import { draftToOpen } from './commentDraft';
 import { isExpired, parseDraft, parseDraftKey, resumeText } from './menuDraft';
 import { centerFrame, frameOf, frameText, moveFrame, withoutFrame, zoomFrame } from './photoFrame';
-import { addLine, addMeal, MAX_LINES, removeLine, setLine } from './template';
+import { addLine, addMeal, MAX_LINES, removeLine, restoreLine, setLine } from './template';
 
 const MON = '2026-10-05';
 const TUE = '2026-10-06';
@@ -132,6 +132,16 @@ const checks: Record<string, () => void> = {
     });
     assert.equal(removeLine({ lines: ['가'] }, 0).lines.length, 1);
     assert.equal(addLine({ lines: Array(MAX_LINES).fill('') }).lines.length, MAX_LINES);
+  },
+
+  '지운 줄이 줄 정보와 함께 그 자리로 돌아온다': () => {
+    const lines = { lines: ['가', '나', '다'], lineData: [1, 2, 3] };
+    const removed = { at: 1, text: '나', data: 2 };
+    assert.deepEqual(restoreLine(removeLine(lines, 1), removed), lines);
+    assert.deepEqual(restoreLine({ lines: ['가'], lineData: undefined }, { ...removed, at: 4 }), {
+      lines: ['가', '나'],
+      lineData: undefined,
+    });
   },
 
   '저장된 칸이 없는 코너에도 스티커와 사진이 함께 들어간다': () => {
