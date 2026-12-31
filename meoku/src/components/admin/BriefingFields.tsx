@@ -1,5 +1,5 @@
 // 메인 게시판 고치는 칸 (SCR-NOTICE-0003). 게시글마다 글이나 표로 적는다. 식당 안내와 미리보기가 같이 쓴다
-import { css } from '@emotion/react';
+import { css, SerializedStyles } from '@emotion/react';
 import { Plus, X } from 'lucide-react';
 import { ReactNode, useId, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -35,8 +35,9 @@ interface BriefingFieldsProps {
   errors: BriefingError[];
   /** 새 장의 기준 주 */
   monday: string;
-  /** 미리보기: [이 게시글 삭제] 오른쪽에 [취소]·[저장하기] */
+  /** PC: [이 게시글 삭제] 오른쪽에 놓는 [저장하기] (미리보기는 [취소]도) */
   footer?: ReactNode;
+  footerCss?: SerializedStyles;
 }
 
 const lineCss = css`
@@ -85,6 +86,7 @@ const BriefingFields = ({
   errors,
   monday,
   footer,
+  footerCss,
 }: BriefingFieldsProps) => {
   const id = useId();
   const sheet = sheets[index];
@@ -491,12 +493,15 @@ const BriefingFields = ({
           )}
           {footer ? (
             <div
-              css={css`
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                margin-top: 4px;
-              `}
+              css={[
+                css`
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  margin-top: 4px;
+                `,
+                footerCss,
+              ]}
             >
               <span
                 css={css`
@@ -514,12 +519,15 @@ const BriefingFields = ({
       )}
       {!sheet && footer && (
         <div
-          css={css`
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            margin-top: 4px;
-          `}
+          css={[
+            css`
+              display: flex;
+              justify-content: flex-end;
+              gap: 8px;
+              margin-top: 4px;
+            `,
+            footerCss,
+          ]}
         >
           {footer}
         </div>

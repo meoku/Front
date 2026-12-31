@@ -228,7 +228,7 @@ const PreviewEditor = ({ restaurantId, restaurant, editor, notice }: PreviewEdit
             `,
           ]}
         >
-          <NoticeFields editor={notice} footer={footer('notice')} />
+          <NoticeFields panel editor={notice} footer={footer('notice')} />
         </section>
       )}
     </>

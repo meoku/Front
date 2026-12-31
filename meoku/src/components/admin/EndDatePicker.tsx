@@ -150,10 +150,12 @@ interface EndDatePickerProps {
   value: string;
   today: string;
   describedBy: string;
+  /** 달력의 왼쪽 끝을 버튼에 맞춘다 (버튼이 카드 왼쪽에 있을 때) */
+  alignLeft?: boolean;
   onChange: (value: string) => void;
 }
 
-const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerProps) => {
+const EndDatePicker = ({ value, today, describedBy, alignLeft, onChange }: EndDatePickerProps) => {
   // 열려 있을 때 화살표로 옮기는 날. 이날이 든 달이 보인다. 닫혀 있으면 null
   const [cursor, setCursor] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -402,7 +404,7 @@ const EndDatePicker = ({ value, today, describedBy, onChange }: EndDatePickerPro
             outline: none;
             position: absolute;
             top: 32px;
-            right: 0;
+            ${alignLeft ? 'left' : 'right'}: 0;
             z-index: 30;
             box-sizing: border-box;
             width: 270px;
