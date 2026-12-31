@@ -12,9 +12,7 @@ import { BUBBLE_WIDTH, isBubbleClosed, isSameBubble, rememberBubbleClosed } from
 import { isEnded, seoulToday } from '../utils/noticeEnd';
 import { restaurantTabs } from '../utils/restaurantTabs';
 import ServicePrepareModal from './modal/ServicePrepareModal';
-import { srOnlyCss } from './admin/guideStyles';
-import BubbleText from './notice/BubbleText';
-import { BellIcon } from './notice/NoticeBell';
+import BubbleButton from './notice/BubbleButton';
 import NoticeSheet from './notice/NoticeSheet';
 
 const SIZE = isMobile ? 48 : 56;
@@ -266,44 +264,15 @@ const MascotButton = ({ restaurant }: { restaurant: PublicRestaurant }) => {
                       pointer-events: auto;
                     `}
                   >
-                    <button
-                      type="button"
-                      ref={setBubbleButton}
-                      data-bubble-open
-                      aria-haspopup="dialog"
-                      onClick={() => {
+                    <BubbleButton
+                      key={`${bubble.noticeId}\n${bubble.title}\n${bubble.content}`}
+                      notice={bubble}
+                      buttonRef={setBubbleButton}
+                      onOpen={() => {
                         closeBubble();
                         notices.openList(bubble.noticeId);
                       }}
-                      css={css`
-                        position: relative;
-                        box-sizing: border-box;
-                        display: block;
-                        width: 100%;
-                        padding: 14px 40px;
-                        border: 0;
-                        border-radius: 12px;
-                        background: none;
-                        font-family: inherit;
-                        color: var(--color_06);
-                        cursor: pointer;
-                        &:focus-visible {
-                          outline: 2px solid var(--color_06);
-                          outline-offset: -2px;
-                        }
-                        > svg {
-                          position: absolute;
-                          top: 14.5px;
-                          left: 12px;
-                          width: 20px;
-                          height: 20px;
-                        }
-                      `}
-                    >
-                      <BellIcon />
-                      <span css={srOnlyCss}>공지: </span>
-                      <BubbleText {...bubble} />
-                    </button>
+                    />
                   </div>
                   <button
                     type="button"

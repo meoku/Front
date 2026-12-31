@@ -4,6 +4,7 @@ import { ImagePlus } from 'lucide-react';
 import type { UsedPhoto } from '../../api/photoApi';
 import { dateText } from '../../utils/dateUtils';
 import MenuPhoto from '../common/MenuPhoto';
+import { ERROR } from './adminStyles';
 import CornerPopover from './CornerPopover';
 
 const focusCss = css`
@@ -151,7 +152,16 @@ const PhotoPopover = ({
             margin-top: 14px;
           `}
         >
-          <button type="button" onClick={onRemove} css={buttonCss}>
+          <button
+            type="button"
+            onClick={onRemove}
+            css={[
+              buttonCss,
+              css`
+                color: ${ERROR};
+              `,
+            ]}
+          >
             사진 삭제
           </button>
           <button type="button" data-autofocus onClick={onChange} css={buttonCss}>

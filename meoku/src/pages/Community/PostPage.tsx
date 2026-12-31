@@ -126,7 +126,7 @@ const PostView = ({ onExpired }: { onExpired: () => void }) => {
                           navigate(`${board}/${postId}/edit`, { state: { fromPost: true } }),
                       },
                     ]),
-                { label: '삭제', onClick: () => setDeleting(true) },
+                { label: '삭제', danger: true, onClick: () => setDeleting(true) },
               ]}
             />
           )}

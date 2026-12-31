@@ -3,9 +3,10 @@ import { css } from '@emotion/react';
 import { Ellipsis } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { isMobile } from 'react-device-detect';
+import { ERROR } from '../admin/adminStyles';
 
 interface MoreMenuProps {
-  items: { label: string; onClick: () => void; disabled?: boolean }[];
+  items: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean }[];
 }
 
 const MoreMenu = ({ items }: MoreMenuProps) => {
@@ -88,7 +89,7 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
           `}
         >
-          {items.map(({ label, onClick, disabled }) => (
+          {items.map(({ label, onClick, disabled, danger }) => (
             <button
               key={label}
               type="button"
@@ -111,7 +112,7 @@ const MoreMenu = ({ items }: MoreMenuProps) => {
                 background: none;
                 font-family: inherit;
                 font-size: var(--font_size_14);
-                color: var(--color_06);
+                color: ${danger ? ERROR : 'var(--color_06)'};
                 cursor: pointer;
                 &:hover {
                   background: var(--background_color_01);

@@ -34,7 +34,7 @@ import AdminButton from './AdminButton';
 import AdminDialog from './AdminDialog';
 import Coach, { CoachStep, useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
-import DayCard, { dayCardIconButtonCss } from './DayCard';
+import DayCard, { trashButtonCss } from './DayCard';
 import TemplateToolbar from './TemplateToolbar';
 import Toast from './Toast';
 import { toolButtonCss, toolPrimaryCss } from './adminStyles';
@@ -555,7 +555,7 @@ const TemplateEditor = ({
                         title={days.length <= 1 ? '요일이 1개 이상 있어야 해요' : undefined}
                         onClick={() => setRemovingDay(day.dayOfWeek)}
                         css={[
-                          dayCardIconButtonCss,
+                          trashButtonCss,
                           css`
                             position: absolute;
                             top: 8px;

@@ -33,6 +33,7 @@ import {
 import AdminButton from '../AdminButton';
 import AdminDialog from '../AdminDialog';
 import AdminMore from '../AdminMore';
+import { ERROR } from '../adminStyles';
 import ReportStrip from './ReportStrip';
 
 const SAVE_FAILED = '저장하지 못했어요. 다시 시도해 주세요.';
@@ -181,7 +182,14 @@ const AdminComments = ({
         <AdminButton type="button" small onClick={() => setOpen({ kind: 'edit', commentId })}>
           수정
         </AdminButton>
-        <AdminButton type="button" small onClick={() => setDeleting(comment)}>
+        <AdminButton
+          type="button"
+          small
+          onClick={() => setDeleting(comment)}
+          css={css`
+            color: ${ERROR};
+          `}
+        >
           삭제
         </AdminButton>
       </>

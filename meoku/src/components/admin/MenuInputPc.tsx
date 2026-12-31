@@ -27,7 +27,7 @@ import { stickerOnCss } from './adminStyles';
 import AdminDialog from './AdminDialog';
 import Coach, { useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
-import DayCard, { dayCardIconButtonCss } from './DayCard';
+import DayCard, { trashButtonCss } from './DayCard';
 import InputToolbar from './InputToolbar';
 import OffKindPicker from './OffKindPicker';
 import PhotoFit from './PhotoFit';
@@ -63,6 +63,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     setWeek,
     updateDay,
     updateCorner,
+    removeMenuLine,
     askUpload,
     removeDay,
     askReset,
@@ -73,6 +74,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
     notice,
     notify,
     closeNotice,
+    conflict,
     dialog,
     photos,
     reusable,
@@ -349,7 +351,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
               /* 오른쪽 20: 카드 다섯 장이 1368 안에 들어가 가로 스크롤이 안 생긴다 */
               padding: 28px 20px 40px 40px;
               /* 닫을 때까지 남는 알림(top 152, 두 줄까지)이 날 카드 머리를 가리지 않게 비운다 */
-              ${notice?.persist && 'padding-top: 84px;'}
+              ${conflict && 'padding-top: 84px;'}
             `}
           >
             {week.days.map((day, index) => {
@@ -396,6 +398,9 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                           (c) => c.mealId === mealId && c.lines.some((line) => line.trim()),
                         ),
                       )
+                    }
+                    onRemoveLine={(cornerIndex, lineIndex) =>
+                      removeMenuLine(day.menuDate, cornerIndex, lineIndex)
                     }
                     onCornerFiles={(cornerIndex, files) =>
                       dropFiles(day.menuDate, cornerIndex, files)
@@ -562,7 +567,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                             aria-label={`${name} 식단 삭제`}
                             onClick={() => setDeletingDay(day.menuDate)}
                             css={[
-                              dayCardIconButtonCss,
+                              trashButtonCss,
                               css`
                                 width: 28px;
                                 height: 28px;

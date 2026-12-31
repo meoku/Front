@@ -302,7 +302,7 @@ const Suggestions = ({ onExpired, onWriting }: SuggestionsProps) => {
                           onClick: pick('edit'),
                         },
                       ]),
-                  { label: '삭제', onClick: pick('delete') },
+                  { label: '삭제', danger: true, onClick: pick('delete') },
                 ]}
               />
             )}

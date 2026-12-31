@@ -23,7 +23,8 @@ import {
   weekDates,
   weekMealNames,
 } from '../utils/menuWeek';
-import { cornerOrder } from '../utils/template';
+import { objectJosa } from '../utils/josa';
+import { cornerOrder, MAX_LINES, removeLine, restoreLine } from '../utils/template';
 import { useCornerPhotos } from './useCornerPhotos';
 import { MenuPlace, readOpenPlace, useMenuDraft } from './useMenuDraft';
 
@@ -44,6 +45,8 @@ interface MenuNotice {
   action?: { label: string; run: () => void };
   /** 등록을 막은 코너. 화면이 바로 보여 준다 */
   place?: MenuPlace;
+  /** [되돌리기]가 되살릴 줄. 그 코너가 없어지거나 줄이 가득 차면 알림도 사라진다 */
+  removedId?: number;
 }
 
 type OpenDialog =
@@ -174,7 +177,16 @@ export const useMenuInput = ({
       persist: true,
       action: { label: '새로 불러오기', run: () => setOpenDialog({ kind: 'reload' }) },
     });
-  const notice = toast ?? conflict;
+  const canRestore = ({ removedId }: MenuNotice) =>
+    !removedId ||
+    week.days.some(({ corners }) =>
+      corners.some(({ removed, lines }) => removed?.id === removedId && lines.length < MAX_LINES),
+    );
+  const notice = toast && canRestore(toast) ? toast : conflict;
+  // 되돌릴 수 없게 된 알림이 나중에 다시 뜨지 않게 비운다
+  useEffect(() => {
+    if (toast && !canRestore(toast)) setToast(null);
+  }, [week]);
   const resetMode = useRef<ResetMode>('all');
   const [resetTick, setResetTick] = useState(0);
 
@@ -311,6 +323,7 @@ export const useMenuInput = ({
     setWeekDate(next);
     setOpenDialog(null);
     setConflict(null);
+    setToast((shown) => (shown?.removedId ? null : shown));
     setFailed(false);
   };
 
@@ -525,6 +538,49 @@ export const useMenuInput = ({
       ),
     }));
 
+  const undoRemoveLine = (id: number) => {
+    setToast(null);
+    editWeek((prev) => ({
+      ...prev,
+      days: prev.days.map((day) => ({
+        ...day,
+        corners: day.corners.map((corner) =>
+          corner.removed?.id === id
+            ? { ...corner, ...restoreLine(corner, corner.removed), removed: undefined }
+            : corner,
+        ),
+      })),
+    }));
+  };
+
+  /** 메뉴 줄의 ×. 적어 둔 메뉴를 지웠으면 [되돌리기]를 띄운다 */
+  const removeMenuLine = (menuDate: string, cornerIndex: number, at: number) => {
+    const corner = week.days.find((day) => day.menuDate === menuDate)?.corners[cornerIndex];
+    if (!corner) return;
+    const text = corner.lines[at];
+    const name = text.trim();
+    if (!name) {
+      const { removed } = corner;
+      return updateCorner(menuDate, cornerIndex, {
+        ...removeLine(corner, at),
+        // 앞의 빈 줄이 빠지면 되살릴 자리도 한 칸 앞이다
+        removed: removed && at < removed.at ? { ...removed, at: removed.at - 1 } : removed,
+      });
+    }
+    const id = Date.now();
+    updateCorner(menuDate, cornerIndex, {
+      ...removeLine(corner, at),
+      removed: { id, at, text, data: corner.lineData?.[at] },
+    });
+    setToast({
+      id,
+      text: `${name}${objectJosa(name)} 삭제했어요`,
+      done: true,
+      action: { label: '되돌리기', run: () => undoRemoveLine(id) },
+      removedId: id,
+    });
+  };
+
   const closeDialog = () => setOpenDialog(null);
   const toDialog = (open: OpenDialog): MenuDialog => {
     switch (open.kind) {
@@ -637,6 +693,7 @@ export const useMenuInput = ({
     setWeek: editWeek,
     updateDay,
     updateCorner,
+    removeMenuLine,
     askUpload,
     postMenuData,
     removeDay,

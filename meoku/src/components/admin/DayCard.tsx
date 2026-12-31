@@ -73,6 +73,14 @@ const iconButtonCss = css`
   }
 `;
 
+/** 휴지통. 못 누를 때는 흐린 회색 그대로 */
+export const trashButtonCss = css`
+  ${iconButtonCss};
+  &:not(:disabled) {
+    color: ${ERROR};
+  }
+`;
+
 const dashedCss = css`
   width: 100%;
   height: 36px;
@@ -189,7 +197,7 @@ const MealRemoveDialog = ({
         <AdminButton type="button" onClick={onCancel}>
           취소
         </AdminButton>
-        <AdminButton type="button" dark onClick={onConfirm}>
+        <AdminButton type="button" danger onClick={onConfirm}>
           삭제
         </AdminButton>
       </div>
@@ -223,6 +231,8 @@ export interface DayCardProps {
   mealHasText?: (mealId: number) => boolean;
   /** 코너 줄 맨 아래 [코너 삭제] 앞에 붙는 것 (메뉴 등록의 [스티커]·사진) */
   cornerExtra?: (cornerIndex: number) => ReactNode;
+  /** 메뉴 줄의 ×. 없으면 바로 뺀다 */
+  onRemoveLine?: (cornerIndex: number, lineIndex: number) => void;
   /** 있으면 코너 상자에 파일을 끌어다 놓을 수 있다 (메뉴 등록의 사진) */
   onCornerFiles?: (cornerIndex: number, files: FileList) => void;
   /** 있으면 카드 몸 대신 그린다 (휴일) */
@@ -244,6 +254,7 @@ const DayCard = ({
   onRemoveMeal,
   mealHasText,
   cornerExtra,
+  onRemoveLine,
   onCornerFiles,
   bodyOverride,
 }: DayCardProps) => {
@@ -555,7 +566,7 @@ const DayCard = ({
                         padding: 0 10px;
                         border: 0;
                         border-radius: 6px;
-                        background: rgba(255, 255, 255, 0.16);
+                        background: ${ERROR};
                         font-family: inherit;
                         font-size: 12px;
                         font-weight: var(--font_weight_bold);
@@ -771,7 +782,11 @@ const DayCard = ({
                               type="button"
                               disabled={corner.lines.length <= 1}
                               aria-label={`${name} 메뉴 ${lineIndex + 1} 삭제`}
-                              onClick={() => update(index, removeLine(corner, lineIndex))}
+                              onClick={() =>
+                                onRemoveLine
+                                  ? onRemoveLine(index, lineIndex)
+                                  : update(index, removeLine(corner, lineIndex))
+                              }
                               css={css`
                                 display: flex;
                                 flex: none;
@@ -844,7 +859,7 @@ const DayCard = ({
                           title={group.length <= 1 ? '코너가 1개 이상 있어야 해요' : undefined}
                           onClick={() => setConfirm(index)}
                           css={[
-                            iconButtonCss,
+                            trashButtonCss,
                             css`
                               width: 26px;
                               height: 26px;
@@ -859,7 +874,6 @@ const DayCard = ({
                           label={`${name} 코너 삭제 확인`}
                           title={`${name} 코너를 삭제할까요?`}
                           confirmText="삭제"
-                          top={36}
                           side="right"
                           onCancel={() => setConfirm(null)}
                           onConfirm={() => {

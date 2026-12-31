@@ -47,6 +47,22 @@ export const removeLine = ({ lines, lineData }: CornerLines, at: number): Corner
         lineData: lineData?.filter((_, i) => i !== at),
       };
 
+export interface RemovedLine {
+  id: number;
+  at: number;
+  text: string;
+  data: unknown;
+}
+
+/** 지운 줄을 그 자리에. 그사이 줄이 줄었으면 맨 끝에 */
+export const restoreLine = (
+  { lines, lineData }: CornerLines,
+  { at, text, data }: Omit<RemovedLine, 'id'>,
+): CornerLines => ({
+  lines: [...lines.slice(0, at), text, ...lines.slice(at)],
+  lineData: lineData && [...lineData.slice(0, at), data, ...lineData.slice(at)],
+});
+
 export interface DraftDay {
   dayOfWeek: number;
   corners: DraftCorner[];
