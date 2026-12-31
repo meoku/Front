@@ -874,7 +874,6 @@ const DayCard = ({
                           label={`${name} 코너 삭제 확인`}
                           title={`${name} 코너를 삭제할까요?`}
                           confirmText="삭제"
-                          top={36}
                           side="right"
                           onCancel={() => setConfirm(null)}
                           onConfirm={() => {

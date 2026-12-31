@@ -4,13 +4,13 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const EDGE = 8;
 /** 위로 열 때 코너 아랫줄의 버튼을 가리지 않는 높이 */
-const BUTTON_ROW = 44;
+export const BUTTON_ROW = 44;
 
 /**
  * 아래 자리가 모자라면 버튼 위로 열고, 왼쪽으로 넘치면 그만큼 밀어 넣는다.
  * 넘기는 상자의 위로 나간 곳은 넘겨서도 볼 수 없어, 상자 안에 다 들어갈 때만 위로 연다
  */
-const placeOf = (popover: HTMLElement) => {
+export const placeOf = (popover: HTMLElement) => {
   const corner = popover.offsetParent?.getBoundingClientRect();
   if (!corner) return { up: false, shift: 0 };
   let box = popover.parentElement;
