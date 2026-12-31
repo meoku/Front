@@ -1,5 +1,6 @@
 // 관리 화면과 로그인의 공통 모양 (design-spec.md 0절)
 import { css } from '@emotion/react';
+import { STICKER_GOLD, STICKER_TEXT } from '../menu/stickerColor';
 
 /** 오류 글자·테두리 */
 export const ERROR = '#c62828';
@@ -108,6 +109,13 @@ export const toolTabCss = css`
     height: 3px;
     background: var(--color_06);
   }
+`;
+
+/** 붙은 스티커의 문구. 식단표의 스티커와 같은 색 */
+export const stickerOnCss = css`
+  border-color: ${STICKER_GOLD};
+  background: ${STICKER_GOLD};
+  color: ${STICKER_TEXT};
 `;
 
 /** 처리할 것이 있다는 점. 모바일 메뉴의 점과 같은 모양 */

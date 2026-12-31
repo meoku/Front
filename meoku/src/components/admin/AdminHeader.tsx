@@ -23,8 +23,7 @@ const AdminHeader = ({ unsaved = false }: AdminHeaderProps) => {
     <AdminDialog {...logoutConfirm} onCancel={menu.cancelLogout} onConfirm={menu.logout} />
   );
 
-  // 식당 목록은 휴대폰에서도 PC 모습 그대로다
-  if (isMobile && pathname !== '/admin/restaurants') {
+  if (isMobile) {
     return (
       <>
         <AdminMobileHeader menu={menu} onLogout={onLogout} />

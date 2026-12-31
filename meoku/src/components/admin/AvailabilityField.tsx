@@ -87,7 +87,7 @@ const AvailabilityField = ({
             css={[
               inputCss(state),
               css`
-                padding-right: 54px;
+                padding-right: ${failed && !button ? 96 : 54}px;
               `,
             ]}
           />
@@ -104,18 +104,34 @@ const AvailabilityField = ({
           {!error && status === 'available' && (
             <Check size={22} color="var(--color_06)" aria-hidden="true" />
           )}
+          {/* 오른쪽 버튼이 없는 칸은 칸 안에 둔다. 칸 폭이 변하지 않는다 */}
+          {failed && !button && (
+            <AdminButton
+              type="button"
+              dark
+              small
+              onClick={onRecheck}
+              css={css`
+                position: absolute;
+                top: 7px;
+                right: 7px;
+              `}
+            >
+              다시 확인
+            </AdminButton>
+          )}
         </div>
         {/* 확인에 실패하면 오른쪽 버튼 자리를 [다시 확인]이 대신한다. 두 버튼을 같은 칸에 겹쳐 폭이 그대로다 */}
-        <div
-          css={css`
-            display: grid;
-            flex: none;
-            & > * {
-              grid-area: 1 / 1;
-            }
-          `}
-        >
-          {button && (
+        {button && (
+          <div
+            css={css`
+              display: grid;
+              flex: none;
+              & > * {
+                grid-area: 1 / 1;
+              }
+            `}
+          >
             <div
               css={css`
                 display: flex;
@@ -128,20 +144,19 @@ const AvailabilityField = ({
             >
               {button}
             </div>
-          )}
-          {/* 오른쪽 버튼이 없는 칸도 자리를 늘 비워 두어 실패할 때 칸 폭이 변하지 않는다 */}
-          <AdminButton
-            type="button"
-            dark
-            onClick={onRecheck}
-            css={css`
-              height: 50px;
-              visibility: ${failed ? 'visible' : 'hidden'};
-            `}
-          >
-            다시 확인
-          </AdminButton>
-        </div>
+            <AdminButton
+              type="button"
+              dark
+              onClick={onRecheck}
+              css={css`
+                height: 50px;
+                visibility: ${failed ? 'visible' : 'hidden'};
+              `}
+            >
+              다시 확인
+            </AdminButton>
+          </div>
+        )}
       </div>
       <p id={`${id}-msg`} aria-live="polite" css={msgCss(state)}>
         {error ?? TEXTS[kind][status]}

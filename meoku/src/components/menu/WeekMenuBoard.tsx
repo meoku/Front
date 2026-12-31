@@ -15,6 +15,7 @@ import {
 import { offName } from '../../utils/menuWeek';
 import icNewTag from '../../assets/icNewTag.svg';
 import { CornerActions, CornerOpenButton, CornerTitle } from './CornerBox';
+import { STICKER_GOLD, STICKER_TEXT } from './stickerColor';
 
 export interface BoardDay {
   dayWeek?: string;
@@ -136,8 +137,8 @@ export const Sticker = ({
       padding: 6px;
       box-sizing: border-box;
       border-radius: 50%;
-      background-color: #e2b04a;
-      color: #3a2804;
+      background-color: ${STICKER_GOLD};
+      color: ${STICKER_TEXT};
       font-size: 11.5px;
       font-weight: bold;
       line-height: 1.2;

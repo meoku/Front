@@ -59,7 +59,7 @@ const LocationFields = ({ editor, footer }: LocationFieldsProps) => {
             aria-hidden="true"
             css={css`
               position: absolute;
-              top: ${isMobile ? 15 : 13}px;
+              top: 16px;
               left: 14px;
               color: var(--color_05);
             `}
@@ -76,8 +76,9 @@ const LocationFields = ({ editor, footer }: LocationFieldsProps) => {
             css={[
               guideInputCss(),
               css`
+                height: 50px;
                 padding-left: 42px;
-                ${isMobile && 'height: 48px; font-size: var(--font_size_16);'}
+                ${isMobile && 'font-size: var(--font_size_16);'}
               `,
             ]}
           />

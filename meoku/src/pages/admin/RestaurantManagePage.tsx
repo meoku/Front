@@ -2,9 +2,11 @@
 import { css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { useSearchParams } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
 import AdminHeader from '../../components/admin/AdminHeader';
+import PcNotice from '../../components/admin/mobile/PcNotice';
 import RestaurantCreateForm from '../../components/admin/RestaurantCreateForm';
 import RestaurantDetail from '../../components/admin/RestaurantDetail';
 import RestaurantList from '../../components/admin/RestaurantList';
@@ -40,6 +42,16 @@ const RestaurantManagePage = () => {
     else setCreating(false);
   };
 
+  // 식당 관리는 PC에서만 한다
+  if (isMobile)
+    return (
+      <>
+        <AdminHeader />
+        <main>
+          <PcNotice title="식당 관리는 PC에서 할 수 있어요" text="PC에서 먹구에 로그인해 주세요." />
+        </main>
+      </>
+    );
   return (
     <>
       <AdminHeader />

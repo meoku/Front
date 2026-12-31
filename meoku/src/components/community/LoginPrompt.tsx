@@ -68,11 +68,11 @@ const LoginPrompt = ({ onClose, replace = false, returnTo }: LoginPromptProps) =
           }
         `}
       >
-        <button type="button" onClick={() => go('/signup')} css={buttonCss}>
-          회원가입
-        </button>
         <button type="button" onClick={() => go('/login')} css={[buttonCss, primaryButtonCss]}>
           로그인
+        </button>
+        <button type="button" onClick={() => go('/signup')} css={buttonCss}>
+          회원가입
         </button>
       </div>
       <button

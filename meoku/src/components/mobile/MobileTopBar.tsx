@@ -211,14 +211,6 @@ const MobileTopBar = ({ children, addressCode, bell, onLogout = logout }: Mobile
                 css`
                   box-sizing: border-box;
                   font-weight: var(--font_weight_bold);
-                  &::after {
-                    content: '';
-                    width: 6px;
-                    height: 6px;
-                    margin-left: 8px;
-                    border-radius: 50%;
-                    background: var(--color_01);
-                  }
                 `,
               ]}
             >

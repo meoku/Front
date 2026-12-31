@@ -94,10 +94,22 @@ export const CornerTitle = ({
         text-align: center;
         word-break: keep-all;
         overflow-wrap: anywhere;
+        ${isMobile
+          ? `
         & > p {
-          /* 엄지(모바일은 넓게 눌리는 12까지)와 화살표 자리를 양옆에 같게 비운다 */
-          max-width: calc(100% - ${2 * (thumbWidth + right) + (isMobile ? 60 : 0)}px);
+          /* 넓게 눌리는 12까지의 엄지와 화살표 자리를 양옆에 같게 비운다 */
+          max-width: calc(100% - ${2 * (thumbWidth + right) + 60}px);
+        }`
+          : `
+        /* 이름은 가운데. 길면 엄지 자리만 남기고 왼쪽 빈 곳까지 쓴다 */
+        &::before,
+        &::after {
+          content: '';
+          flex: 1 0 ${thumbWidth + right}px;
         }
+        &::before {
+          flex-shrink: 9999;
+        }`}
       `}
     >
       {children}

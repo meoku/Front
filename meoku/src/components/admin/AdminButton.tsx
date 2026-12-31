@@ -52,7 +52,7 @@ const AdminButton = styled('button', {
   &[aria-disabled='true'] {
     border-color: var(--color_02);
     background: var(--color_02);
-    color: var(--color_04);
+    color: var(--color_05);
     cursor: not-allowed;
   }
 `;

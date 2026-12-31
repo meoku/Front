@@ -79,17 +79,6 @@ const boxCss = css`
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 `;
 
-/** 모바일 창의 가운데 놓인 작은 제목 (공지사항, 다른 식당 찾기) */
-export const centerTitleCss = css`
-  & > h2 {
-    margin-bottom: 10px;
-    padding: 0 40px;
-    font-size: var(--font_size_16);
-    text-align: center;
-    color: var(--color_06);
-  }
-`;
-
 /** 창 아래의 버튼 줄. 모바일은 버튼이 폭을 나눠 가진다 */
 export const dialogButtonsCss = css`
   display: flex;

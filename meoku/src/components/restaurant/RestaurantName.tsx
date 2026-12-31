@@ -1,8 +1,8 @@
 import { css } from '@emotion/react';
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentProps, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PublicRestaurant } from '../../api/publicApi';
-import CommunityDialog, { centerTitleCss } from '../community/CommunityDialog';
+import CommunityDialog from '../community/CommunityDialog';
 import RestaurantSearch from './RestaurantSearch';
 
 /** 검색 창의 겉모양. 식당 고르기 화면도 같은 창을 쓴다. 400×200 고정 */
@@ -17,30 +17,30 @@ export const searchBoxCss = css`
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
 `;
 
-interface SheetProps {
-  currentCode: string;
+interface SheetProps extends ComponentProps<typeof RestaurantSearch> {
+  title?: string;
   onClose: () => void;
 }
 
 /** 모바일: 아래에서 올라오는 창. 높이 248 고정 */
-const SearchSheet = ({ currentCode, onClose }: SheetProps) => {
+export const SearchSheet = ({ title = '다른 식당 찾기', onClose, ...search }: SheetProps) => {
   const areaRef = useRef<HTMLDivElement>(null);
   // 창은 처음 열릴 때 맨 앞의 X에 초점을 주므로 검색 칸으로 옮긴다
   useLayoutEffect(() => areaRef.current?.querySelector('input')?.focus(), []);
 
   return (
     <CommunityDialog
-      title="다른 식당 찾기"
+      title={title}
       onClose={onClose}
-      css={[
-        centerTitleCss,
-        css`
-          height: 248px;
-        `,
-      ]}
+      css={css`
+        height: 248px;
+        & > h2 {
+          margin-bottom: 10px;
+        }
+      `}
     >
       <div ref={areaRef}>
-        <RestaurantSearch currentCode={currentCode} onPick={onClose} />
+        <RestaurantSearch {...search} />
       </div>
     </CommunityDialog>
   );
@@ -145,7 +145,7 @@ const RestaurantName = ({ restaurant, canSwitch, mobile = false }: RestaurantNam
       </h1>
       {open &&
         (mobile ? (
-          <SearchSheet currentCode={addressCode} onClose={close} />
+          <SearchSheet currentCode={addressCode} onPick={close} onClose={close} />
         ) : (
           <div
             role="dialog"

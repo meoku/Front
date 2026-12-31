@@ -8,10 +8,11 @@ import { clearSession } from '../../api/session';
 import AdminHeader from '../../components/admin/AdminHeader';
 import Toast from '../../components/admin/Toast';
 import { bigButtonCss, fieldCss, inputCss, msgCss } from '../../components/admin/adminStyles';
+import { disabledCss } from '../../components/auth/authStyles';
 import PasswordInput from '../../components/common/PasswordInput';
 import { myAccountQuery, useMyAccount } from '../../hooks/useMyAccount';
 import { getErrorMessage, getErrorStatus } from '../../utils/apiError';
-import { isPassword, PASSWORD_RULE_TEXT } from '../../utils/passwordRule';
+import { isPassword, PASSWORD_RULE_SHORT } from '../../utils/passwordRule';
 import { takeReturnTo } from '../../utils/returnTo';
 
 type Field = 'current' | 'next' | 'confirm';
@@ -40,8 +41,7 @@ const PasswordPage = () => {
     if (pending || !me) return;
     setTried(true);
     setFailed('');
-    if (!current) setCurrentWrong(true);
-    if (!current || !rulesMet || sameAsCurrent || !matches) return;
+    if (!rulesMet || sameAsCurrent || !matches) return;
     setPending(true);
     try {
       await changePassword(current, next);
@@ -132,7 +132,7 @@ const PasswordPage = () => {
                 color: var(--color_06);
               `}
             >
-              {forced ? '비밀번호를 바꿔 주세요' : '비밀번호 변경'}
+              {forced ? '비밀번호를 바꿔 주세요' : '비밀번호 바꾸기'}
             </h1>
             {forced && (
               <p
@@ -164,7 +164,7 @@ const PasswordPage = () => {
               ? '지금 비밀번호와 다른 비밀번호를 입력해 주세요.'
               : rulesMet
                 ? '사용할 수 있는 비밀번호입니다.'
-                : PASSWORD_RULE_TEXT,
+                : PASSWORD_RULE_SHORT,
             nextInvalid ? 'err' : rulesMet ? 'good' : undefined,
           )}
           {field(
@@ -176,7 +176,12 @@ const PasswordPage = () => {
               : confirmInvalid && '비밀번호가 일치하지 않습니다.',
             usable && matches ? 'good' : 'err',
           )}
-          <button type="submit" aria-disabled={pending} css={bigButtonCss}>
+          <button
+            type="submit"
+            disabled={!current || !next || !confirm}
+            aria-disabled={pending}
+            css={[bigButtonCss, disabledCss]}
+          >
             {forced ? '바꾸고 시작하기' : '비밀번호 바꾸기'}
           </button>
           {failed && (

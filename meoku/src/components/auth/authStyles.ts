@@ -80,7 +80,8 @@ export const inputRowCss = css`
 /** 주요 버튼을 아직 누를 수 없을 때 */
 export const disabledCss = css`
   &:disabled {
-    background: var(--color_03);
+    background: var(--color_02);
+    color: var(--color_05);
     cursor: not-allowed;
   }
 `;

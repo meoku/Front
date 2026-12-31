@@ -28,7 +28,7 @@ const ShareModal = ({ addressCode, onClose, position }: ShareModalProps) => (
     >
       <TextB20
         css={css`
-          color: var(--color_05);
+          color: var(--color_06);
         `}
       >
         공유하기
@@ -84,9 +84,11 @@ const ShareModal = ({ addressCode, onClose, position }: ShareModalProps) => (
       onClick={onClose}
       css={css`
         position: absolute;
-        top: 10px;
-        right: 10px;
-        padding: 0;
+        top: 6px;
+        right: 6px;
+        width: 44px;
+        height: 44px;
+        padding: 4px;
         border: 0;
         background: none;
         cursor: pointer;

@@ -60,7 +60,7 @@ const mobileRowCss = css`
     align-items: center;
     box-sizing: border-box;
     min-width: 0;
-    min-height: 48px;
+    min-height: 50px;
     padding: 8px 14px;
     border: var(--border_default);
     border-radius: var(--radius_mobile);
@@ -71,7 +71,7 @@ const mobileRowCss = css`
   }
   & > button {
     flex: none;
-    height: 48px;
+    height: 50px;
     padding: 0 16px;
     font-size: var(--font_size_14);
   }

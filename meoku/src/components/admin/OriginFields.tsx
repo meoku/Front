@@ -240,6 +240,15 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
             justify-content: flex-end;
             gap: 8px;
             margin-left: 8px;
+            /* 고르면 끝까지 내려가지 않아도 지울 수 있게 [저장하기] 줄(73) 바로 위에 붙는다 */
+            ${chosen.length > 0 &&
+            `
+              position: sticky;
+              z-index: 5;
+              bottom: 73px;
+              padding: 8px 0;
+              background: var(--background_color_02);
+            `}
           `}
         >
           {addButton}
