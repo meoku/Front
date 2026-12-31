@@ -325,12 +325,16 @@ const TemplateEditor = ({
       title:
         days.length === 1
           ? `${firstDay}을 다 만들었으면 옆으로 복사해요`
-          : '마지막 요일을 복사해 새 요일을 만들어요',
-      body: (
+          : nextDay
+            ? '마지막 요일을 복사해 새 요일을 만들어요'
+            : '일곱 요일을 모두 만들었어요',
+      body: !nextDay ? (
+        <p>요일을 삭제하면 오른쪽 끝에 [요일 추가]가 다시 나와요.</p>
+      ) : (
         <p>
           [요일 추가]를 누르면{' '}
           <b>
-            {dayName(lastDay.dayOfWeek)}과 똑같은 {nextName || '요일'}
+            {dayName(lastDay.dayOfWeek)}과 똑같은 {nextName}
           </b>
           이 생겨요.
           {days.length === 1 && first.dayOfWeek === 1 && ' 금요일까지 네 번 누르면 한 주가 끝나요.'}

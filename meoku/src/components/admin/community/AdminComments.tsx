@@ -216,7 +216,19 @@ const AdminComments = ({
     );
     return (
       <div key={commentId}>
-        <div id={`comment-${commentId}`} css={commentCss(reply)}>
+        <div
+          id={`comment-${commentId}`}
+          css={[
+            commentCss(reply),
+            // 휴대폰의 좁은 아래 여백은 [답글] 줄이 있을 때의 값이다
+            isMobile &&
+              !placeholder &&
+              !replyButton &&
+              css`
+                padding-bottom: 14px;
+              `,
+          ]}
+        >
           {placeholder ? (
             <p css={goneCss}>{placeholder}</p>
           ) : (

@@ -177,7 +177,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                 input,
                 textarea,
                 [contenteditable] {
-                  scroll-margin: 60px 0 120px;
+                  scroll-margin: 60px 0 144px;
                 }
               `,
           ]}
