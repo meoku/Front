@@ -1,6 +1,7 @@
 // SCR-COMMUNITY-0006 신고 창. 이유를 하나 고른다 (BR-COMMUNITY-0017)
 import { css } from '@emotion/react';
 import { useState } from 'react';
+import { isMobile } from 'react-device-detect';
 import { ReportReason } from '../../api/communityApi';
 import { REPORT_REASONS } from '../../utils/postText';
 import CommunityDialog, { dialogButtonsCss } from './CommunityDialog';
@@ -72,9 +73,12 @@ const ReportDialog = ({ pending, onCancel, onReport }: ReportDialogProps) => {
         ))}
       </div>
       <div data-bottom-bar css={dialogButtonsCss}>
-        <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
-          취소
-        </button>
+        {/* 휴대폰은 창의 X로 닫는다 */}
+        {!isMobile && (
+          <button type="button" disabled={pending} onClick={onCancel} css={buttonCss}>
+            취소
+          </button>
+        )}
         <button
           type="button"
           disabled={!reason || pending}

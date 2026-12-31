@@ -240,6 +240,15 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
             justify-content: flex-end;
             gap: 8px;
             margin-left: 8px;
+            /* 고르면 끝까지 내려가지 않아도 지울 수 있게 [저장하기] 줄(73) 바로 위에 붙는다 */
+            ${chosen.length > 0 &&
+            `
+              position: sticky;
+              z-index: 5;
+              bottom: 73px;
+              padding: 8px 0;
+              background: var(--background_color_02);
+            `}
           `}
         >
           {addButton}
@@ -251,7 +260,12 @@ const OriginFields = ({ rows, onChange, errors }: OriginFieldsProps) => {
       {asking && (
         <AdminDialog
           title={`재료 ${chosen.length}개를 삭제할까요?`}
-          description="[저장하기]를 눌러야 이용자 화면에 반영돼요."
+          description={
+            // 원산지를 안 적은 줄은 저장되지 않아 지워도 [저장하기]가 안 켜질 수 있다 (BR-NOTICE-0005)
+            chosen.some((i) => rows[i].origin.trim())
+              ? '[저장하기]를 눌러야 이용자 화면에 반영돼요.'
+              : '원산지를 안 적은 재료는 저장되지 않아요.'
+          }
           confirmText="삭제"
           danger
           onCancel={() => setAsking(false)}

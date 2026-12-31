@@ -12,7 +12,7 @@ import AdminNotice from '../../components/admin/AdminNotice';
 import InputToolbar from '../../components/admin/InputToolbar';
 import MenuInputPc from '../../components/admin/MenuInputPc';
 import MenuInputMobile from '../../components/admin/mobile/MenuInputMobile';
-import TemplateOnPc from '../../components/admin/mobile/TemplateOnPc';
+import PcNotice from '../../components/admin/mobile/PcNotice';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
 import ResumeDialog from '../../components/admin/ResumeDialog';
 import TemplateSelect from '../../components/admin/TemplateSelect';
@@ -137,7 +137,14 @@ const MenuInputArea = ({ onUnsavedChange }: MenuInputAreaProps) => {
     if (data.length === 0 && !isMobile) return <AdminNotice message="아직 템플릿이 없어요." />;
     // 최고 관리자도 쓰므로 /user/me 대신 템플릿 목록의 savedYn 을 본다
     if (!data.some(({ savedYn }) => savedYn === 'Y'))
-      return isMobile ? <TemplateOnPc /> : <TemplateFirst search={search} />;
+      return isMobile ? (
+        <PcNotice
+          title="템플릿을 먼저 저장해 주세요"
+          text="PC에서 먹구에 로그인해 [템플릿]을 열어 주세요."
+        />
+      ) : (
+        <TemplateFirst search={search} />
+      );
     return (
       <MenuInput
         key={restaurantId}

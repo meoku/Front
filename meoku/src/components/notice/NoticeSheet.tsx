@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import icClose from '/icClose.svg';
 import { NoticesState } from '../../hooks/useNotices';
 import { usePopupBack } from '../../hooks/usePopupBack';
-import CommunityDialog, { centerTitleCss } from '../community/CommunityDialog';
+import CommunityDialog, { closeCss } from '../community/CommunityDialog';
 import NoticeList from './NoticeList';
 
 /** 고른 글을 펼친 채로 보인다 */
@@ -14,14 +14,14 @@ const MobileSheet = ({ notices }: { notices: NoticesState }) => (
   <CommunityDialog
     title="공지사항"
     onClose={() => notices.close()}
-    css={[
-      centerTitleCss,
-      css`
-        max-height: 86%;
-        line-height: 1;
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.18);
-      `,
-    ]}
+    css={css`
+      max-height: 86%;
+      line-height: 1;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.18);
+      & > h2 {
+        margin-bottom: 10px;
+      }
+    `}
   >
     <div
       css={css`
@@ -122,23 +122,16 @@ const PcDialog = ({ notices }: { notices: NoticesState }) => {
           type="button"
           aria-label="닫기"
           onClick={close}
-          css={css`
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 2;
-            padding: 0;
-            border: 0;
-            background: none;
-            cursor: pointer;
-            img {
-              display: block;
-              width: 36px;
-              height: 36px;
-            }
-          `}
+          css={[
+            closeCss,
+            css`
+              top: 6px;
+              right: 6px;
+              z-index: 2;
+            `,
+          ]}
         >
-          <img src={icClose} alt="" />
+          <img src={icClose} alt="" width={36} height={36} />
         </button>
       </div>
     </dialog>

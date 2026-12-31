@@ -148,7 +148,7 @@ const NewPasswordPage = () => {
 
   return (
     <AuthLayout onLogout={leave}>
-      <h1 css={titleCss}>새 비밀번호를 정해 주세요</h1>
+      <h1 css={titleCss}>{fromMail ? '새 비밀번호를 정해 주세요' : '비밀번호 바꾸기'}</h1>
       <form
         onSubmit={submit}
         noValidate

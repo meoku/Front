@@ -23,6 +23,7 @@ import { tagCss, themeTagCss } from '../community/communityStyles';
 import WeekMenu from '../menu/WeekMenu';
 import { toBoardDays } from '../menu/WeekMenuBoard';
 import AdminButton from './AdminButton';
+import { stickerOnCss } from './adminStyles';
 import AdminDialog from './AdminDialog';
 import Coach, { useCoach } from './Coach';
 import { ConfirmBubble } from './CornerControls';
@@ -432,6 +433,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                               height: 26px;
                               padding: 0 7px;
                               font-size: 12px;
+                              ${value && stickerOnCss}
                             `}
                           >
                             <span
@@ -440,7 +442,7 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                                 text-overflow: ellipsis;
                               `}
                             >
-                              {value ?? '스티커'}
+                              {value || '스티커'}
                             </span>
                           </AdminButton>
                           {open?.kind === 'sticker' && (
@@ -669,9 +671,23 @@ const MenuInputPc = ({ input, templates, showPhotoUpload }: MenuInputViewProps) 
                 justify-content: flex-end;
               `}
             >
-              <AdminButton type="button" small onClick={() => setIsPreviewOpen(false)}>
-                닫기
-              </AdminButton>
+              <button
+                type="button"
+                aria-label="닫기"
+                onClick={() => setIsPreviewOpen(false)}
+                css={css`
+                  width: 44px;
+                  height: 44px;
+                  /* 다른 창처럼 모서리에서 6 */
+                  margin: -14px -24px 0 0;
+                  padding: 4px;
+                  border: 0;
+                  background: none;
+                  cursor: pointer;
+                `}
+              >
+                <img src="/icClose.svg" alt="" width={36} height={36} />
+              </button>
             </div>
             <WeekMenu days={previewDays} newTagIds={previewNewIds} />
           </div>

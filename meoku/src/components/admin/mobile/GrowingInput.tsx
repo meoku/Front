@@ -81,7 +81,7 @@ const GrowingInput = ({ multiline, value, onChange, onKeyDown, ...props }: Growi
           overflow-wrap: anywhere;
           /* 초점이 옮겨 갈 때 위의 탭 줄(48)과 맨 아래 고정 줄에 가려지지 않게 */
           scroll-margin-top: 60px;
-          scroll-margin-bottom: 120px;
+          scroll-margin-bottom: 144px;
 
           ${NARROW} {
             padding: 11px ${multiline ? 14 : 6}px;

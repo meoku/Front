@@ -1,6 +1,6 @@
 import { css } from '@emotion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminRestaurantsQuery } from '../../api/adminApi';
@@ -321,13 +321,20 @@ const TemplateEditor = ({
       target: () => document.querySelector('[data-coach="add-day"]'),
       // 요일 7개가 다 있으면 요일 추가 칸이 없으므로 마지막 요일 카드를 가리킨다
       fallback: () => [...document.querySelectorAll('[data-template-day] section')].pop(),
-      place: 'right',
-      title: `${firstDay}을 다 만들었으면 옆으로 복사해요`,
-      body: (
+      place: nextDay ? 'below' : 'right',
+      title:
+        days.length === 1
+          ? `${firstDay}을 다 만들었으면 옆으로 복사해요`
+          : nextDay
+            ? '마지막 요일을 복사해 새 요일을 만들어요'
+            : '일곱 요일을 모두 만들었어요',
+      body: !nextDay ? (
+        <p>요일을 삭제하면 오른쪽 끝에 [요일 추가]가 다시 나와요.</p>
+      ) : (
         <p>
           [요일 추가]를 누르면{' '}
           <b>
-            {dayName(lastDay.dayOfWeek)}과 똑같은 {nextName || '요일'}
+            {dayName(lastDay.dayOfWeek)}과 똑같은 {nextName}
           </b>
           이 생겨요.
           {days.length === 1 && first.dayOfWeek === 1 && ' 금요일까지 네 번 누르면 한 주가 끝나요.'}
@@ -475,6 +482,11 @@ const TemplateEditor = ({
                 key={day.dayOfWeek}
                 data-template-day={day.dayOfWeek}
                 data-coach={index === 0 ? 'first-day' : undefined}
+                // 스크롤 막대가 있는 1440 창에서도 [요일 추가]까지 보이게 조금 줄어든다
+                css={css`
+                  flex: 0 1 252px;
+                  min-width: 248px;
+                `}
               >
                 <DayCard
                   mode="template"
@@ -518,6 +530,7 @@ const TemplateEditor = ({
                         chevronSize={14}
                         buttonCss={css`
                           gap: 4px;
+                          scroll-margin: 24px;
                           min-height: 24px;
                           padding: 0;
                           border: 0;
@@ -552,7 +565,7 @@ const TemplateEditor = ({
                           `,
                         ]}
                       >
-                        <X size={16} aria-hidden="true" />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                       {removingDay === day.dayOfWeek && (
                         <ConfirmBubble
@@ -578,7 +591,6 @@ const TemplateEditor = ({
           {nextDay && (
             <button
               type="button"
-              data-coach="add-day"
               aria-label={`${dayName(lastDay.dayOfWeek)}을 복사해 ${dayName(nextDay)}을 만들어요`}
               onClick={() =>
                 changeDays([
@@ -597,11 +609,10 @@ const TemplateEditor = ({
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                justify-content: center;
-                gap: 8px;
+                gap: 4px;
                 box-sizing: border-box;
                 width: ${days.length === 1 ? 252 : 40}px;
-                padding: 0;
+                padding: 10px 0 0;
                 border: 1px dashed var(--color_03);
                 border-radius: var(--radius_card);
                 background: var(--background_color_01);
@@ -610,23 +621,34 @@ const TemplateEditor = ({
                 cursor: pointer;
               `}
             >
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path
-                  d="M12 5v14M5 12h14"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <b
+              {/* 칸이 길어 안내는 글자가 있는 위쪽만 가리킨다 */}
+              <span
+                data-coach="add-day"
                 css={css`
-                  font-size: ${days.length === 1 ? 14 : 12}px;
-                  font-weight: var(--font_weight_bold);
-                  word-break: keep-all;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 4px;
                 `}
               >
-                요일 추가
-              </b>
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <b
+                  css={css`
+                    font-size: ${days.length === 1 ? 14 : 12}px;
+                    font-weight: var(--font_weight_bold);
+                    word-break: keep-all;
+                  `}
+                >
+                  요일 추가
+                </b>
+              </span>
               {days.length === 1 && (
                 <span
                   css={css`

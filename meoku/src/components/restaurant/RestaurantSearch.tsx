@@ -80,7 +80,7 @@ const RestaurantSearch = ({
 
   let result: JSX.Element;
   if (keyword === '') {
-    result = <></>;
+    result = <p css={hintCss}>이름을 검색하면 여기에 나와요.</p>;
   } else if (data && data.length > 0) {
     result = (
       <ul aria-label="검색 결과">

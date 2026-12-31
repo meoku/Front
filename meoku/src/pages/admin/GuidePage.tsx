@@ -1,10 +1,9 @@
 // SCR-NOTICE-0007 식당 안내: 미리보기에서 눌러 고치거나, 탭을 골라 넓게 고친다 (REQ-12, 2-7·2-12)
-import { css } from '@emotion/react';
+import { css, Global } from '@emotion/react';
 import { useEffect, useState } from 'react';
 import { isMobile } from 'react-device-detect';
 import { Navigate } from 'react-router-dom';
 import { RestaurantGuide } from '../../api/restaurantApi';
-import AdminButton from '../../components/admin/AdminButton';
 import AdminDialog from '../../components/admin/AdminDialog';
 import AdminHeader from '../../components/admin/AdminHeader';
 import BriefingFields from '../../components/admin/BriefingFields';
@@ -13,9 +12,10 @@ import GuidePreviewMobile from '../../components/admin/mobile/GuidePreviewMobile
 import { bottomBarCss } from '../../components/admin/mobile/mobileStyles';
 import NoticeFields from '../../components/admin/NoticeFields';
 import RestaurantQueryError from '../../components/admin/RestaurantQueryError';
-import GuideCard from '../../components/admin/GuideCard';
+import GuideCard, { guideFooterCss } from '../../components/admin/GuideCard';
 import GuideNotice from '../../components/admin/GuideNotice';
-import { toolbarCss, toolPrimaryCss, toolTabCss } from '../../components/admin/adminStyles';
+import { toolbarCss, toolTabCss } from '../../components/admin/adminStyles';
+import { guideButtonCss } from '../../components/admin/guideStyles';
 import Loading from '../../components/common/Loading';
 import { briefingBoxCss, BriefingPreview } from '../../components/guide/BriefingBox';
 import OriginNote, {
@@ -95,14 +95,40 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
     </button>
   ));
 
+  // PC 의 [저장하기]는 고치는 카드의 맨 아래 줄에 있다. 바뀐 것이 있을 때만 켜진다. disabled 로 막으면 키보드 초점이 버튼을 떠난다
+  const saveButton = !isMobile && (
+    <button
+      type="button"
+      aria-disabled={!canSave}
+      onClick={() => canSave && save()}
+      css={[
+        guideButtonCss(true),
+        css`
+          width: 116px;
+        `,
+      ]}
+    >
+      {saving ? '저장 중' : '저장하기'}
+    </button>
+  );
+
   return (
     <>
+      {/* 초점이 옮겨진 칸이나 쓰는 줄이 탭 줄과 카드의 아래 줄 뒤에 가리지 않게 */}
+      {!isMobile && tab !== 'preview' && (
+        <Global
+          styles={css`
+            html {
+              scroll-padding: 88px 0;
+            }
+          `}
+        />
+      )}
       {isMobile ? (
         <div role="tablist" aria-label="식당 안내" css={mobileTabsCss}>
           {tabButtons}
         </div>
       ) : (
-        // 재료가 많아 길어져도 [저장하기]가 늘 보인다
         <div
           css={[
             toolbarCss,
@@ -114,44 +140,16 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
           ]}
         >
           <div
+            role="tablist"
+            aria-label="식당 안내"
             css={css`
               display: flex;
-              align-items: center;
-              justify-content: space-between;
+              gap: 24px;
               height: 68px;
               padding: 0 40px;
             `}
           >
-            <div
-              role="tablist"
-              aria-label="식당 안내"
-              css={css`
-                display: flex;
-                gap: 24px;
-                height: 100%;
-              `}
-            >
-              {tabButtons}
-            </div>
-            {/* 미리보기는 고치는 칸 안에 [저장하기]가 있다. 바뀐 것이 있을 때만 켜진다. disabled 로 막으면 키보드 초점이 버튼을 떠난다 */}
-            {tab !== 'preview' && (
-              <AdminButton
-                type="button"
-                primary
-                aria-disabled={!canSave}
-                onClick={() => canSave && save()}
-                css={[
-                  toolPrimaryCss,
-                  css`
-                    &[aria-disabled='true'] {
-                      color: var(--color_05);
-                    }
-                  `,
-                ]}
-              >
-                {saving ? '저장 중' : '저장하기'}
-              </AdminButton>
-            )}
+            {tabButtons}
           </div>
         </div>
       )}
@@ -169,7 +167,6 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
               flex-direction: column;
               gap: 20px;
               box-sizing: border-box;
-              /* 카드의 양 끝이 도구 줄의 탭, [저장하기]와 같다 */
               padding: 28px 40px 48px;
             `,
             isMobile &&
@@ -180,7 +177,7 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                 input,
                 textarea,
                 [contenteditable] {
-                  scroll-margin: 60px 0 120px;
+                  scroll-margin: 60px 0 144px;
                 }
               `,
           ]}
@@ -213,6 +210,8 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                   onChange={editor.setSheets}
                   errors={editor.sheetErrors}
                   monday={editor.monday}
+                  footer={saveButton}
+                  footerCss={guideFooterCss}
                 />
               </GuideCard>
             </>
@@ -253,11 +252,16 @@ const GuideEditorView = ({ restaurantId, initial, onUnsavedChange }: GuideEditor
                   onChange={editor.setOrigin}
                   errors={editor.originErrors}
                 />
+                {saveButton && <div css={guideFooterCss}>{saveButton}</div>}
               </GuideCard>
             </>
           )}
           {tab === 'notice' && (
-            <NoticeFields editor={notice} {...(isMobile && { writing, onWriting: setWriting })} />
+            <NoticeFields
+              editor={notice}
+              footer={saveButton}
+              {...(isMobile && { writing, onWriting: setWriting })}
+            />
           )}
         </main>
       )}

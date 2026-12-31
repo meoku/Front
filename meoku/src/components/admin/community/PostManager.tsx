@@ -763,8 +763,8 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
     else if (right > box.right) list.scrollLeft += right - box.right;
   }, [tab, tabs.length]);
 
-  /** 스위치 줄의 자리가 없다. 휴대폰의 [신고]와 글 하나 화면에서도 저장 실패 알림은 남아야 해서 감추지 않는다 */
-  const noRow = tab === 'reaction' || (isMobile && (tab === 'report' || detail));
+  /** 스위치 줄의 자리가 없다. 저장 실패 알림은 남아야 해서 감추지 않는다 */
+  const noRow = tab === 'reaction' || tab === 'report' || detail;
 
   return (
     <>
@@ -820,7 +820,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           })}
         </div>
       </div>
-      {/* [신고]에서는 자리만 남는다. 카드 높이가 같고, 저장하는 사이에 탭을 옮겨도 잠금과 실패 알림이 남는다 */}
+      {/* 스위치가 없는 탭에서도 그려 둔다. 저장하는 사이에 탭을 옮겨도 잠금과 실패 알림이 남는다 */}
       <div
         css={css`
           display: flex;
@@ -882,7 +882,7 @@ const PostManager = ({ restaurantId, restaurantName, writer, settings }: PostMan
           display: ${tab === 'reaction' ? 'none' : 'flex'};
           align-items: flex-start;
           gap: 20px;
-          padding: 12px 40px 56px;
+          padding: ${noRow ? 24 : 12}px 40px 56px;
           ${isMobile &&
           `
             flex-direction: column;

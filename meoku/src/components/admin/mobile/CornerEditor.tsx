@@ -27,7 +27,7 @@ import {
   setLine,
 } from '../../../utils/template';
 import { overText } from '../../common/LimitText';
-import { ERROR } from '../adminStyles';
+import { ERROR, stickerOnCss } from '../adminStyles';
 import Toast from '../Toast';
 import { bottomBarCss } from './mobileStyles';
 import PhotoFailed from './PhotoFailed';
@@ -558,7 +558,15 @@ const Editor = ({
             // 초점을 적던 칸에 둔다. 창을 닫으면 브라우저가 그 칸으로 돌려준다
             onMouseDown={keepKeyboard}
             onClick={() => setStickerOpen(true)}
-            css={stickerCss}
+            css={[
+              stickerCss,
+              sticker &&
+                css`
+                  & > span {
+                    ${stickerOnCss}
+                  }
+                `,
+            ]}
           >
             <span>{sticker || '스티커'}</span>
           </button>

@@ -61,4 +61,20 @@ const GuideCard = ({ title, className, children }: GuideCardProps) => {
   );
 };
 
+/** 카드 맨 아래 줄. 왼쪽 끝은 삭제, 오른쪽 끝은 [저장하기]. 내용이 길어도 화면 아래에 붙어 늘 보인다 */
+export const guideFooterCss = css`
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px -20px -20px;
+  padding: 12px 20px;
+  border-top: var(--border_default);
+  border-radius: 0 0 var(--radius_card_inner) var(--radius_card_inner);
+  background: var(--background_color_02);
+`;
+
 export default GuideCard;

@@ -3,7 +3,7 @@ import { css } from '@emotion/react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAdminMenu } from '../../../hooks/useAdminMenu';
 import { useAdminRestaurant } from '../../../hooks/useMyAccount';
-import { contentCss } from './mobileStyles';
+import PcNotice from './PcNotice';
 
 const TemplateOnPc = () => {
   const { restaurantId } = useAdminRestaurant();
@@ -13,37 +13,10 @@ const TemplateOnPc = () => {
   // 최고 관리자가 식당 번호 없이 오면 식당 관리에서 고른다
   if (restaurantId === undefined) return <Navigate to="/admin/restaurants" replace />;
   return (
-    <div
-      css={[
-        contentCss,
-        css`
-          padding-top: 56px;
-          text-align: center;
-          word-break: keep-all;
-        `,
-      ]}
+    <PcNotice
+      title="템플릿은 PC에서 만들 수 있어요"
+      text="PC에서 먹구에 로그인해 [템플릿]을 열어 주세요."
     >
-      <h2
-        css={css`
-          margin: 0;
-          font-size: var(--font_size_18);
-          font-weight: var(--font_weight_bold);
-          line-height: 1.4;
-          color: var(--color_06);
-        `}
-      >
-        템플릿은 PC에서 만들 수 있어요
-      </h2>
-      <p
-        css={css`
-          margin: 8px 0 0;
-          font-size: 15px;
-          line-height: 1.5;
-          color: var(--color_05);
-        `}
-      >
-        PC에서 먹구에 로그인해 [템플릿]을 열어 주세요.
-      </p>
       {templateSaved && (
         <button
           type="button"
@@ -65,7 +38,7 @@ const TemplateOnPc = () => {
           메뉴 등록으로 가기
         </button>
       )}
-    </div>
+    </PcNotice>
   );
 };
 

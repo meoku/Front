@@ -10,7 +10,7 @@ import Loading from '../../common/Loading';
 import ToggleSwitch from '../../common/ToggleSwitch';
 import { tagCss } from '../../community/communityStyles';
 import AdminDialog from '../AdminDialog';
-import { ERROR } from '../adminStyles';
+import { ERROR, stickerOnCss } from '../adminStyles';
 import type { MenuInputViewProps } from '../MenuInputPc';
 import OffKindPicker from '../OffKindPicker';
 import TemplateSelect from '../TemplateSelect';
@@ -557,7 +557,11 @@ const MenuInputMobile = ({ input, templates }: MenuInputViewProps) => {
                                         text-overflow: ellipsis;
                                         white-space: nowrap;
                                         vertical-align: top;
+                                        box-sizing: border-box;
+                                        padding: 0 8px;
+                                        border-radius: 10px;
                                       `,
+                                      stickerOnCss,
                                     ]}
                                   >
                                     {sticker}

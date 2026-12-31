@@ -98,7 +98,8 @@ const Coach = ({ steps, onClose }: CoachProps) => {
     } else {
       top = clamp(rect.bottom + GAP, vh - HEIGHT);
       left = clamp(step.place === 'below-end' ? rect.right - WIDTH : rect.left, vw - WIDTH);
-      const anchor = step.place === 'below-end' ? rect.right - 40 : rect.left + 30;
+      const anchor =
+        step.place === 'below-end' ? rect.right - 40 : rect.left + Math.min(30, rect.width / 2);
       tail = { side: 'top', at: Math.min(WIDTH - 30, Math.max(24, anchor - left)) };
     }
   }

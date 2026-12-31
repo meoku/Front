@@ -152,6 +152,7 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 8px;
           margin-top: 14px;
         `}
       >
@@ -160,10 +161,11 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
             type="button"
             onClick={() => onApply(null)}
             css={css`
+              flex: none;
               height: ${TOUCH ?? 36}px;
               padding: 0 12px;
               border: 1px solid var(--color_03);
-              border-radius: 8px;
+              border-radius: ${isMobile ? 10 : 8}px;
               background: var(--background_color_02);
               font-family: inherit;
               font-size: 13px;
@@ -185,11 +187,11 @@ export const StickerForm = ({ menuDate, value, onApply }: StickerFormProps) => {
               color: var(--color_05);
               cursor: default;
             }
-            margin-left: auto;
+            ${isMobile ? 'flex: 1;' : 'margin-left: auto;'}
             height: ${TOUCH ?? 36}px;
             padding: 0 20px;
             border: none;
-            border-radius: 8px;
+            border-radius: ${isMobile ? 10 : 8}px;
             background: var(--color_06);
             color: #fff;
             font-size: 14px;

@@ -101,7 +101,7 @@ const FindPage = () => {
         초기화를 요청해 주세요.
       </p>
       <p css={footLinkCss}>
-        <Link to="/login">로그인</Link>
+        <Link to="/login">로그인으로 돌아가기</Link>
       </p>
     </AuthLayout>
   );

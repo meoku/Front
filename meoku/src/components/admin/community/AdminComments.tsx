@@ -216,29 +216,52 @@ const AdminComments = ({
     );
     return (
       <div key={commentId}>
-        <div id={`comment-${commentId}`} css={commentCss(reply)}>
+        <div
+          id={`comment-${commentId}`}
+          css={[
+            commentCss(reply),
+            // 휴대폰의 좁은 아래 여백은 [답글] 줄이 있을 때의 값이다
+            isMobile &&
+              !placeholder &&
+              !replyButton &&
+              css`
+                padding-bottom: 14px;
+              `,
+          ]}
+        >
           {placeholder ? (
             <p css={goneCss}>{placeholder}</p>
           ) : (
             <>
-              <div
-                css={[
-                  metaCss,
-                  isMobile &&
-                    css`
-                      flex-wrap: wrap;
-                      overflow-wrap: anywhere;
-                    `,
-                ]}
-              >
-                {restaurant ? <RestaurantWriter /> : <b>{name}</b>}
-                <span>{postTime(comment.createdDate)}</span>
-                {comment.edited && <span>수정됨</span>}
-                {hiddenBy && <span css={tagCss}>숨김</span>}
-                {!isMobile && (
+              <div css={metaCss}>
+                {/* 휴대폰: 긴 별명은 이 칸 안에서 줄을 바꾸고 버튼은 늘 오른쪽에 있다 */}
+                <span
+                  css={
+                    isMobile
+                      ? css`
+                          display: flex;
+                          flex: 1;
+                          flex-wrap: wrap;
+                          align-items: center;
+                          gap: 0 8px;
+                          min-width: 0;
+                          overflow-wrap: anywhere;
+                        `
+                      : css`
+                          display: contents;
+                        `
+                  }
+                >
+                  {restaurant ? <RestaurantWriter /> : <b>{name}</b>}
+                  <span>{postTime(comment.createdDate)}</span>
+                  {comment.edited && <span>수정됨</span>}
+                  {hiddenBy && <span css={tagCss}>숨김</span>}
+                </span>
+                {!(isMobile && isOpen('edit')) && (
                   <span
                     css={css`
                       display: flex;
+                      flex: none;
                       gap: 8px;
                       margin-left: auto;
                     `}
@@ -301,31 +324,7 @@ const AdminComments = ({
                   }
                 />
               )}
-              {/* 휴대폰은 [답글]과 같은 줄 오른쪽에 버튼이 온다 */}
-              {isMobile
-                ? !isOpen('edit') && (
-                    <div
-                      css={css`
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-end;
-                        gap: 8px;
-                        padding-bottom: 6px;
-                      `}
-                    >
-                      {replyButton}
-                      <span
-                        css={css`
-                          display: flex;
-                          gap: 8px;
-                          margin-left: auto;
-                        `}
-                      >
-                        {actions}
-                      </span>
-                    </div>
-                  )
-                : replyButton}
+              {replyButton}
             </>
           )}
         </div>

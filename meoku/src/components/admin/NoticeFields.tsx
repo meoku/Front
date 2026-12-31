@@ -26,9 +26,9 @@ import ToggleSwitch from '../common/ToggleSwitch';
 import { noticeDateCss, PinMark } from '../notice/NoticeBell';
 import AdminDialog from './AdminDialog';
 import AdminMore from './AdminMore';
-import BubbleField from './BubbleField';
+import BubbleField, { BESIDE } from './BubbleField';
 import EndDatePicker from './EndDatePicker';
-import GuideCard from './GuideCard';
+import GuideCard, { guideFooterCss } from './GuideCard';
 import {
   focusGuideField,
   guideAddCss,
@@ -47,7 +47,9 @@ const RichTextEditor = lazy(() =>
 
 interface NoticeFieldsProps {
   editor: NoticeEditor;
-  /** 미리보기: 좁은 목록, 내용 아래에 [취소]·[저장하기] */
+  /** 미리보기의 고치는 칸: 좁은 목록, 설정은 내용 아래에 */
+  panel?: boolean;
+  /** PC: [이 공지 삭제] 오른쪽에 놓는 [저장하기] (미리보기는 [취소]도) */
   footer?: ReactNode;
   /** 휴대폰: onWriting 을 넘기면 목록과 쓰기를 나눠 그린다 */
   writing?: boolean;
@@ -96,10 +98,61 @@ const noteCss = css`
   margin: -8px 0;
 `;
 
-const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFieldsProps) => {
+/** 식당 안내(PC): 왼쪽에 쓰는 칸, 오른쪽에 말풍선 보기. 줄마다 두 칸의 위와 아래가 같다. 오른쪽이 340 까지 먼저 준다 */
+const besideCss = css`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  ${BESIDE} {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, calc(100% - 608px), 410px);
+    gap: 0 24px;
+    /* 글자 수 */
+    > p {
+      grid-area: 3 / 1;
+      margin: 4px 0 0;
+    }
+  }
+`;
+
+/** 종료일·고정, 말풍선 스위치의 한 줄 상자. 아래 빈 곳 24(좁을 때는 줄 사이 12 와 합쳐서)에 종료일 안내가 들어간다 */
+const wideBoxCss = css`
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 48px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  border: var(--border_default);
+  border-radius: 10px;
+  > div {
+    gap: 12px;
+  }
+  ${BESIDE} {
+    margin-bottom: 24px;
+  }
+`;
+
+const contentCellCss = css`
+  display: grid;
+  ${BESIDE} {
+    grid-area: 2 / 1;
+  }
+`;
+
+const NoticeFields = ({
+  editor,
+  panel = false,
+  footer,
+  writing = false,
+  onWriting,
+}: NoticeFieldsProps) => {
   const id = useId();
-  const panel = Boolean(footer);
   const split = Boolean(onWriting);
+  // 식당 안내(PC)의 공지 탭
+  const wide = !panel && !split;
   const listing = split && !writing;
   const contentHeight = panel ? 180 : split ? 240 : 296;
   const [pending, setPending] = useState<number | 'new' | 'list' | null>(null);
@@ -256,122 +309,110 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
         ? `${editor.contentText.length.toLocaleString()}/${BUBBLE_MAX}자 (말풍선을 켠 동안)`
         : `${editor.contentText.split('\n').length}/${BUBBLE_LINES}줄 (말풍선을 켠 동안)`
       : undefined;
-  // 공지가 이용자에게 어떻게 보일지 정하는 묶음
-  const settings = (
+  const endLine = (
+    <div css={lineCss}>
+      공지 종료일
+      <EndDatePicker
+        // 다른 공지를 고르면 열린 달력을 닫는다
+        key={editor.loads}
+        value={draft.endDate}
+        today={editor.today}
+        describedBy={`${id}-end`}
+        alignLeft={wide}
+        onChange={(endDate) => editor.setDraft((prev) => ({ ...prev, endDate }))}
+      />
+    </div>
+  );
+  const endHint = isEnded(draft.endDate, editor.today)
+    ? '종료일이 지나 이용자에게 안 보여요. 날짜를 바꾸면 다시 보여요.'
+    : wide && draft.bubbleOn && !draft.endDate
+      ? '종료일이 없어서 직접 끌 때까지 계속 보여요.'
+      : undefined;
+  // 줄 사이의 빈 곳에 들어가 아래 줄을 밀지 않는다
+  const endNote = (
     <div
+      id={`${id}-end`}
+      aria-live="polite"
       css={
+        // 휴대폰은 안내가 두 줄이 될 수 있어 제자리에 둔다
         !split &&
         css`
-          flex: 0 1000 410px;
-          min-width: 340px;
+          position: absolute;
+          top: ${wide ? 48 : 46}px;
+          left: 14px;
         `
       }
     >
-      <div
-        css={css`
-          position: relative;
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-          gap: ${split ? 4 : 28}px;
-          padding: ${split ? '8px 14px' : '16px 14px'};
-          border: var(--border_default);
-          border-radius: 10px;
-          ${split &&
-          css`
-            > div:not([id]) {
-              height: 48px;
-              label[for] {
-                line-height: 48px;
-              }
-            }
-          `}
-        `}
-      >
-        <div css={lineCss}>
-          공지 종료일
-          <EndDatePicker
-            // 다른 공지를 고르면 열린 달력을 닫는다
-            key={editor.loads}
-            value={draft.endDate}
-            today={editor.today}
-            describedBy={`${id}-end`}
-            onChange={(endDate) => editor.setDraft((prev) => ({ ...prev, endDate }))}
-          />
-        </div>
-        {/* 줄 사이의 빈 곳에 들어가 아래 줄을 밀지 않는다 */}
-        <div
-          id={`${id}-end`}
-          aria-live="polite"
-          css={
-            // 휴대폰은 안내가 두 줄이 될 수 있어 제자리에 둔다
-            !split &&
-            css`
-              position: absolute;
-              top: 46px;
-              left: 14px;
+      {(endError || endHint) && (
+        <FieldNote
+          error={endError}
+          hint={endHint}
+          css={css`
+            padding: 0;
+            ${split &&
             `
-          }
-        >
-          {(endError || isEnded(draft.endDate, editor.today)) && (
-            <FieldNote
-              error={endError}
-              hint="종료일이 지나 이용자에게 안 보여요. 날짜를 바꾸면 다시 보여요."
-              css={css`
-                padding: 0;
-                ${split &&
-                `
-                  height: auto;
-                  white-space: normal;
-                  word-break: keep-all;
-                `}
-              `}
-            />
-          )}
-        </div>
-        <div css={lineCss}>
-          <label htmlFor={`${id}-pin`}>상단 고정</label>
-          <ToggleSwitch
-            id={`${id}-pin`}
-            checked={draft.pinnedYn === 'Y'}
-            onToggle={(on) => editor.setDraft((prev) => ({ ...prev, pinnedYn: on ? 'Y' : 'N' }))}
-          />
-        </div>
-        <div css={lineCss}>
-          <label htmlFor={`${id}-bubble`}>먹구 말풍선으로도 알리기</label>
-          <ToggleSwitch
-            id={`${id}-bubble`}
-            checked={draft.bubbleOn}
-            onToggle={(bubbleOn) => editor.setDraft((prev) => ({ ...prev, bubbleOn }))}
-          />
-        </div>
-      </div>
-      {draft.bubbleOn && (
-        <BubbleField
-          title={draft.title}
-          content={draft.content}
-          other={editor.otherBubble?.title}
-          replaces={!endError && !bubbleCount}
-          endless={!draft.endDate}
-          reserve={panel}
+              height: auto;
+              white-space: normal;
+              word-break: keep-all;
+            `}
+          `}
         />
       )}
     </div>
   );
+  const pinLine = (
+    <div css={lineCss}>
+      <label htmlFor={`${id}-pin`}>상단 고정</label>
+      <ToggleSwitch
+        id={`${id}-pin`}
+        checked={draft.pinnedYn === 'Y'}
+        onToggle={(on) => editor.setDraft((prev) => ({ ...prev, pinnedYn: on ? 'Y' : 'N' }))}
+      />
+    </div>
+  );
+  const bubbleLine = (
+    <div css={lineCss}>
+      <label htmlFor={`${id}-bubble`}>먹구 말풍선으로도 알리기</label>
+      <ToggleSwitch
+        id={`${id}-bubble`}
+        checked={draft.bubbleOn}
+        onToggle={(bubbleOn) => editor.setDraft((prev) => ({ ...prev, bubbleOn }))}
+      />
+    </div>
+  );
+  const bubble = (wide || draft.bubbleOn) && (
+    <BubbleField
+      title={draft.title}
+      content={draft.content}
+      other={editor.otherBubble?.title}
+      replaces={!endError && !bubbleCount}
+      endless={!draft.endDate}
+      reserve={panel}
+      beside={wide}
+      on={draft.bubbleOn}
+    />
+  );
 
-  const form = (
-    <>
+  // 아래 빈 곳 20 에 오류 문구가 들어가 아래를 밀지 않는다
+  const titleField = (
+    <div
+      css={css`
+        position: relative;
+        margin-bottom: 8px;
+      `}
+    >
       <input
         data-guide-field="n-title"
         aria-label="제목"
         placeholder="제목을 적어 주세요"
         aria-invalid={Boolean(errorOf('title'))}
-        aria-describedby={`${id}-err-title`}
+        aria-describedby={`${id}-count-title ${id}-err-title`}
         value={editor.draft.title}
         onChange={(e) => editor.setDraft({ ...editor.draft, title: e.target.value })}
         css={[
           guideInputCss(Boolean(errorOf('title'))),
           css`
+            padding-right: 76px;
             font-weight: var(--font_weight_bold);
           `,
           isMobile &&
@@ -381,61 +422,155 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
             `,
         ]}
       />
+      {/* 글자 수가 한 줄을 차지하지 않게 칸 안에 둔다 */}
+      <span
+        id={`${id}-count-title`}
+        css={css`
+          position: absolute;
+          top: 0;
+          right: 14px;
+          line-height: ${isMobile ? 48 : 44}px;
+          font-size: var(--font_size_12);
+          color: var(--color_05);
+          pointer-events: none;
+        `}
+      >
+        {editor.draft.title.trim().length.toLocaleString()}/{NOTICE_MAX.title.toLocaleString()}자
+      </span>
       <FieldNote
         id={`${id}-err-title`}
         error={errorOf('title')?.message}
-        hint={`${editor.draft.title.trim().length.toLocaleString()}/${NOTICE_MAX.title.toLocaleString()}자`}
-        css={noteCss}
-      />
-      <Suspense
-        fallback={
-          <div
-            css={[
-              guideInputCss(),
-              css`
-                height: ${contentHeight}px;
-              `,
-            ]}
-          />
-        }
-      >
-        <RichTextEditor
-          key={editor.loads}
-          field="n-content"
-          label="내용"
-          placeholder="내용을 적어 주세요"
-          height={contentHeight}
-          invalid={Boolean(errorOf('content'))}
-          describedBy={`${id}-err-content`}
-          initialValue={editor.draft.content}
-          onChange={(content) => editor.setDraft((prev) => ({ ...prev, content }))}
-        />
-      </Suspense>
-      <FieldNote
-        id={`${id}-err-content`}
-        error={bubbleCount ?? errorOf('content')?.message}
-        hint={`${editor.contentText.length.toLocaleString()}/${(draft.bubbleOn ? BUBBLE_MAX : NOTICE_MAX.content).toLocaleString()}자`}
-        css={noteCss}
-      />
-      {(panel || split) && settings}
-      <div
         css={css`
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          min-height: 44px;
-          margin-top: 12px;
+          position: absolute;
+          top: 100%;
+          left: 0;
+          padding: 0 14px;
+        `}
+      />
+    </div>
+  );
+  const contentField = (
+    <Suspense
+      fallback={
+        <div
+          css={[
+            guideInputCss(),
+            css`
+              height: ${contentHeight}px;
+            `,
+          ]}
+        />
+      }
+    >
+      <RichTextEditor
+        key={editor.loads}
+        field="n-content"
+        label="내용"
+        placeholder="내용을 적어 주세요"
+        height={contentHeight}
+        invalid={Boolean(errorOf('content'))}
+        describedBy={`${id}-err-content`}
+        initialValue={editor.draft.content}
+        onChange={(content) => editor.setDraft((prev) => ({ ...prev, content }))}
+      />
+    </Suspense>
+  );
+  const contentNote = (
+    <FieldNote
+      id={`${id}-err-content`}
+      error={bubbleCount ?? errorOf('content')?.message}
+      hint={`${editor.contentText.length.toLocaleString()}/${(draft.bubbleOn ? BUBBLE_MAX : NOTICE_MAX.content).toLocaleString()}자`}
+      css={noteCss}
+    />
+  );
+  const buttons = (
+    <div
+      css={
+        wide
+          ? guideFooterCss
+          : css`
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              min-height: 44px;
+              margin-top: 12px;
+            `
+      }
+    >
+      <span
+        css={css`
+          margin-right: auto;
         `}
       >
-        <span
+        {removeButton}
+      </span>
+      {footer}
+    </div>
+  );
+
+  const form = wide ? (
+    <>
+      {titleField}
+      <div css={besideCss}>
+        <div css={wideBoxCss}>
+          {endLine}
+          {pinLine}
+          {endNote}
+        </div>
+        <div
+          css={[
+            wideBoxCss,
+            css`
+              ${BESIDE} {
+                grid-area: 1 / 2;
+              }
+            `,
+          ]}
+        >
+          {bubbleLine}
+        </div>
+        <div css={contentCellCss}>{contentField}</div>
+        {contentNote}
+        {bubble}
+      </div>
+      {buttons}
+    </>
+  ) : (
+    <>
+      {titleField}
+      {contentField}
+      {contentNote}
+      {/* 공지가 이용자에게 어떻게 보일지 정하는 묶음 */}
+      <div>
+        <div
           css={css`
-            margin-right: auto;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: ${split ? 4 : 28}px;
+            padding: ${split ? '8px 14px' : '16px 14px'};
+            border: var(--border_default);
+            border-radius: 10px;
+            ${split &&
+            css`
+              > div:not([id]) {
+                height: 48px;
+                label[for] {
+                  line-height: 48px;
+                }
+              }
+            `}
           `}
         >
-          {removeButton}
-        </span>
-        {footer}
+          {endLine}
+          {endNote}
+          {pinLine}
+          {bubbleLine}
+        </div>
+        {bubble}
       </div>
+      {buttons}
     </>
   );
 
@@ -604,31 +739,7 @@ const NoticeFields = ({ editor, footer, writing = false, onWriting }: NoticeFiel
               {list}
             </GuideCard>
             <GuideCard title={editor.current ? '공지 고치기' : '공지 쓰기'} css={formWidthCss}>
-              <div
-                css={css`
-                  display: flex;
-                  align-items: flex-start;
-                  gap: 24px;
-                  /* 도구 줄은 410 이 있어야 한다. 두 칸이 안 들어가면 묶음을 아래로 내린다 */
-                  @media (max-width: 1211px) {
-                    flex-wrap: wrap;
-                  }
-                `}
-              >
-                {/* 창이 좁아지면 오른쪽이 340 까지 먼저 줄고 그다음 왼쪽이 준다 */}
-                <div
-                  css={[
-                    columnCss,
-                    css`
-                      flex: 1 1 584px;
-                      min-width: 0;
-                    `,
-                  ]}
-                >
-                  {form}
-                </div>
-                {settings}
-              </div>
+              {form}
             </GuideCard>
           </>
         )}

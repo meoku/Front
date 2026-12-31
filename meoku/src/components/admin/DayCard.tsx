@@ -390,7 +390,7 @@ const DayCard = ({
         position: relative;
         flex: none;
         box-sizing: border-box;
-        width: 252px;
+        width: ${mode === 'template' ? '100%' : '252px'};
         border: var(--border_default);
         border-radius: var(--radius_card);
         background: var(--background_color_02);

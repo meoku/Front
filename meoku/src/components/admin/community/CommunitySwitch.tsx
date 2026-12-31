@@ -130,8 +130,8 @@ const CommunitySwitch = ({ restaurantId, settings, field, name, hidden }: Commun
             `,
         ]}
       >
-        <i aria-hidden="true" />
         이용자에게 보이기
+        <i aria-hidden="true" />
         <span
           css={[
             on ? themeTagCss : tagCss,

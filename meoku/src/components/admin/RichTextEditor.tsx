@@ -306,8 +306,8 @@ const RichTextEditor = ({
                 box-sizing: border-box;
                 flex: 1;
                 min-width: 0;
-                /* PC 는 글이 길면 20줄쯤까지 늘어난다. 휴대폰은 쓰는 줄이 아래 [저장하기]에 가리지 않게 그대로 둔다 */
-                max-height: ${isMobile ? height - 59 : 520}px;
+                /* PC 는 글이 길면 20줄쯤, 가장 큰 말풍선 보기(586)와 같은 높이까지 늘어난다. 휴대폰은 쓰는 줄이 아래 [저장하기]에 가리지 않게 그대로 둔다 */
+                max-height: ${isMobile ? height - 59 : 543}px;
                 padding: 12px 14px;
                 overflow-y: auto;
                 outline: none;
